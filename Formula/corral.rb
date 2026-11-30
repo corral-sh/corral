@@ -7,7 +7,7 @@
 # Keep this file and the tap's Formula/corral.rb identical; bump `tag` on
 # every release (the release checklist in CLAUDE.md covers it).
 class Corral < Formula
-  desc "Run AI coding agents inside isolated Lima VMs on macOS"
+  desc "Run AI coding agents inside isolated Lima VMs on macOS and Linux"
   homepage "https://github.com/corral-sh/corral"
   url "https://github.com/corral-sh/corral.git",
       using: :git,
@@ -16,8 +16,11 @@ class Corral < Formula
   head "https://github.com/corral-sh/corral.git", using: :git, branch: "main"
 
   depends_on "go" => :build
-  depends_on macos: :ventura
   depends_on "lima"
+
+  on_macos do
+    depends_on macos: :ventura
+  end
 
   def install
     version_str = build.head? ? "HEAD-#{Utils.git_short_head}" : version.to_s
@@ -33,11 +36,22 @@ class Corral < Formula
   end
 
   def caveats
-    <<~EOS
+    s = <<~EOS
       First steps:
         corral setup                 # defaults + prerequisite check
         cd ~/Code/<project> && corral claude
     EOS
+    on_linux do
+      s += <<~EOS
+
+        Linux (experimental) also needs KVM and QEMU, which Homebrew does not set up:
+          sudo apt install qemu-system-x86 qemu-utils ovmf   # arm64: qemu-system-arm qemu-efi-aarch64
+          sudo dnf install qemu-kvm qemu-img edk2-ovmf       # Fedora
+          sudo usermod -aG kvm $USER                         # then log in again
+        `corral doctor` checks all of it.
+      EOS
+    end
+    s
   end
 
   test do

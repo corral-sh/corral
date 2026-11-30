@@ -6,9 +6,13 @@
 #   cd corral && ./install.sh
 #
 # What it does:
-#   1. checks macOS ≥ 13.5 (Apple Silicon or Intel)
-#   2. installs Lima and Go with Homebrew if they are missing
-#   3. builds corral and installs it into /opt/homebrew/bin (or ~/.local/bin)
+#   1. checks the host: macOS ≥ 13.5 (Apple Silicon or Intel), or Linux
+#      (experimental: KVM usable by you, QEMU installed)
+#   2. installs Lima and Go with Homebrew if they are missing; on Linux
+#      without Homebrew, Lima comes from its GitHub release (checksum-verified)
+#      into ~/.local and Go must already be installed
+#   3. builds corral and installs it into Homebrew's bin (or /usr/local/bin,
+#      or ~/.local/bin)
 #   4. records where the source lives so `corral upgrade` can pull + rebuild
 set -euo pipefail
 
@@ -19,33 +23,84 @@ ok()   { say "${GREEN}✓${NC} $*"; }
 die()  { say "${RED}✗${NC} $*" >&2; exit 1; }
 
 SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ORIG_PATH=$PATH
+ME="${USER:-$(id -un)}"
 cd "$SRC_DIR"
 [ -f go.mod ] && grep -q 'corral' go.mod || die "run this from the corral checkout"
 
 say "✦ ${BOLD}Corral installer${NC} ${DIM}($SRC_DIR)${NC}"
 
 # 1. Platform ---------------------------------------------------------------
-[ "$(uname -s)" = "Darwin" ] || die "Corral v0.x supports macOS only (Windows/Linux are on the roadmap)"
-macos="$(sw_vers -productVersion)"
-major="${macos%%.*}"; rest="${macos#*.}"; minor="${rest%%.*}"
-if [ "$major" -lt 13 ] || { [ "$major" -eq 13 ] && [ "${minor:-0}" -lt 5 ]; }; then
-  die "macOS $macos is too old: Apple Virtualization with virtiofs needs 13.5+"
-fi
-ok "macOS $macos ($(uname -m))"
+OS="$(uname -s)"
+case "$OS" in
+Darwin)
+  macos="$(sw_vers -productVersion)"
+  major="${macos%%.*}"; rest="${macos#*.}"; minor="${rest%%.*}"
+  if [ "$major" -lt 13 ] || { [ "$major" -eq 13 ] && [ "${minor:-0}" -lt 5 ]; }; then
+    die "macOS $macos is too old: Apple Virtualization with virtiofs needs 13.5+"
+  fi
+  ok "macOS $macos ($(uname -m))"
+  ;;
+Linux)
+  ok "Linux $(uname -r) ($(uname -m)) — experimental"
+  case "$(uname -m)" in
+  x86_64)  QEMU=qemu-system-x86_64;  APT="qemu-system-x86 qemu-utils ovmf";             DNF="qemu-kvm qemu-img edk2-ovmf" ;;
+  aarch64) QEMU=qemu-system-aarch64; APT="qemu-system-arm qemu-utils qemu-efi-aarch64"; DNF="qemu-kvm qemu-img edk2-aarch64" ;;
+  *) die "unsupported CPU $(uname -m): Corral runs on x86_64 and aarch64" ;;
+  esac
+  [ -e /dev/kvm ] || die "/dev/kvm is missing: enable virtualization (VT-x/AMD-V) in the firmware and load the kvm module (in a cloud VM: an instance type with nested virtualization)"
+  [ -r /dev/kvm ] && [ -w /dev/kvm ] || die "/dev/kvm is not usable by $ME: sudo usermod -aG kvm $ME, then log out and back in"
+  ok "KVM (/dev/kvm)"
+  if ! command -v "$QEMU" >/dev/null 2>&1 || ! command -v qemu-img >/dev/null 2>&1; then
+    die "QEMU is missing: sudo apt install $APT   (Fedora: sudo dnf install $DNF)"
+  fi
+  ok "$("$QEMU" --version | head -1)"
+  ;;
+*) die "Corral runs on macOS and Linux (this is $OS)" ;;
+esac
 
 # 2. Dependencies -----------------------------------------------------------
-if ! command -v brew >/dev/null 2>&1; then
+# Lima from its GitHub release, into ~/.local (Linux without Homebrew). The
+# version is the one Corral is tested with; the tarball is checked against
+# the release's SHA256SUMS before anything is unpacked.
+install_lima_release() {
+  local v arch tmp base tgz
+  v="$(sed -n 's/^[[:space:]]*TestedVersion = "\(.*\)"/\1/p' internal/lima/lima.go)"
+  [ -n "$v" ] || die "cannot read the tested Lima version from internal/lima/lima.go"
+  arch="$(uname -m)"
+  tmp="$(mktemp -d)"
+  base="https://github.com/lima-vm/lima/releases/download/v$v"
+  tgz="lima-$v-Linux-$arch.tar.gz"
+  step "downloading Lima $v ($tgz)"
+  (cd "$tmp" && curl -fsSLO "$base/$tgz" && curl -fsSLO "$base/SHA256SUMS" &&
+    grep " $tgz\$" SHA256SUMS | sha256sum -c - >/dev/null) || die "Lima download or checksum failed"
+  mkdir -p "$HOME/.local"
+  tar -C "$HOME/.local" -xzf "$tmp/$tgz"
+  rm -rf "$tmp"
+  export PATH="$HOME/.local/bin:$PATH"
+}
+
+HAVE_BREW=0; command -v brew >/dev/null 2>&1 && HAVE_BREW=1
+if [ "$OS" = Darwin ] && [ "$HAVE_BREW" = 0 ]; then
   die "Homebrew is required (https://brew.sh) — it installs Lima and Go"
 fi
 if ! command -v limactl >/dev/null 2>&1; then
-  step "installing Lima with Homebrew"
-  brew install lima
+  if [ "$HAVE_BREW" = 1 ]; then
+    step "installing Lima with Homebrew"
+    brew install lima
+  else
+    install_lima_release
+  fi
 fi
 ok "Lima $(limactl --version | awk '{print $3}')"
 
 if ! command -v go >/dev/null 2>&1; then
-  step "installing Go (build dependency) with Homebrew"
-  brew install go
+  if [ "$HAVE_BREW" = 1 ]; then
+    step "installing Go (build dependency) with Homebrew"
+    brew install go
+  else
+    die "Go is required to build Corral: install it from https://go.dev/dl/ (or your distribution's golang package), then re-run"
+  fi
 fi
 ok "$(go version | cut -d' ' -f3)"
 
@@ -55,7 +110,10 @@ COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo '')"
 DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 MODULE="github.com/corral-sh/corral"
 
-if [ -w /opt/homebrew/bin ]; then PREFIX=/opt/homebrew; elif [ -w /usr/local/bin ]; then PREFIX=/usr/local; else PREFIX="$HOME/.local"; fi
+BREW_PREFIX=""; [ "$HAVE_BREW" = 1 ] && BREW_PREFIX="$(brew --prefix)"
+if [ -n "$BREW_PREFIX" ] && [ -w "$BREW_PREFIX/bin" ]; then PREFIX=$BREW_PREFIX
+elif [ -w /usr/local/bin ]; then PREFIX=/usr/local
+else PREFIX="$HOME/.local"; fi
 PREFIX="${CORRAL_PREFIX:-$PREFIX}"
 mkdir -p "$PREFIX/bin"
 
@@ -70,10 +128,13 @@ mkdir -p "${CORRAL_HOME:-$HOME/.corral}"
 printf '{"source":"%s","installed_at":"%s","version":"%s","prefix":"%s"}\n' "$SRC_DIR" "$DATE" "$VERSION" "$PREFIX" \
   > "${CORRAL_HOME:-$HOME/.corral}/install.json"
 
-case ":$PATH:" in
-  *":$PREFIX/bin:"*) ;;
-  *) say "${AMBER}!${NC} add ${BOLD}$PREFIX/bin${NC} to your PATH, e.g.:  echo 'export PATH=\"$PREFIX/bin:\$PATH\"' >> ~/.zshrc" ;;
-esac
+for dir in "$PREFIX/bin" "$(dirname "$(command -v limactl)")"; do
+  case ":$ORIG_PATH:" in
+  *":$dir:"*) ;;
+  *) say "${AMBER}!${NC} add ${BOLD}$dir${NC} to your PATH, e.g.:  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.${SHELL##*/}rc" ;;
+  esac
+  ORIG_PATH="$ORIG_PATH:$dir"   # say it once when both are the same directory
+done
 
 say ""
 say "Next:"

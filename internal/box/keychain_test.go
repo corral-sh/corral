@@ -7,8 +7,8 @@ import (
 )
 
 func TestKeychainUnsupportedRemedy(t *testing.T) {
-	r := KeychainRemedy("GITLAB_TOKEN", ErrKeychainUnsupported)
-	if !strings.Contains(r, "export GITLAB_TOKEN") || !strings.Contains(r, "env_file") || strings.Contains(r, "security ") {
+	r := KeychainRemedy("MY_TOKEN", ErrKeychainUnsupported)
+	if !strings.Contains(r, "export MY_TOKEN") || !strings.Contains(r, "env_file") || strings.Contains(r, "security ") {
 		t.Errorf("a host without a Keychain must be pointed at env/env_file, not security(1): %q", r)
 	}
 	if runtime.GOOS != "darwin" {

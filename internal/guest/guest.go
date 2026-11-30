@@ -116,7 +116,7 @@ func SeedStateScript(seed, state string) string {
 }
 
 // BrokerScript builds the system-mode script that installs broker mode (see
-// scripts/broker.sh): the guest funnel to the allow-list proxy the Mac runs
+// scripts/broker.sh): the guest funnel to the allow-list proxy the host runs
 // on 127.0.0.1:port.
 func BrokerScript(port int) string {
 	return confScript("broker", map[string]string{"NETWORK": "broker", "PORT": fmt.Sprint(port)}) +

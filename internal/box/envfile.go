@@ -15,7 +15,7 @@ import (
 
 // LoadEnvFile reads an env_file: KEY=value lines, `#` comments and an
 // optional `export ` prefix, single or double quotes stripped. It is the
-// credential path for a host with no login session (launchd on a Mac mini),
+// credential path for a host with no login session (launchd on a Mac mini, a systemd service on Linux),
 // so the file is held to the same standard as an SSH private key: a regular
 // file, owned by the invoking user, not readable by group or others, inside
 // the user's home directory. Anything else refuses — silently running

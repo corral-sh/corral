@@ -5,7 +5,7 @@ changes is "small, reviewed, and verified" rather than "fast".
 
 ## Getting set up
 
-macOS 13.5+ with [Homebrew](https://brew.sh). Then:
+macOS 13.5+ with [Homebrew](https://brew.sh), or Linux with KVM and QEMU (see the README). Then:
 
 ```bash
 git clone https://github.com/corral-sh/corral.git
@@ -29,8 +29,9 @@ make docs             # regenerate docs/FEATURES.md after any command/config cha
 `go install golang.org/x/vuln/cmd/govulncheck@latest`.
 
 For changes that touch the Lima template, guest scripts, mounts or the broker,
-also run the end-to-end suite on your Mac (it builds real throwaway VMs under a
-temp `CORRAL_HOME`, ~4 minutes):
+also run the end-to-end suite on your machine (it builds real throwaway VMs
+under a temp `CORRAL_HOME`, ~4 minutes). CI runs it on Linux for every pull
+request; a run on a Mac is what covers the macOS path (vz + virtiofs):
 
 ```bash
 make e2e

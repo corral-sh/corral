@@ -60,7 +60,7 @@ type Meta struct {
 	Repo string `json:"repo,omitempty"`
 	// Session tracking for idle_stop (see idle.go).
 	ActiveSessions []Session `json:"active_sessions,omitempty"`
-	// BrokerPID is the egress broker process on the Mac for network = "broker" (0 = none).
+	// BrokerPID is the egress broker process on the host for network = "broker" (0 = none).
 	BrokerPID      int       `json:"broker_pid,omitempty"`
 	LastSessionEnd time.Time `json:"last_session_end,omitempty"`
 }
@@ -609,7 +609,7 @@ func (b *Box) render(golden bool) (*Template, error) {
 		t.Provision = append(t.Provision, Provision{Mode: "system", Script: guest.OfflineScript()})
 	case config.NetworkBroker:
 		// The port is derived from the box name, so the template (and its
-		// hash) is stable across restarts of the broker process on the Mac.
+		// hash) is stable across restarts of the broker process on the host.
 		t.Provision = append(t.Provision, Provision{Mode: "system", Script: guest.BrokerScript(broker.PortFor(b.Name))})
 	}
 
@@ -1034,7 +1034,7 @@ func (b *Box) BuildLaunch(ag agent.Agent, argv []string, yolo bool, hostEnv map[
 	// Box identity for tools inside.
 	spec.Env["CORRAL_NAME"] = b.Name
 	// api_brokers: the base URL of each credential-holding route on the
-	// Mac, e.g. CORRAL_API_GITLAB=http://192.168.5.2:42xxx/gitlab — the
+	// host, e.g. CORRAL_API_GITLAB=http://192.168.5.2:42xxx/gitlab — the
 	// token itself never travels.
 	for _, ab := range cfg.APIBrokers {
 		spec.Env["CORRAL_API_"+gitHostKey(ab.Name)] = APIBaseURL(b.Name, ab.Name)

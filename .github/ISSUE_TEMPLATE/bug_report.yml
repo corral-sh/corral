@@ -31,10 +31,10 @@ body:
     validations:
       required: true
   - type: input
-    id: macos
+    id: host
     attributes:
-      label: macOS version and chip
-      placeholder: "15.5, Apple M2"
+      label: Host OS, version and CPU
+      placeholder: "macOS 15.5, Apple M2 · Ubuntu 24.04, x86_64"
     validations:
       required: true
   - type: textarea

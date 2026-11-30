@@ -146,7 +146,7 @@ func (Antigravity) HostConfigImports() map[string]string {
 
 // LoginHint implements agent.Agent.
 func (Antigravity) LoginHint() string {
-	return "Run `agy` inside the box once: open the URL it prints on your Mac, sign in with Google and paste the code back; the login is stored in ~/.corral/agents/antigravity and reused by every box."
+	return "Run `agy` inside the box once: open the URL it prints on your machine, sign in with Google and paste the code back; the login is stored in ~/.corral/agents/antigravity and reused by every box."
 }
 
 // EgressHosts implements agent.Agent. Measured on agy 1.5.16 in a broker box

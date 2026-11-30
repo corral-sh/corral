@@ -132,4 +132,48 @@ MacBook (Apple M-series, 10 cores, 24 GiB), macOS 15.7.7, Lima 2.2.0, Ubuntu 24.
 Build **Corral** on Lima/vz, in Go, as a drop-in for `yolobox claude`, with
 the agent layer behind an interface so Codex/Gemini/OpenCode can be added
 without touching the VM code. Ship macOS first; Lima's qemu/WSL2 drivers are
-the path to Linux and Windows.
+the path to Linux and Windows (Linux: see §8).
+
+## 8. Linux hosts (2026-11, shipped experimental in 0.11)
+
+The decision above named Lima's qemu driver as the path to Linux, so a spike
+([#74](https://github.com/corral-sh/corral/issues/74)) tested it on GitHub's
+`ubuntu-latest` (4 vCPU, 15 GiB; `/dev/kvm` usable after a udev rule), with
+Lima 2.3.0 and QEMU 10.2. Code needed: `vmType: qemu` plus a mount type, and
+letting `doctor` pass. Nothing else.
+
+| Lifecycle (9p) | time |
+|---|---|
+| first `up` (golden build, image download included, and clone) | 93 s |
+| `run -- true` on a running box | < 1 s |
+| warm start (stopped → running) | 20 s |
+| second box, cloned from the golden | 29 s (full copy; see below) |
+| `CORRAL_HOME` with a golden and two boxes | 6.2 GB (full copies) |
+
+| Host mount vs the box's own disk | 9p | virtiofs | box disk |
+|---|---|---|---|
+| 3000 small writes | 1823 ms | 1750 ms | 57–208 ms |
+| read them back | 1486 ms | 1218 ms | 28–105 ms |
+| untar this repository | 147 ms | 126 ms | 8–17 ms |
+| `grep -r` over it | 1548 ms | 1120 ms | 12–37 ms |
+| 512 MiB write + fsync | 1560 ms | 3192 ms | 1340–1761 ms |
+
+What followed from it:
+
+- **9p, not virtiofs.** They are close, and virtiofs needs `virtiofsd` on the
+  host for little gain. Both are far slower than the box disk on small files,
+  so `box_dirs` and `source = "clone"` matter more on Linux.
+- **Copy-on-write goldens** ([#78](https://github.com/corral-sh/corral/issues/78)).
+  `limactl clone` copies every file, and ext4 has no clonefile, so each box was
+  a full copy. Now a built golden's disk becomes a read-only base, and boxes are
+  thin qcow2 overlays on it. QEMU follows the backing chain, because Lima hands
+  it the disk without a format.
+- **e2e in CI.** The unmodified e2e passed 45 of 47 checks on the first run. One
+  failure was the mount type the test hard-coded, the other a `pgrep` that
+  matched its own shell under procps
+  ([#76](https://github.com/corral-sh/corral/issues/76)). Since 0.11 the full
+  suite runs on real boxes for every pull request.
+- **Against native Linux sandboxes** (bubblewrap, namespaces, Landlock): they
+  are lighter, but they share the host kernel and give the agent a confined
+  process, not a machine. The box is a separate kernel with root, Docker and
+  systemd, and holds nothing of the host's.

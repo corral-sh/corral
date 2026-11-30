@@ -9,7 +9,7 @@ import (
 )
 
 // Tagline is the product line used in banners, the README and the site.
-const Tagline = "Your agent, unleashed. Your Mac, untouched."
+const Tagline = "Your agent, unleashed. Your machine, untouched."
 
 // Block letters (ANSI Shadow), composed per glyph so columns always line up.
 var glyphs = map[rune][6]string{

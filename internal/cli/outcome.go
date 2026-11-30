@@ -80,7 +80,7 @@ func admission(running, maxRunning int, usedBytes, wantBytes, hostBytes, reserve
 			budget = hostBytes - reserveBytes
 		}
 		if usedBytes+wantBytes > budget {
-			return false, fmt.Sprintf("running boxes use %s and this box may take %s; only %s of %s is available once %s is kept for macOS (memory_reserve)",
+			return false, fmt.Sprintf("running boxes use %s and this box may take %s; only %s of %s is available once %s is kept for the host OS (memory_reserve)",
 				ui.HumanBytes(int64(usedBytes)), ui.HumanBytes(int64(wantBytes)), ui.HumanBytes(int64(budget)), ui.HumanBytes(int64(hostBytes)), ui.HumanBytes(int64(reserveBytes))) //nolint:gosec // sizes fit
 		}
 	}
@@ -127,7 +127,7 @@ func admit(ctx context.Context, b *box.Box) error {
 }
 
 // killSession ends every guest process that carries CORRAL_SESSION=id:
-// SIGTERM, a grace period, then SIGKILL. Killing ssh on the Mac is not
+// SIGTERM, a grace period, then SIGKILL. Killing ssh on the host is not
 // enough when the session has no pty (no local TTY — launchd), because
 // nothing then hangs up the remote command.
 func killSession(ctx context.Context, b *box.Box, id string) {

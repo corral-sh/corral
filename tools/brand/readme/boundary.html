@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- README diagram: what is inside the box, what stays on the Mac, how traffic leaves.
+<!-- README diagram: what is inside the box, what stays on the host, how traffic leaves.
      Rendered by tools/brand/render.sh to docs/assets/readme/boundary.png (1280×768 at 2x). -->
 <html lang="en">
 <head>
@@ -27,11 +27,11 @@ svg text{font-family:var(--body)}
   </defs>
 
   <text x="56" y="62" class="kicker" style="font:600 15px Inter;letter-spacing:.1em;fill:#FFB224">THE BOUNDARY</text>
-  <text x="56" y="104" style="font:700 36px 'Space Grotesk';letter-spacing:-.025em;fill:#EEF1F5">corral runs on your Mac. Your agent runs inside the corral.</text>
+  <text x="56" y="104" style="font:700 36px 'Space Grotesk';letter-spacing:-.025em;fill:#EEF1F5">corral runs on your machine. Your agent runs inside the corral.</text>
 
-  <!-- the Mac -->
+  <!-- the host -->
   <rect x="32" y="140" width="1036" height="560" rx="22" fill="#0D1117" stroke="#222A35"/>
-  <text x="60" y="178" class="cap">your Mac</text>
+  <text x="60" y="178" class="cap">your machine</text>
 
   <!-- outside the fence -->
   <text x="60" y="246" class="cap" style="fill:#6E7886">outside the fence</text>
@@ -70,7 +70,7 @@ svg text{font-family:var(--body)}
   <text x="374" y="600" class="s">secrets arrive over SSH</text>
   <text x="374" y="622" class="s">never on a command line</text>
 
-  <!-- corral on the Mac -->
+  <!-- corral on the host -->
   <rect x="790" y="262" width="250" height="76" rx="14" fill="#141A22" stroke="#2A323E"/>
   <text x="810" y="294" class="t">corral</text>
   <text x="810" y="318" class="s">CLI · dashboard · policy</text>
@@ -91,7 +91,7 @@ svg text{font-family:var(--body)}
   <path d="M786 300H666" stroke="#FFB224" stroke-width="2" marker-end="url(#a)"/>
   <text x="726" y="288" text-anchor="middle" class="lbl">ssh</text>
   <path d="M786 400H666" stroke="#FFB224" stroke-width="2" marker-end="url(#a)"/>
-  <text x="726" y="388" text-anchor="middle" class="lbl">virtiofs</text>
+  <text x="726" y="388" text-anchor="middle" class="lbl">virtiofs · 9p</text>
   <path d="M640 500H784" stroke="#FFB224" stroke-width="2" marker-end="url(#a)"/>
   <text x="712" y="488" text-anchor="middle" class="lbl">API calls</text>
   <path d="M640 600H784" stroke="#FFB224" stroke-width="2" marker-end="url(#a)"/>
@@ -107,7 +107,7 @@ svg text{font-family:var(--body)}
   <path d="M1044 500H1094" stroke="#9AA4B2" stroke-width="2" marker-end="url(#g)"/>
   <path d="M1044 600H1094" stroke="#9AA4B2" stroke-width="2" marker-end="url(#g)"/>
 
-  <text x="56" y="738" class="foot">Shown with network = "broker". The default, "full", gives the box ordinary outbound internet; "offline" allows nothing but the Mac.</text>
+  <text x="56" y="738" class="foot">Shown with network = "broker". The default, "full", gives the box ordinary outbound internet; "offline" allows nothing but the host.</text>
 </svg>
 </div>
 </body>

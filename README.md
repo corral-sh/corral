@@ -1,6 +1,6 @@
 <p align="center">
   <a href="https://corral-sh.github.io/corral/">
-    <img src="docs/assets/readme/hero.png" width="100%" alt="corral. Your agent, unleashed. Your Mac, untouched. A sandbox for AI coding agents: one Linux VM per project, full speed, no permission prompts, and nothing else of your Mac inside. Works with Claude Code (corral claude), Codex CLI (corral codex) and Antigravity CLI (corral agy).">
+    <img src="docs/assets/readme/hero.png" width="100%" alt="corral. Your agent, unleashed. Your machine, untouched. A sandbox for AI coding agents: one Linux VM per project, full speed, no permission prompts, and nothing else of your machine inside. Works with Claude Code (corral claude), Codex CLI (corral codex) and Antigravity CLI (corral agy).">
   </a>
 </p>
 
@@ -8,6 +8,7 @@
   <a href="https://github.com/corral-sh/corral/releases/latest"><img src="https://img.shields.io/github/v/release/corral-sh/corral?style=flat-square&labelColor=0A0D12&color=FFB224&label=release" alt="Latest release"></a>
   <a href="https://github.com/corral-sh/corral/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/corral-sh/corral/ci.yml?branch=main&style=flat-square&labelColor=0A0D12&label=CI" alt="CI status"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-13.5%2B-EEF1F5?style=flat-square&labelColor=0A0D12" alt="macOS 13.5 or newer"></a>
+  <a href="#linux-experimental"><img src="https://img.shields.io/badge/Linux-KVM%20%C2%B7%20experimental-EEF1F5?style=flat-square&labelColor=0A0D12" alt="Linux with KVM, experimental"></a>
   <a href="#ci-gates-and-releases"><img src="https://img.shields.io/badge/releases-minisign%20signed-FFB224?style=flat-square&labelColor=0A0D12" alt="Releases signed with minisign"></a>
   <a href="LICENSE"><img src="https://img.shields.io/github/license/corral-sh/corral?style=flat-square&labelColor=0A0D12&color=2A323E" alt="Apache-2.0 licence"></a>
 </p>
@@ -26,11 +27,11 @@
 Run AI coding agents (**Claude Code**, **Codex** and **Antigravity CLI**) at full speed inside a
 persistent VM of their own, one per project.
 
-Corral is built on [Lima](https://lima-vm.io) and Apple's Virtualization framework, and it exists
+Corral is built on [Lima](https://lima-vm.io): Apple's Virtualization framework on macOS, QEMU/KVM on Linux. It exists
 because of a real supply-chain incident involving AI tooling. Each project gets its own Linux VM. The
 project directory is mounted at its real path and the agent gets `sudo` with no permission prompts.
 Your home directory, SSH keys, Keychain and other repositories are simply not there. Outbound traffic
-can be allow-listed on the Mac, and credentials can stay on the Mac entirely (`api_brokers`).
+can be allow-listed on the host, and credentials can stay on the host entirely (`api_brokers`).
 
 <p align="center">
   <img src="docs/assets/readme/demo.svg" width="720" alt="A terminal: cd ~/Code/my-app, then corral claude. The box is created from the golden image in 14 seconds, Claude Code starts with no permission prompts, and SSH keys, Keychain and other repositories are listed as not there.">
@@ -42,20 +43,20 @@ cd ~/Code/my-project
 corral claude        # or: corral codex · corral agy
 ```
 
-That is the whole workflow. The first box on a Mac builds a **golden image** (Ubuntu, toolchains and
+That is the whole workflow. The first box on a machine builds a **golden image** (Ubuntu, toolchains and
 agents; 2–4 minutes, once per toolchain set). Every further project is a copy-on-write clone of it and
 is ready in about **15 seconds**. A stopped box resumes in 10–25 seconds. `corral golden` lists the
 images; `--no-golden` builds a box from scratch.
 
 > [!NOTE]
-> **macOS 13.5+ today** (Apple Silicon and Intel). Linux hosts are next, as an
-> experimental release ([0.11.0 milestone](https://github.com/corral-sh/corral/milestone/8)); Windows is on the roadmap via
-> Lima's WSL2 driver. Comparing tools? See [Corral vs the alternatives](#corral-vs-the-alternatives).
+> **macOS 13.5+** (Apple Silicon and Intel) and **Linux with KVM** ([experimental](#linux-experimental),
+> x86_64 and arm64). Windows is on the roadmap via Lima's WSL2 driver. Comparing tools? See
+> [Corral vs the alternatives](#corral-vs-the-alternatives).
 
 ## Why a VM per project
 
 <p align="center">
-  <img src="docs/assets/readme/boundary.png" width="100%" alt="Diagram of the boundary. On your Mac, outside the fence: SSH keys, Keychain, other repositories and the rest of your home, none of them mounted. Inside the fence, a Lima VM per project, box my-app: your agent with sudo, no prompts and toolchains; the project at /Users/you/Code/my-app with the same path and uid; and an nftables funnel that lets traffic out only through the broker routes, with DNS closed and sudo removed, and secrets arriving over SSH, never on a command line. On the Mac, corral connects to the box over SSH, mounts the checkout over virtiofs, and runs api_brokers, which keep tokens on the Mac, and the egress broker, an allow-list that audits denials. Both reach the internet, allowed hosts only. Shown with network = broker; the default full gives ordinary outbound internet, and offline allows nothing but the Mac.">
+  <img src="docs/assets/readme/boundary.png" width="100%" alt="Diagram of the boundary. On your machine, outside the fence: SSH keys, Keychain, other repositories and the rest of your home, none of them mounted. Inside the fence, a Lima VM per project, box my-app: your agent with sudo, no prompts and toolchains; the project at /Users/you/Code/my-app with the same path and uid; and an nftables funnel that lets traffic out only through the broker routes, with DNS closed and sudo removed, and secrets arriving over SSH, never on a command line. On the host, corral connects to the box over SSH, mounts the checkout (virtiofs on macOS, 9p on Linux), and runs api_brokers, which keep tokens on the host, and the egress broker, an allow-list that audits denials. Both reach the internet, allowed hosts only. Shown with network = broker; the default full gives ordinary outbound internet, and offline allows nothing but the host.">
 </p>
 
 A container on a Mac runs inside Docker Desktop's single shared VM, which has `/Users` file-shared
@@ -76,7 +77,7 @@ The container column is Yolobox/Docker, the setup Corral replaced.
 |---|---|---|
 | Second project on the machine | **18 s, +32 MB** | image reuse |
 | Isolation | **a VM per project**; an escape lands in an empty Ubuntu | a container in Docker's shared VM, which sees `/Users` |
-| Outbound traffic | **allow-list decided on the Mac**, DNS closed, denials audited | unrestricted |
+| Outbound traffic | **allow-list decided on the host**, DNS closed, denials audited | unrestricted |
 
 ## What you get
 
@@ -90,7 +91,7 @@ A dedicated VM per project. Inside, the agent has <code>sudo</code> and no promp
 <td width="33%" valign="top">
 <img src="docs/assets/readme/icons/egress.svg" width="28" height="28" alt=""><br>
 <b>Egress control</b><br>
-<code>network = "broker"</code>: only the hosts you list, decided on the Mac, DNS closed in the guest, every denial named. <code>offline</code> for reviews. <a href="#network-modes--where-the-box-may-connect">→</a>
+<code>network = "broker"</code>: only the hosts you list, decided on the host, DNS closed in the guest, every denial named. <code>offline</code> for reviews. <a href="#network-modes--where-the-box-may-connect">→</a>
 </td>
 <td width="33%" valign="top">
 <img src="docs/assets/readme/icons/untrusted.svg" width="28" height="28" alt=""><br>
@@ -124,7 +125,7 @@ node · go · python · docker · java · android · flutter, checksum-verified.
 <td valign="top">
 <img src="docs/assets/readme/icons/undo.svg" width="28" height="28" alt=""><br>
 <b>Undo</b><br>
-An APFS-clone snapshot at every session start; <code>corral undo</code> rolls the box back. <a href="#snapshots-and-undo">→</a>
+A copy-on-write snapshot at every session start; <code>corral undo</code> rolls the box back. <a href="#snapshots-and-undo">→</a>
 </td>
 <td valign="top">
 <img src="docs/assets/readme/icons/visibility.svg" width="28" height="28" alt=""><br>
@@ -155,7 +156,8 @@ A Mac mini running a queue: admission control, <code>run --timeout</code>, disti
 
 ## Install
 
-Requirements: macOS 13.5 or newer (Apple Silicon or Intel) and [Homebrew](https://brew.sh).
+Requirements: macOS 13.5 or newer (Apple Silicon or Intel) and [Homebrew](https://brew.sh), or
+Linux with KVM ([experimental](#linux-experimental)).
 
 **Homebrew (recommended)**: one command.
 
@@ -187,6 +189,36 @@ git clone https://github.com/corral-sh/corral.git
 corral/install.sh      # installs Lima/Go via brew if missing, builds, installs
 ```
 
+### Linux (experimental)
+
+Corral runs on Linux with the same commands and the same boundary. Boxes run on QEMU/KVM instead of
+Apple Virtualization, and CI boots real boxes on Linux for every pull request. It is marked
+experimental because it has had less time in daily use than the Mac path.
+
+- **KVM** usable by you: `/dev/kvm` must exist (virtualization enabled in the firmware; in a cloud VM,
+  an instance type with nested virtualization) and you must be in the `kvm` group
+  (`sudo usermod -aG kvm $USER`, then log in again).
+- **QEMU**: `sudo apt install qemu-system-x86 qemu-utils ovmf` (arm64: `qemu-system-arm qemu-utils
+  qemu-efi-aarch64`), or `sudo dnf install qemu-kvm qemu-img edk2-ovmf` on Fedora.
+- **Corral and Lima**: `brew install corral-sh/tap/corral` with Homebrew on Linux. Or run
+  `install.sh` from a checkout: without Homebrew it installs Lima from its GitHub release
+  (checksum-verified) into `~/.local`, and builds Corral with your Go. There are also prebuilt
+  `corral-linux-amd64` / `-arm64` binaries on each release, covered by the signed `SHA256SUMS`.
+
+`corral doctor` checks all of it and names the fix. What differs from macOS:
+
+| | macOS | Linux |
+|---|---|---|
+| VM | Apple Virtualization (`vz`) | QEMU with KVM |
+| Project mount | virtiofs | 9p (no `virtiofsd` needed; measured as fast as virtiofs) |
+| Golden clones and snapshots | APFS clonefile | thin qcow2 overlays on a read-only base in `~/.corral/goldens/` |
+| `keychain_env` | macOS Keychain | refused with the remedy: export the variable or use `env_file` |
+| `rosetta` | Apple Silicon | refused (amd64 boxes need an amd64 host) |
+| Memory footprint in `list`/dashboard, `memory_reserve` admission | measured | not measured yet |
+
+Both host mounts are slow for trees with many small files, and 9p a little more so, so on Linux
+`box_dirs` (for `node_modules` and the like) and `source = "clone"` matter more.
+
 Then:
 
 ```bash
@@ -198,7 +230,7 @@ corral codex           # or Codex, or `corral agy` for Antigravity (see Agents b
 
 Log in once inside the box: `/login` in Claude, `codex login --device-auth` for Codex, `agy` for
 Antigravity (it prints a URL; paste the code back). The login is stored in `~/.corral/agents/<agent>`
-and reused by every box (`agent_state = "shared"`). Or export the agent's API key on your Mac and it
+and reused by every box (`agent_state = "shared"`). Or export the agent's API key on your machine and it
 is forwarded to that agent's sessions.
 
 **Upgrading later:** `corral upgrade` runs `brew upgrade` or, for a checkout install, pulls and
@@ -222,7 +254,7 @@ per box to pick it up.
 | | **Claude Code** | **Codex CLI** | **Antigravity CLI** (Google) |
 |---|---|---|---|
 | From | Anthropic's installer, `claude.ai/install.sh` | the release binary from `github.com/openai/codex`, verified against the sha256 digest GitHub records for it (no npm) | Google's installer, `antigravity.google/cli/install.sh`, which checks the sha512 in Google's release manifest (no npm) |
-| Log in once | `/login` inside Claude | `codex login --device-auth` (a code, no browser callback) or `printenv OPENAI_API_KEY \| codex login --with-api-key` | `agy`: open the printed URL on your Mac, sign in with Google, paste the code back |
+| Log in once | `/login` inside Claude | `codex login --device-auth` (a code, no browser callback) or `printenv OPENAI_API_KEY \| codex login --with-api-key` | `agy`: open the printed URL on your machine, sign in with Google, paste the code back |
 | Host variables forwarded (to its own sessions only) | `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` | `OPENAI_API_KEY`, `CODEX_API_KEY` | none: sign-in only (API-key auth is not verified yet) |
 | Yolo (default) | `--dangerously-skip-permissions` | `--dangerously-bypass-approvals-and-sandbox` | `--dangerously-skip-permissions` |
 | `--ask` | Claude's own prompts | Codex's approval prompts, with `--sandbox danger-full-access`: Codex's Linux sandbox needs user namespaces that Ubuntu 24.04's AppArmor denies in the box, so the VM is the sandbox | Antigravity's own prompts; its `--sandbox` stays opt-in |
@@ -268,7 +300,7 @@ drifted.
 | `corral rebuild` | Apply config changes (resources, toolchains, mounts) |
 | `corral code` | Open the project *inside the box* in VS Code (`--editor cursor` / `jetbrains`) over SSH |
 | `corral egress` | Network mode, allow-list, every destination the box attempted (allowed/denied, with counts) and its API-broker calls; `--log` for the raw per-box record |
-| `corral snapshot create <tag>` | Snapshot the box disk (APFS clone, instant); `restore` rolls back |
+| `corral snapshot create <tag>` | Snapshot the box disk (copy-on-write, instant); `restore` rolls back |
 | `corral undo` | Roll back to the snapshot taken at the last session start (`snapshot = "auto"`) |
 | `corral audit` | Who launched what, where, with which variables |
 | `corral doctor [box]` | Check the host. **With a box**: preflight from inside it (agent, toolchains, controls active, every `git_tokens` host and `egress` entry reachable, granted variables set, provision scripts OK); `--json`; `run --preflight` gates a session on it |
@@ -318,7 +350,7 @@ packages         = ["default-mysql-client", "protobuf-compiler"]
 env              = ["APP_ENV=dev"]                   # literal values only
 provision        = ["scripts/box-setup.sh"]          # runs at the end of provisioning
 hide             = [".env", "secrets/"]              # shown empty inside the box
-box_dirs         = ["node_modules", "build"]         # on the box disk: 29× faster installs, empty on the Mac
+box_dirs         = ["node_modules", "build"]         # on the box disk: 29× faster installs, empty on the host
 network          = "offline"                         # no egress; sudo removed
 readonly_project = true                              # a project may tighten, never loosen
 profile          = "strict"                          # or one named bundle instead of the keys above
@@ -335,7 +367,7 @@ runner that names its own boxes gets its per-box `readonly_project`, `mounts`, `
 ### What a repository may set
 
 **The project file is not trusted.** It is written by whoever controls the repository you are about
-to sandbox, so it can only shape the guest. Keys that widen what the box reaches on your Mac
+to sandbox, so it can only shape the guest. Keys that widen what the box reaches on your machine
 (`ssh_agent`, `mounts`, `git_tokens`, `forward_env`, `env_from_host`, `keychain_env`, `name`, and bare
 `"KEY"` entries in `env` that forward a host variable) are refused there and the box does not start;
 put them in `~/.corral/config.toml`. `yolo`, `readonly_project`, `agent_state`, `no_env_passthrough`,
@@ -352,7 +384,7 @@ file or flag set them.
 | `profile =` | Guarantees |
 |---|---|
 | `"default"` | outbound internet; each key stands alone |
-| `"offline"` | `network = "offline"`: no egress except to the Mac, `sudo` removed |
+| `"offline"` | `network = "offline"`: no egress except to the host, `sudo` removed |
 | `"strict"` | `network = "broker"` + `agent_state = "isolated"`, `ssh_agent = false`, `no_env_passthrough = true`, `protect_git_metadata = true` |
 
 A project may raise the profile, never lower it; `--profile strict` raises it for one launch;
@@ -370,8 +402,8 @@ enters the box at all.
 | `network =` | Egress | Enforced |
 |---|---|---|
 | `"full"` (default) | outbound internet, like a container | — |
-| `"broker"` | **only the hosts in `egress`**, through an allow-list proxy `corral` runs on your Mac (`127.0.0.1:<port>`, loopback only); everything else, DNS included, is rejected in the guest and `sudo` is removed | decision on the Mac (outside the boundary); funnel in the guest (nftables) |
-| `"offline"` | nothing except the Mac itself | guest (nftables), `sudo` removed |
+| `"broker"` | **only the hosts in `egress`**, through an allow-list proxy `corral` runs on your machine (`127.0.0.1:<port>`, loopback only); everything else, DNS included, is rejected in the guest and `sudo` is removed | decision on the host (outside the boundary); funnel in the guest (nftables) |
+| `"offline"` | nothing except the host itself | guest (nftables), `sudo` removed |
 
 A project may tighten `full → broker → offline`, never loosen. `egress` is **trusted-only**: a
 repository cannot add hosts. It may ask in its README, and you copy them into
@@ -405,7 +437,7 @@ boot; the lockdown follows it.
 ### API access without the token entering the box — `api_brokers`
 
 A reviewer inside a box needs the GitLab API (and often Jira); handing it a personal token is the
-broadest credential in the narrowest place. `api_brokers` puts the credential on the Mac instead:
+broadest credential in the narrowest place. `api_brokers` puts the credential on the host instead:
 
 ```toml
 # ~/.corral/config.toml: trusted layers only; a repository cannot grant a credential
@@ -431,11 +463,11 @@ allow    = ["GET /rest/api/3/issue/*"]
 Inside the box the route is `$CORRAL_API_GITLAB` (`http://192.168.5.2:<port>/gitlab`):
 
 ```bash
-curl -s "$CORRAL_API_GITLAB/api/v4/projects/42/merge_requests/7/changes"    # 200, via the Mac
+curl -s "$CORRAL_API_GITLAB/api/v4/projects/42/merge_requests/7/changes"    # 200, via the host
 curl -s -X DELETE "$CORRAL_API_GITLAB/api/v4/projects/42"                    # 403 api-denied
 ```
 
-The broker on the Mac matches method + path against `allow` (`*` one segment, `**` the rest), drops
+The broker on the host matches method + path against `allow` (`*` one segment, `**` the rest), drops
 any credential the box sent, adds the real one and forwards over TLS. The token is never in the box's
 environment, files or process list; a compromised session can make exactly the listed calls and no
 other. Every call is audited (method, path, status, never a body) in the audit log and in the box's
@@ -447,8 +479,8 @@ permits); `doctor <box>` probes each route. Not available in `offline`.
 
 | `source =` | What the box sees | Host sees agent writes | Use it for |
 |---|---|---|---|
-| `"mount"` (default) | your checkout, live, at its real path (virtiofs) | immediately | everyday work: edit in your editor, agent in the box |
-| `"clone"` | **nothing from the Mac.** At session start the box clones the repository (origin + current branch of your checkout, or `--repo URL[@ref]` with no checkout at all) into the same path, using your `git_tokens` credential | only what the agent **pushes** | review/audit sessions, the unattended queue, untrusted repositories: there is nothing a hostile checkout can leave for your Mac to run |
+| `"mount"` (default) | your checkout, live, at its real path (virtiofs on macOS, 9p on Linux) | immediately | everyday work: edit in your editor, agent in the box |
+| `"clone"` | **nothing from the host.** At session start the box clones the repository (origin + current branch of your checkout, or `--repo URL[@ref]` with no checkout at all) into the same path, using your `git_tokens` credential | only what the agent **pushes** | review/audit sessions, the unattended queue, untrusted repositories: there is nothing a hostile checkout can leave for your machine to run |
 
 ```bash
 corral claude --repo git@git.example.com:group/project.git@feature/x   # no checkout needed
@@ -472,7 +504,8 @@ file to `~/.ssh/config`. Nothing else in `~/.ssh` is touched, and the same alias
 
 ### `box_dirs` — install-heavy directories on the box disk
 
-virtiofs is fine for source files and slow for trees with tens of thousands of small files: a tester
+The host mount (virtiofs on macOS, 9p on Linux) is fine for source files and slow for trees with tens
+of thousands of small files: a tester
 measured `yarn install` at **1453 s on the mount against 50 s on the box disk** (87 435 files), and
 `npm ci` at 1586 ms against 556 ms. Instead of giving up mount mode, list those directories:
 
@@ -482,7 +515,7 @@ box_dirs = ["node_modules", ".dart_tool", "build", ".gradle"]
 
 Each one is bind-mounted from the box's own disk (`/corral/local/<dir>`, owned by the box user) over
 the project path before every session, so installs and builds run at disk speed and the rest of the
-checkout stays live on the Mac. The Mac sees the directory **empty**: run installs in the box, not on
+checkout stays live on the host. The host sees the directory **empty**: run installs in the box, not on
 both sides. Contents survive reboots, not `corral rebuild`. Entries are confined to the project
 (relative, no `..`, never `.git`); a repository may set this key (it only shapes the guest). Not
 applied in clone mode, where everything is on the box disk already.
@@ -490,7 +523,7 @@ applied in clone mode, where everything is on the box disk already.
 ### Offline mode
 
 `network = "offline"` (or `--offline`) is for review and audit sessions. Once provisioning has
-finished, nftables inside the box rejects every outbound connection except to the Mac
+finished, nftables inside the box rejects every outbound connection except to the host
 (`host.lima.internal`), and the box user's `sudo` and every root-equivalent group (`docker`, `lxd`,
 `disk`) are removed so the agent cannot lift the rule. This happens before any repository `provision`
 script runs, and again before every session. The box is fully provisioned first, so toolchains and
@@ -507,7 +540,7 @@ boundary: `sudo` inside the box can undo it.
 ### Git metadata
 
 By default the box sees a **guest-local copy of `.git/config` and an empty `.git/hooks`** in place of
-the host's (`protect_git_metadata = true`). Those two are executed by your Mac at its next git command
+the host's (`protect_git_metadata = true`). Those two are executed by your machine at its next git command
 and appear in no diff, so an agent's edits to them stay inside the box. Commits, branches and pushes
 work as usual. The one visible cost is that commands rewriting the repo config
 (`git config --local`, `git remote add`, `git branch -u`) fail inside the box: make those changes on
@@ -515,7 +548,7 @@ the host, or use `git config --global` for box-local ones.
 
 ### Rosetta
 
-`rosetta = true` turns on Lima's Rosetta 2 integration (Apple Silicon only): amd64 ELF binaries and
+`rosetta = true` turns on Lima's Rosetta 2 integration (Apple Silicon Macs only; refused on Linux): amd64 ELF binaries and
 `docker run --platform linux/amd64` run near-native inside the arm64 box, without an emulated x86 VM.
 It needs a rebuild; `corral doctor` tells you if Rosetta is not installed on the Mac.
 
@@ -542,14 +575,15 @@ The token does not have to live in every shell. `keychain_env = ["CLAUDE_CODE_OA
 security add-generic-password -a "$USER" -s CLAUDE_CODE_OAUTH_TOKEN -w '<token>' -U
 ```
 
-An exported variable wins, and a missing item refuses to start. Trusted layers only: a repository
+An exported variable wins, and a missing item refuses to start. The Keychain is macOS-only: on Linux,
+`keychain_env` refuses with the remedy, which is to export the variable or use `env_file` (below). Trusted layers only: a repository
 cannot name a Keychain item. macOS asks once per binary whether `corral` may read the item. A failure
 names its cause: *no item* (add one), *cannot be unlocked here* (no GUI session; see `env_file` below)
 or *exists but this process may not read it* (add the item with `-A`, or `-T /path/to/corral`; do not
 add a second item).
 
-On a host with no login session (a Mac mini running a queue under launchd) the login keychain is
-locked, so `keychain_env` has nothing to read. `env_file = "~/.corral/env"` (trusted layers only)
+On a host with no login session (a Mac mini running a queue under launchd) or a Linux host, there is no unlocked
+login keychain, so `keychain_env` has nothing to read. `env_file = "~/.corral/env"` (trusted layers only)
 names a `KEY=value` file consulted after the exported environment and before the Keychain. It must be
 a regular file you own, mode 0600, under your home directory, or the launch refuses. Values never
 appear in logs: the audit records `NAME<-env_file`.
@@ -616,7 +650,7 @@ provisioning log prints the commit it resolved to, ready to paste in; `doctor <b
 toolchain check when the installed release is not the pinned one.
 
 **Android/Flutter boxes:** `memory = "8GiB"` and `rosetta = true`. A tester's `flutter build apk` in
-the box took 308 s against 572 s on Docker/amd64; `adb` reaches a device on the Mac via `192.168.5.2`.
+the box took 308 s against 572 s on Docker/amd64; `adb` reaches a device on the host via `192.168.5.2`.
 Gradle fetches from `dl.google.com`, `maven.google.com`, `repo.maven.apache.org`,
 `services.gradle.org` and `storage.googleapis.com` (Flutter); add them to `egress` in broker mode.
 
@@ -651,7 +685,7 @@ header, so these are always defined:
 
 | Variable | Value |
 |---|---|
-| `CORRAL_USER` / `CORRAL_HOME` | the box user and their home. They carry your **Mac uid**, so `uid 1000` and `SUDO_USER` are both wrong; `chown "$CORRAL_USER"` what you install |
+| `CORRAL_USER` / `CORRAL_HOME` | the box user and their home. They carry your **uid on the host**, so `uid 1000` and `SUDO_USER` are both wrong; `chown "$CORRAL_USER"` what you install |
 | `CORRAL_NETWORK` / `CORRAL_SOURCE` | `full` \| `broker` \| `offline`, `mount` \| `clone` |
 
 A script that exits non-zero **fails the start**: `corral` reports
@@ -660,18 +694,20 @@ in a half-provisioned box. Fix the script and `corral rebuild`.
 
 ## Snapshots and undo
 
-`corral snapshot create <tag>` clones the box's VM disk (`disk` + NVRAM) with an APFS copy-on-write
-clone: instant, and it only costs the blocks that later diverge. `snapshot = "auto"` takes one at
+`corral snapshot create <tag>` clones the box's VM disk (`disk` + NVRAM) copy-on-write: an APFS clone
+on macOS; on Linux a copy of the box's thin qcow2 overlay (reflinked on btrfs/XFS). Either way it is
+fast and costs only the blocks the box changed. `snapshot = "auto"` takes one at
 every session start **when the box is stopped** (the normal case with `idle_stop`; a running box is
 skipped with a note, because stopping it would cost a boot) and keeps the last `snapshots_keep`.
 `corral undo [box]` stops the box and restores the newest (`--tag` for a manual one, `--start` to boot
 afterwards).
 
 > [!WARNING]
-> With `source = "mount"` the **project directory is not in the snapshot**: it lives on your Mac, so
+> With `source = "mount"` the **project directory is not in the snapshot**: it lives on your machine, so
 > use git. With `source = "clone"` the repository is on the VM disk and is rolled back too.
 
-Lima's own `limactl snapshot` is unimplemented for the vz driver, which is why these are Corral's.
+Lima's own `limactl snapshot` is unimplemented for the vz driver, which is why these are Corral's (the
+same on both hosts).
 
 ## Unattended host — a Mac mini running a queue
 
@@ -685,7 +721,7 @@ env_file       = "~/.corral/env"     # KEY=value, chmod 0600: launchd has no log
 max_running    = 2                   # admission: never start a third box
 memory_reserve = "8GiB"              # …and never start one the RAM cannot carry (measured footprints)
 timeout        = "45m"               # a hung agent cannot hold a 12 GiB box indefinitely
-idle_stop      = "10m"               # stopping is how memory comes back (vz has no balloon)
+idle_stop      = "10m"               # stopping is how memory comes back (the box has no balloon)
 source         = "clone"             # nothing of the runner is mounted; the box clones the repository
 ```
 
@@ -711,7 +747,7 @@ the same record the audit log gets. The full table is in
 - **Polling:** a supervisor may poll `corral list --json` freely. `list` is **read-only** (it never
   stops a box; the idle sweep runs on launch, in the dashboard and via `gc`), and for every running
   box the JSON carries live `Load`, `MemUsed`/`MemTotal`, `RootUsed`/`RootSize` and `Uptime` next to
-  `HostMem` (the Mac's real cost); a failed probe fills `MetricsErr` instead of zeros. A box booting
+  `HostMem` (the host's real cost; macOS only for now); a failed probe fills `MetricsErr` instead of zeros. A box booting
   for a session is never idle, however long ago its previous session ended.
 - **Disk:** `corral upgrade` prunes golden images no box references; `doctor` warns under 20 GiB or
   10 % free and names what would free the most.
@@ -726,12 +762,12 @@ idle one.
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/readme/lifecycle.png" width="100%" alt="The eight steps behind corral claude. On your Mac: 1, you type one command in any project folder; 2, resolve the config, defaults then global then the repo file (restricted) then your per-project file (trusted) then flags; 3, render the VM template, whose hash is the box's identity, so a change shows as drift until corral rebuild; 4, get the box: on the first run clone the golden image, ready in about 15 s, otherwise snapshot and start it in 10 to 25 s; 5, build the launch from environment, Keychain items and git tokens, with only names going to the audit log. Inside the box: 6, enter over SSH, secrets riding SendEnv, while the guest re-applies git shadow, box_dirs, hide and lockdown; 7, your agent runs at the project's real path with sudo and no permission prompts. Back on the Mac: 8, the exit code comes back to you and idle_stop frees the RAM later.">
+  <img src="docs/assets/readme/lifecycle.png" width="100%" alt="The eight steps behind corral claude. On your machine: 1, you type one command in any project folder; 2, resolve the config, defaults then global then the repo file (restricted) then your per-project file (trusted) then flags; 3, render the VM template, whose hash is the box's identity, so a change shows as drift until corral rebuild; 4, get the box: on the first run clone the golden image, ready in about 15 s, otherwise snapshot and start it in 10 to 25 s; 5, build the launch from environment, Keychain items and git tokens, with only names going to the audit log. Inside the box: 6, enter over SSH, secrets riding SendEnv, while the guest re-applies git shadow, box_dirs, hide and lockdown; 7, your agent runs at the project's real path with sudo and no permission prompts. Back on your machine: 8, the exit code comes back to you and idle_stop frees the RAM later.">
 </p>
 
 The box name is `<dir-slug>-<6 hex of sha256(path)>` and its template lives at
 `~/.corral/boxes/<box>.lima.yaml`. Secrets ride inside the SSH channel (`SendEnv`/`AcceptEnv`), never
-on a command line. Inside the box you are the same user with the same UID as on the Mac, at the same
+on a command line. Inside the box you are the same user with the same UID as on the host, at the same
 path, so git, file ownership and editor paths line up. Details are in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the threat model in
 [`docs/SECURITY.md`](docs/SECURITY.md).
@@ -742,7 +778,7 @@ Several good tools now sandbox AI coding agents. What Corral combines (and, as f
 other public tool does all four at once) is:
 
 1. a **persistent, dedicated VM per project**: not a container, not an ephemeral sandbox;
-2. an **egress allow-list decided on the Mac**, with DNS closed in the guest and denials audited;
+2. an **egress allow-list decided on the host**, with DNS closed in the guest and denials audited;
 3. **credentials that never enter the sandbox**: `api_brokers` scoped by method + path, secrets over
    SSH `SendEnv` and never argv, a names-only audit;
 4. **lifecycle management**: golden images, idle stop and GC, admission control, snapshots and `undo`,
@@ -754,10 +790,10 @@ How the closest tools compare (surveyed 2026-08; corrections welcome):
 |---|---|---|---|---|---|
 | **Isolation** | dedicated Lima VM per project | microVM per workspace | microVM (Firecracker/vz) | VM per workspace (GUI workbench) | Lima VM per project |
 | **Persists per project** | ✓ | ✓ named per directory; the project is bind-mounted from the host | ephemeral by default (`--rm=false` to keep) | ✓ workspaces persist | ✓ |
-| **Egress allow-list** | ✓ broker on the Mac, DNS closed, denials audited | ✓ proxy policies (Open / Balanced / Locked-down) | ✓ `--allow-host` | ✓ domain + method/path rules, consent TTLs, supply-chain scanning | — |
-| **Credentials** | stay on the Mac (`api_brokers`); forwarded values only over SSH `SendEnv` | ✓ `sbx secret`, injected on the wire | ✓ placeholder injection by a host proxy | ✓ token stubbing; SSH keys stay in the Keychain | partial: SSH agent forwarded, but API keys land in guest tmpfs |
+| **Egress allow-list** | ✓ broker on the host, DNS closed, denials audited | ✓ proxy policies (Open / Balanced / Locked-down) | ✓ `--allow-host` | ✓ domain + method/path rules, consent TTLs, supply-chain scanning | — |
+| **Credentials** | stay on the host (`api_brokers`); forwarded values only over SSH `SendEnv` | ✓ `sbx secret`, injected on the wire | ✓ placeholder injection by a host proxy | ✓ token stubbing; SSH keys stay in the Keychain | partial: SSH agent forwarded, but API keys land in guest tmpfs |
 | **Lifecycle** | golden images, `idle_stop`/`gc`, admission, snapshots/`undo` | no snapshots or idle-stop documented | — | no idle-stop/GC/snapshots documented | `up`/`down`/`bake`; no idle GC or snapshots |
-| **Platforms** | macOS 13.5+ (Apple Silicon & Intel); Linux/Windows planned | macOS 14+ (Apple Silicon), Windows 11, Ubuntu; Docker account required | Linux, macOS (Apple Silicon only) | macOS 14+ (Apple Silicon only) | macOS 13+ |
+| **Platforms** | macOS 13.5+ (Apple Silicon & Intel), Linux with KVM (experimental); Windows planned | macOS 14+ (Apple Silicon), Windows 11, Ubuntu; Docker account required | Linux, macOS (Apple Silicon only) | macOS 14+ (Apple Silicon only) | macOS 13+ |
 
 Each of these is good at what it aims for. Docker Sandboxes is the closest overall (its microVM +
 proxy + secret-injection design validates the model), Bromure stacks the most security controls at
@@ -773,6 +809,12 @@ is assessed in [`docs/FEASIBILITY.md`](docs/FEASIBILITY.md): a container inside 
 shared VM, which has `/Users` file-shared into it, is a much weaker boundary than a dedicated VM, and
 mounting the host Docker socket into a sandbox undoes it entirely.
 
+On Linux there is a lighter option: native sandboxes built on bubblewrap, namespaces or Landlock
+confine an agent process with no VM at all. They share the host kernel, though, so a kernel bug is
+an escape, and an agent that wants `sudo`, Docker or a full distribution has to be given more of the
+host. Corral's box is a separate kernel and a complete machine (root, Docker, systemd) that keeps
+none of yours.
+
 **Honest trade-off:** a VM per project costs boot time and RAM that a container does not. Corral
 spends them to buy a real boundary.
 
@@ -783,11 +825,11 @@ golden images, `hide`, offline mode, Rosetta, configuration trust classes, `sour
 egress broker and `profile = "strict"`, `corral code`, snapshots + `undo`, `agent_state`, `box_dirs`,
 java/android/flutter toolchains, `keychain_env`, `doctor <box>`, the unattended-host set (`env_file`,
 admission control, `run --timeout` / `--result`, exit codes, read-only `list --json`), `api_brokers`,
-the dashboard log pane, signed releases, and Codex (0.9) and Antigravity CLI (0.10) agents.
+the dashboard log pane, signed releases, Codex (0.9) and Antigravity CLI (0.10) agents, and Linux
+hosts (0.11, experimental).
 
 Next:
 
-- [ ] **Linux hosts** (Lima/qemu), experimental: [milestone 0.11.0](https://github.com/corral-sh/corral/milestone/8)
 - [ ] **Windows hosts** (Lima/WSL2)
 - [ ] **more agents** (OpenCode, …) via the agent interface
 - [ ] `source = "sync"`: copy in, reviewed diff, write back once
@@ -825,7 +867,8 @@ check green (enforced by a ruleset), so a work item is never closed by a broken 
 | `lint` | **golangci-lint** with `gosec`, `errorlint`, `noctx`, … (`.golangci.yml`) |
 | `shellcheck` | `install.sh` and every guest script |
 | `gitleaks` | secrets anywhere in the full git history |
-| `build` | cross-compile darwin arm64/amd64 + `SHA256SUMS` (the only check that macOS-only files compile: CI runners are Linux) |
+| `build` | cross-compile darwin + linux, arm64/amd64 + `SHA256SUMS` (the only check that macOS-only files compile: CI runners are Linux) |
+| `e2e` | **real boxes** on a Linux runner with KVM: golden build, two clones, the guest facts the security model rests on (`scripts/e2e.sh`, ~9 min). The macOS path (vz + virtiofs) is run on a Mac before each release |
 
 On `vX.Y.Z` tags, [`.github/workflows/release.yml`](.github/workflows/release.yml) re-runs the gates,
 builds, **signs `SHA256SUMS` with minisign** and publishes a GitHub release with `changelog/X.Y.Z.md`

@@ -414,7 +414,7 @@ func launch(ctx context.Context, a agent.Agent, argv []string, lf *launchFlags) 
 }
 
 // ensureRunning creates or boots the box, with progress UI, and for
-// network = "broker" makes sure the egress broker on the Mac is up.
+// network = "broker" makes sure the egress broker on the host is up.
 func ensureRunning(ctx context.Context, b *box.Box) error {
 	// Callers without a session of their own (up, start, code, doctor) still
 	// hold one for the boot, so the box is "in use" while it starts and its
@@ -557,7 +557,7 @@ func createBox(ctx context.Context, b *box.Box) error {
 			ui.KV(os.Stderr, "hidden in box", strings.Join(b.Cfg.Hide, " "))
 		}
 		if len(b.Cfg.BoxDirs) > 0 && b.Cfg.Source != config.SourceClone {
-			ui.KV(os.Stderr, "on the box disk", strings.Join(b.Cfg.BoxDirs, " ")+ui.Subtle.Render("  (box_dirs: empty on the Mac, fast in the box)"))
+			ui.KV(os.Stderr, "on the box disk", strings.Join(b.Cfg.BoxDirs, " ")+ui.Subtle.Render("  (box_dirs: empty on the host, fast in the box)"))
 		}
 		if b.Cfg.Rosetta {
 			ui.KV(os.Stderr, "rosetta", "enabled (amd64 binaries / --platform linux/amd64)")
@@ -573,7 +573,7 @@ func createBox(ctx context.Context, b *box.Box) error {
 		if b.Cfg.ProtectGitMetadata && !b.Cfg.ReadonlyProject {
 			ui.KV(os.Stderr, "git metadata", ".git/config and .git/hooks shadowed in the box")
 		}
-		fmt.Fprintln(os.Stderr, ui.Subtle.Render("  The first golden on this Mac downloads the Ubuntu image (~600 MB) and provisions toolchains and agents (2–4 min); boxes cloned from it are ready in about 15 seconds."))
+		fmt.Fprintln(os.Stderr, ui.Subtle.Render("  The first golden on this machine downloads the Ubuntu image (~600 MB) and provisions toolchains and agents (2–4 min); boxes cloned from it are ready in about 15 seconds."))
 		if shouldConfirmCreate(gf.yes, os.Getenv("CORRAL_PLAIN")) && !ui.Confirm(os.Stderr, "Create this box now?", true) {
 			return fmt.Errorf("box not created — wrong directory? run corral from the project, or `corral -C <dir> …`; `--yes` skips this question")
 		}

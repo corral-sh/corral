@@ -22,10 +22,10 @@ type Profile struct {
 
 var profiles = map[string]Profile{
 	config.ProfileDefault: {Name: config.ProfileDefault},
-	// offline: nothing leaves the box except to the Mac. sudo is removed in
+	// offline: nothing leaves the box except to the host. sudo is removed in
 	// the guest as part of offline mode, so the agent cannot lift the rule.
 	config.ProfileOffline: {Name: config.ProfileOffline, Network: config.NetworkOffline},
-	// strict: egress only through the allow-list broker on the Mac (sudo
+	// strict: egress only through the allow-list broker on the host (sudo
 	// removed), plus nothing of the host's beyond the project reaches the box
 	// — no shared agent login, no SSH agent, no ambient environment — and the
 	// repository's own .git metadata cannot reach the host. A user may still
@@ -81,9 +81,9 @@ func ApplyProfile(cfg *config.Config) []string {
 func ProfileGuarantee(name string) string {
 	switch name {
 	case config.ProfileOffline:
-		return "no egress (only the Mac), sudo removed"
+		return "no egress (only the host), sudo removed"
 	case config.ProfileStrict:
-		return "egress only via the allow-list broker on the Mac, sudo removed, private agent login, no SSH agent, no ambient env, .git metadata shadowed"
+		return "egress only via the allow-list broker on the host, sudo removed, private agent login, no SSH agent, no ambient env, .git metadata shadowed"
 	default:
 		return "outbound internet; guarantees come from individual keys"
 	}

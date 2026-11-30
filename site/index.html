@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Corral — run AI coding agents safely in a VM on your Mac</title>
-<meta name="description" content="An open-source sandbox for AI coding agents on macOS: Claude Code, Codex and Antigravity run in their own VM per project, away from your keys and files.">
+<title>Corral — run AI coding agents safely in a VM on your machine</title>
+<meta name="description" content="An open-source sandbox for AI coding agents on macOS and Linux: Claude Code, Codex and Antigravity run in a VM per project, away from your keys and files.">
 <link rel="canonical" href="https://corral-sh.github.io/corral/">
 <meta name="google-site-verification" content="WfF9fs9HWA6kWYE73Hlafk-DhWpQ1qE0Kp24Uz2sWfc">
 <meta name="theme-color" content="#0A0D12">
@@ -12,16 +12,16 @@
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Corral">
-<meta property="og:title" content="Corral — your agent, unleashed. Your Mac, untouched.">
-<meta property="og:description" content="An open-source sandbox for AI coding agents on macOS: one lightweight VM per project, no permission prompts, and nothing of your Mac inside.">
+<meta property="og:title" content="Corral — your agent, unleashed. Your machine, untouched.">
+<meta property="og:description" content="An open-source sandbox for AI coding agents on macOS and Linux: one lightweight VM per project, no permission prompts, and nothing of your machine inside.">
 <meta property="og:url" content="https://corral-sh.github.io/corral/">
 <meta property="og:image" content="https://corral-sh.github.io/corral/assets/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Corral logo and the line: Your agent, unleashed. Your Mac, untouched.">
+<meta property="og:image:alt" content="Corral logo and the line: Your agent, unleashed. Your machine, untouched.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Corral — your agent, unleashed. Your Mac, untouched.">
-<meta name="twitter:description" content="An open-source sandbox for AI coding agents on macOS: one lightweight VM per project, no permission prompts.">
+<meta name="twitter:title" content="Corral — your agent, unleashed. Your machine, untouched.">
+<meta name="twitter:description" content="An open-source sandbox for AI coding agents on macOS and Linux: one lightweight VM per project, no permission prompts.">
 <meta name="twitter:image" content="https://corral-sh.github.io/corral/assets/og.png">
 
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -38,11 +38,11 @@
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   "name": "Corral",
-  "description": "An open-source sandbox for AI coding agents on macOS. Each project gets its own lightweight Linux VM, so Claude Code, Codex and Antigravity run at full speed without permission prompts while the rest of the Mac stays out of reach.",
+  "description": "An open-source sandbox for AI coding agents on macOS and Linux. Each project gets its own lightweight Linux VM, so Claude Code, Codex and Antigravity run at full speed without permission prompts while the rest of the machine stays out of reach.",
   "url": "https://corral-sh.github.io/corral/",
   "image": "https://corral-sh.github.io/corral/assets/og.png",
   "applicationCategory": "DeveloperApplication",
-  "operatingSystem": "macOS 13.5 or later",
+  "operatingSystem": "macOS 13.5 or later; Linux with KVM (experimental)",
   "downloadUrl": "https://github.com/corral-sh/corral/releases",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
   "isAccessibleForFree": true,
@@ -56,13 +56,13 @@
   "@type": "FAQPage",
   "mainEntity": [
     { "@type": "Question", "name": "What does Corral do?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Corral creates a small Linux virtual machine for each project on your Mac, using Apple's built-in virtualization through Lima. Your AI coding agent runs inside it with full permissions, but it can only see that project, not the rest of your Mac." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Corral creates a small Linux virtual machine for each project on your computer, through Lima: Apple's built-in virtualization on a Mac, KVM on Linux. Your AI coding agent runs inside it with full permissions, but it can only see that project, not the rest of your machine." } },
     { "@type": "Question", "name": "Is Corral free?",
       "acceptedAnswer": { "@type": "Answer", "text": "Yes. Corral is open source under the Apache-2.0 licence. You only need an account with the AI agent you use." } },
     { "@type": "Question", "name": "How is it different from running the agent in Docker?",
       "acceptedAnswer": { "@type": "Answer", "text": "Docker on a Mac runs every container inside one shared VM that can see your /Users folder. Corral gives each project its own VM, so a mistake or a malicious package in one project cannot reach your home folder or your other projects." } },
     { "@type": "Question", "name": "What do I need to run Corral?",
-      "acceptedAnswer": { "@type": "Answer", "text": "A Mac with macOS 13.5 or newer, Apple Silicon or Intel, and Homebrew." } }
+      "acceptedAnswer": { "@type": "Answer", "text": "A Mac with macOS 13.5 or newer (Apple Silicon or Intel) and Homebrew, or a Linux computer with KVM and QEMU (experimental)." } }
   ]
 }
 </script>
@@ -206,14 +206,14 @@ footer a:hover{color:var(--bone)}
 <main id="main">
   <section class="wrap hero" id="install">
     <div class="hero-copy">
-      <span class="eyebrow"><span class="dot"></span>Open source · for macOS</span>
-      <h1>Your agent, unleashed.<br><em>Your Mac, untouched.</em></h1>
+      <span class="eyebrow"><span class="dot"></span>Open source · for macOS and Linux</span>
+      <h1>Your agent, unleashed.<br><em>Your machine, untouched.</em></h1>
       <p class="lede">Corral is a sandbox for AI coding agents. Every project gets its own small Linux machine. Your agent works there at full speed with no permission prompts, while your SSH keys, Keychain and other projects stay out of reach.</p>
       <div class="install">
         <code id="cmd"><span class="p">$ </span>brew install corral-sh/tap/corral</code>
         <button class="copy" type="button" data-copy="brew install corral-sh/tap/corral" aria-label="Copy the install command">Copy</button>
       </div>
-      <p class="fine">macOS 13.5+ · Apple Silicon and Intel · Apache-2.0</p>
+      <p class="fine">macOS 13.5+ · Linux with KVM (experimental) · Apache-2.0</p>
     </div>
 
     <figure class="term" aria-label="A terminal starting Claude Code inside a Corral box" style="margin:0">
@@ -238,8 +238,8 @@ footer a:hover{color:var(--bone)}
       <ul class="chips"><li>your project folder</li><li>the agent, with sudo</li><li>node · go · python · docker</li><li>the hosts you allow</li></ul>
     </div>
     <div class="zone out">
-      <div class="zone-head"><h2>Outside the fence</h2><span class="tag">your Mac</span></div>
-      <p>Everything else on your Mac. Not hidden, not filtered: simply not there for the agent to find.</p>
+      <div class="zone-head"><h2>Outside the fence</h2><span class="tag">your machine</span></div>
+      <p>Everything else on your machine. Not hidden, not filtered: simply not there for the agent to find.</p>
       <ul class="chips"><li>~/.ssh keys</li><li>Keychain</li><li>other repositories</li><li>the rest of your home folder</li></ul>
     </div>
   </section>
@@ -272,7 +272,7 @@ footer a:hover{color:var(--bone)}
       <div>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFB224" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
         <h3>You choose what it can reach</h3>
-        <p>Optionally limit the internet to the sites you list. Your Mac enforces it, and blocked attempts are logged.</p>
+        <p>Optionally limit the internet to the sites you list. Your machine enforces it, and blocked attempts are logged.</p>
       </div>
       <div>
         <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#FFB224" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
@@ -299,10 +299,10 @@ footer a:hover{color:var(--bone)}
   <section class="wrap section" id="faq" style="padding-top:0">
     <h2 class="big">Questions</h2>
     <div class="faq">
-      <details><summary>What does Corral do?</summary><p>It creates a small Linux virtual machine for each project on your Mac, using Apple's built-in virtualization through Lima. Your AI coding agent runs inside it with full permissions, but it can only see that project, not the rest of your Mac.</p></details>
+      <details><summary>What does Corral do?</summary><p>It creates a small Linux virtual machine for each project on your computer, through Lima: Apple's built-in virtualization on a Mac, KVM on Linux. Your AI coding agent runs inside it with full permissions, but it can only see that project, not the rest of your machine.</p></details>
       <details><summary>Is it free?</summary><p>Yes. Corral is open source under the Apache-2.0 licence. You only need an account with the AI agent you use.</p></details>
       <details><summary>How is it different from running the agent in Docker?</summary><p>Docker on a Mac runs every container inside one shared VM that can see your <code>/Users</code> folder. Corral gives each project its own VM, so a mistake or a malicious package in one project can't reach your home folder or your other projects.</p></details>
-      <details><summary>What do I need?</summary><p>A Mac with macOS 13.5 or newer (Apple Silicon or Intel) and <a href="https://brew.sh" style="color:var(--ember)">Homebrew</a>. Everything else is in the <a href="https://github.com/corral-sh/corral#readme" style="color:var(--ember)">docs</a>.</p></details>
+      <details><summary>What do I need?</summary><p>A Mac with macOS 13.5 or newer (Apple Silicon or Intel) and <a href="https://brew.sh" style="color:var(--ember)">Homebrew</a>, or a Linux computer with KVM and QEMU (experimental). Everything else is in the <a href="https://github.com/corral-sh/corral#readme" style="color:var(--ember)">docs</a>.</p></details>
     </div>
   </section>
 

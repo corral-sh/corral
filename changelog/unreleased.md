@@ -29,6 +29,12 @@
   host path (Lima at the tested release, checksum-verified, plus QEMU), for every pull request. Before
   this, real boxes were only tested by hand on a Mac. The e2e mount check now expects the host's
   filesystem (virtiofs on macOS, 9p on Linux).
+- Linux everywhere it belongs (#80). The tagline is now "Your agent, unleashed. Your machine,
+  untouched." (CLI banner, `--help`, site, README banner, social card). CLI messages say "the host"
+  where they said "the Mac". The README has a Linux (experimental) install section, a macOS-vs-Linux
+  table, a badge, and positioning against native Linux sandboxes. The site, `llms.txt`,
+  ARCHITECTURE, SECURITY, CONTRIBUTING, the bug-report template and the diagrams are updated, and
+  FEASIBILITY records the Linux spike's measurements. The images are re-rendered.
 
 - The brand reaches GitHub (#72): `tools/brand/render.sh` also renders the org avatar and the repository's
   social preview into `docs/assets/github/`, with upload steps (GitHub has no API for either).

@@ -20,7 +20,7 @@ import (
 )
 
 // Host-side lifecycle of a box's egress broker (network = "broker"): a child
-// `corral broker --box <name>` on the Mac, tracked by PID in the metadata
+// `corral broker --box <name>` on the host, tracked by PID in the metadata
 // like sessions are, started by whatever starts the box and stopped by
 // whatever stops it. Daemon-free, like idle_stop.
 
@@ -58,10 +58,10 @@ func EgressHosts(cfg *config.Config) []string {
 	return out
 }
 
-// GuestGatewayIP is the Mac as seen from a Lima vz guest (user-mode network).
+// GuestGatewayIP is the host as seen from a Lima guest (user-mode network, vz and qemu alike).
 const GuestGatewayIP = "192.168.5.2"
 
-// NeedsBroker reports whether the box needs the broker child on the Mac: in
+// NeedsBroker reports whether the box needs the broker child on the host: in
 // network = "broker" mode and whenever api_brokers are configured.
 func NeedsBroker(cfg *config.Config) bool {
 	return cfg.Network == config.NetworkBroker || len(cfg.APIBrokers) > 0
@@ -99,7 +99,7 @@ func (b *Box) ResolveHostVar(name string) (string, error) {
 	return "", fmt.Errorf("%s is not set on the host (export it, put it in env_file, or list it in keychain_env)", name)
 }
 
-// BrokerAddr is where the box's broker listens on the Mac.
+// BrokerAddr is where the box's broker listens on the host.
 func BrokerAddr(name string) string {
 	return net.JoinHostPort("127.0.0.1", strconv.Itoa(broker.PortFor(name)))
 }

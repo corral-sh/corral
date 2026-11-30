@@ -1,7 +1,8 @@
 # Corral
 
 > Run AI coding agents (Claude Code, Codex and Antigravity CLI) at full speed inside a throwaway per-project Linux VM on macOS
-> (Lima + Apple Virtualization). The project is mounted at its real path; the Mac's home directory, SSH keys,
+> (Lima + Apple Virtualization) or Linux (Lima + QEMU/KVM, experimental). The project is mounted at its real
+> path; the host's home directory, SSH keys,
 > Keychain and other repositories are not there. A repository's own config can shape the guest but never
 > widen what the box reaches. Open source, Apache-2.0: https://github.com/corral-sh/corral
 

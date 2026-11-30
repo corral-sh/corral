@@ -1,6 +1,10 @@
 package lima
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestParseFootprint(t *testing.T) {
 	out := "======\ncom.apple.Virtualization.VirtualMachine [42202]: 64-bit    Footprint: 1552 MB (16384 bytes per page)\n    phys_footprint: 1552 MB\n    phys_footprint_peak: 6039 MB\n"
@@ -47,5 +51,18 @@ func TestParseVmRSS(t *testing.T) {
 	}
 	if parseVmRSS("Name:\tx\n") != 0 {
 		t.Error("absent VmRSS is 0")
+	}
+}
+
+func TestInstanceFromOpenFilesSymlinkedHome(t *testing.T) {
+	real := t.TempDir()
+	link := filepath.Join(t.TempDir(), "home")
+	if err := os.Symlink(real, link); err != nil {
+		t.Fatal(err)
+	}
+	resolved, _ := filepath.EvalSymlinks(real)
+	out := "n" + resolved + "/box-1/disk\n"
+	if got := instanceFromOpenFiles(out, link); got != "box-1" {
+		t.Errorf("lsof reports the resolved path; a symlinked LIMA_HOME must still match: %q", got)
 	}
 }

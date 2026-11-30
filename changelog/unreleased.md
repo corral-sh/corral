@@ -46,6 +46,10 @@
 
 ### Fixed
 
+- macOS: a box's host memory read as 0 when `CORRAL_HOME` sits behind a symlink (e.g. under `/tmp`,
+  which is `/private/tmp`), because `lsof` reports resolved paths (#93). Admission, `list` and the
+  dashboard then saw no memory for that box. The default `~/.corral` was not affected.
+
 - Linux hosts measure each box's memory (#89): the QEMU process's resident memory feeds `memory_reserve`
   admission, `list` / `list --json` (`HostMem`) and the dashboard, as `footprint(1)` does on macOS.
   Without it, admission on Linux counted running boxes as using no memory.

@@ -11,21 +11,21 @@ import (
 // of the derived name applies, as before.
 func TestHostProjectConfigFollowsBoxName(t *testing.T) {
 	// Short path on purpose: LIMA_HOME feeds a UNIX socket path capped at 104 bytes.
-	home, err := os.MkdirTemp("/tmp", "eb-")
+	home, err := os.MkdirTemp("/tmp", "ch-")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.RemoveAll(home) })
-	t.Setenv("CORRAL_HOME", filepath.Join(home, "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(home, "corral"))
 	project := filepath.Join(home, "proj")
-	if err := os.MkdirAll(filepath.Join(home, "eb", "projects"), 0o700); err != nil {
+	if err := os.MkdirAll(filepath.Join(home, "corral", "projects"), 0o700); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.MkdirAll(project, 0o755); err != nil {
 		t.Fatal(err)
 	}
 	write := func(name, body string) {
-		if err := os.WriteFile(filepath.Join(home, "eb", "projects", name+".toml"), []byte(body), 0o600); err != nil {
+		if err := os.WriteFile(filepath.Join(home, "corral", "projects", name+".toml"), []byte(body), 0o600); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -55,7 +55,7 @@ func TestHostProjectConfigFollowsBoxName(t *testing.T) {
 		t.Errorf("derived name must read its own file: readonly=%v stop=%v", cfg.ReadonlyProject, cfg.StopOnExit)
 	}
 	// A `name =` in the (trusted) global layer names the host file too.
-	if err := os.WriteFile(filepath.Join(home, "eb", "config.toml"), []byte("name = \"gate-test2\"\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(home, "corral", "config.toml"), []byte("name = \"gate-test2\"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	cfg, err = loadConfig(project, "")

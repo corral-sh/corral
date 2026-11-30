@@ -97,7 +97,7 @@ func TestProjectPathRefusals(t *testing.T) {
 	}
 	// --repo placeholders under ~/.corral/repos/<slug> are the one allowed
 	// state path (never mounted); anything else under ~/.corral is refused.
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
 	h, _ := paths.Home()
 	if err := ProjectPath(filepath.Join(h, "repos", "git-host-g-p")); err != nil {
 		t.Errorf("repo placeholder must be allowed: %v", err)

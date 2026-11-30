@@ -4,6 +4,14 @@
 
 ### Added
 
+- Linux hosts, part 3 (#79): release binaries for `linux-amd64` and `linux-arm64`, listed in the signed
+  `SHA256SUMS` like the macOS ones. The Homebrew formula works on Homebrew for Linux (its macOS version
+  requirement now applies only on macOS, and on Linux its caveats name the KVM and QEMU setup).
+  `install.sh` has a Linux path: it checks KVM and QEMU (with apt and dnf hints), and without Homebrew
+  it installs Lima from its GitHub release, at the tested version and checksum-verified, into
+  `~/.local`. `keychain_env` on Linux refuses with the fix (export the variable or use `env_file`)
+  instead of a macOS `security` command.
+
 - Linux hosts, part 1 (#75): on Linux a box runs on QEMU/KVM with the project mounted over 9p
   (macOS keeps Apple Virtualization and virtiofs, and macOS templates are unchanged). `corral doctor`
   checks Linux hosts: `/dev/kvm` must be readable and writable by you, and `qemu-system-*` and
@@ -21,6 +29,9 @@
   `tools/brand/readme/` by `tools/brand/render.sh`, so they can be regenerated.
 
 ### Fixed
+
+- `install.sh` is executable again (it was committed without the bit). `./install.sh`, as the README
+  says, and `corral upgrade` from a source checkout both failed with "permission denied".
 
 - `make e2e`'s "broker process gone after stop" check failed on Linux hosts even when no broker was
   left (#76). procps `pgrep -f` matched the check's own `bash -c`, whose arguments contain the pattern;

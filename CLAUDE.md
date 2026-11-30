@@ -12,7 +12,7 @@ make test             # go test ./...
 make lint             # vet + gofmt + golangci-lint (gosec etc.)
 make security         # lint + govulncheck + shellcheck + gitleaks — same as the CI security stage
 make e2e              # throwaway boxes under a temp CORRAL_HOME; asserts mounts, hide, broker, offline, snapshots (~4 min)
-make dist             # darwin arm64/amd64 binaries + SHA256SUMS
+make dist             # darwin + linux, arm64/amd64 binaries + SHA256SUMS
 ./install.sh          # from-source install: brew deps + build + install
 bin/corral doctor     # host prerequisite check
 CORRAL_PLAIN=1 bin/corral run -- claude --version   # e2e against a real VM (~3 min first time)

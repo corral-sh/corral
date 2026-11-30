@@ -36,17 +36,17 @@ security: lint ## Everything the CI security stage runs: lint, govulncheck, shel
 	shellcheck -S warning install.sh scripts/*.sh internal/guest/scripts/*.sh
 	gitleaks git --no-banner --redact .
 
-e2e: build ## End-to-end on this Mac: throwaway boxes under a temp CORRAL_HOME, guest assertions, cleanup (~4 min)
+e2e: build ## End-to-end on this host (macOS or Linux/KVM): throwaway boxes under a temp CORRAL_HOME, guest assertions, cleanup (~4 min)
 	scripts/e2e.sh
 
 docs: ## Regenerate docs/FEATURES.md (the feature catalog) from the code; a test fails when it is stale
 	go run ./cmd/corral docs > docs/FEATURES.md
 
-dist: ## Cross-compile release binaries into dist/
+dist: ## Cross-compile release binaries (macOS + Linux, arm64 + amd64) into dist/
 	rm -rf dist && mkdir -p dist
-	for arch in arm64 amd64; do \
-	  CGO_ENABLED=0 GOOS=darwin GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o dist/corral-darwin-$$arch ./cmd/corral; \
-	done
+	for os in darwin linux; do for arch in arm64 amd64; do \
+	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o dist/corral-$$os-$$arch ./cmd/corral; \
+	done; done
 	cd dist && shasum -a 256 corral-* > SHA256SUMS
 	@ls -la dist
 

@@ -903,17 +903,17 @@ func TestToolchainVersionsShapeGolden(t *testing.T) {
 
 // api_brokers: the box gets the route URL, never the token.
 func TestBuildLaunchAPIBrokers(t *testing.T) {
-	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "gitlab", Upstream: "https://git.example.com", Token: "MY_TOKEN", Header: "PRIVATE-TOKEN", Allow: []string{"GET /**"}}}})
-	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"MY_TOKEN": "glpat-secret"})
+	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "review", Upstream: "https://api.example.com", Token: "MY_TOKEN", Header: "X-API-Key", Allow: []string{"GET /**"}}}})
+	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"MY_TOKEN": "secret-token"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := APIBaseURL(b.Name, "gitlab")
-	if spec.Env["CORRAL_API_GITLAB"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/gitlab") {
-		t.Errorf("api env: %q", spec.Env["CORRAL_API_GITLAB"])
+	want := APIBaseURL(b.Name, "review")
+	if spec.Env["CORRAL_API_REVIEW"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/review") {
+		t.Errorf("api env: %q", spec.Env["CORRAL_API_REVIEW"])
 	}
 	for k, v := range spec.Env {
-		if v == "glpat-secret" {
+		if v == "secret-token" {
 			t.Errorf("the token must never enter the box (%s)", k)
 		}
 	}

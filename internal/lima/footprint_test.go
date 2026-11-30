@@ -25,3 +25,27 @@ func TestInstanceFromOpenFiles(t *testing.T) {
 		t.Errorf("foreign LIMA_HOME must not match: %q", got)
 	}
 }
+
+func TestInstanceFromQemuArgs(t *testing.T) {
+	home := "/home/u/.corral/lima"
+	args := []string{"/usr/bin/qemu-system-x86_64", "-m", "4096", "-drive", "file=/home/u/.corral/lima/my-app-3f9c2a/disk,if=virtio,discard=on", "-cdrom", "/home/u/.corral/lima/my-app-3f9c2a/cidata.iso"}
+	if got := instanceFromQemuArgs(args, home+"/"); got != "my-app-3f9c2a" {
+		t.Errorf("got %q", got)
+	}
+	if got := instanceFromQemuArgs([]string{"qemu-system-x86_64", "-drive", "file=/other/lima/x/disk"}, home); got != "" {
+		t.Errorf("a VM outside LIMA_HOME is not ours: %q", got)
+	}
+	if got := instanceFromQemuArgs([]string{"qemu-system-x86_64", "-cdrom", home + "/x/cidata.iso"}, home); got != "" {
+		t.Errorf("only the disk identifies the instance: %q", got)
+	}
+}
+
+func TestParseVmRSS(t *testing.T) {
+	status := "Name:\tqemu-system-x86\nVmPeak:\t 9000000 kB\nVmRSS:\t 2097152 kB\nThreads:\t9\n"
+	if got := parseVmRSS(status); got != 2<<30 {
+		t.Errorf("got %d", got)
+	}
+	if parseVmRSS("Name:\tx\n") != 0 {
+		t.Error("absent VmRSS is 0")
+	}
+}

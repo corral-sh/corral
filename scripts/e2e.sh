@@ -101,6 +101,7 @@ check "offline: the host (gateway) is still reachable"  'guest "$B" "getent host
 check "offline: sudo removed"                           '! guest "$B" "sudo -n true" >/dev/null 2>&1'
 check "offline: box user is not in the docker group" '! guest "$B" "id -nG" | tr " " "\n" | grep -qx docker'
 check "info shows no config drift"                      '! "$BIN" -C "$B" info | grep -q "configuration changed"'
+check "list --json reports the running box's host memory" '"$BIN" list --json | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin) if x[\"Name\"].startswith(\"beta-\")]; print(r[0].get(\"HostMem\")); assert r and r[0][\"Status\"]==\"Running\" and r[0].get(\"HostMem\",0)>0"'
 
 # ── Linux: boxes are thin qcow2 overlays on a read-only golden base (#78)
 if [ "$(uname -s)" = Linux ]; then

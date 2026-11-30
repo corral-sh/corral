@@ -47,7 +47,7 @@ func TestNameFor(t *testing.T) {
 
 func testBox(t *testing.T, f config.File) *Box {
 	t.Helper()
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
 	cfg, err := config.Resolve(config.Merge(config.Defaults(), f))
 	if err != nil {
 		t.Fatal(err)
@@ -984,7 +984,7 @@ func TestSuppressedForwardEnvIsReported(t *testing.T) {
 // A session registered before the box exists is adopted by Create's
 // metadata, so a booting box is never idle to a concurrent sweep.
 func TestSessionBeforeMetadataIsAdopted(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb")) // SessionStart persists metadata — keep it out of the real home
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral")) // SessionStart persists metadata — keep it out of the real home
 	old := pidAlive
 	t.Cleanup(func() { pidAlive = old })
 	pidAlive = func(int) bool { return true }
@@ -1073,7 +1073,7 @@ func TestRenderDropsPrivilegesBeforeProjectScripts(t *testing.T) {
 // or the new metadata, never an empty or half-written file, and no temp file
 // is left behind.
 func TestSaveMetaIsAtomic(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
 	if err := SaveMeta(&Meta{Name: "atom", Project: "/p"}); err != nil {
 		t.Fatal(err)
 	}

@@ -8,7 +8,7 @@ import (
 )
 
 func TestEgressLogRoundTripAndSummary(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
 	const b = "alpha-1234"
 	LogEgressConnect(b, "api.anthropic.com:443", true)
 	LogEgressConnect(b, "api.anthropic.com:443", true)
@@ -79,7 +79,7 @@ func TestEgressLogRoundTripAndSummary(t *testing.T) {
 }
 
 func TestEgressLogRotateAndPrune(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "eb"))
+	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
 	const b = "beta-5678"
 	LogEgressConnect(b, "a.test:443", true)
 	p, _ := EgressLogPath(b)

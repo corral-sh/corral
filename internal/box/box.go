@@ -307,6 +307,24 @@ type Rosetta struct {
 // hostArch is runtime.GOARCH, a variable so tests can exercise the guard.
 var hostArch = runtime.GOARCH
 
+// hostOS is runtime.GOOS, a variable so tests can render either host's template.
+var hostOS = runtime.GOOS
+
+// vmDriver is the Lima vmType and mountType for this host: Apple
+// Virtualization with virtiofs on macOS, QEMU/KVM with 9p on Linux. 9p needs
+// nothing on the host and measured as fast as virtiofs, which would need
+// virtiofsd (#74).
+func vmDriver() (vmType, mountType string) {
+	if hostOS == "darwin" {
+		return "vz", "virtiofs"
+	}
+	return "qemu", "9p"
+}
+
+// HostMountType names the filesystem the project is mounted with on this
+// host, for status output.
+func HostMountType() string { _, m := vmDriver(); return m }
+
 type Provision struct {
 	Mode   string `yaml:"mode"`
 	Script string `yaml:"script"`
@@ -381,11 +399,12 @@ func (b *Box) render(golden bool) (*Template, error) {
 	if err := checkAgents(cfg); err != nil {
 		return nil, err
 	}
+	vmType, mountType := vmDriver()
 	t := &Template{
 		MinimumLimaVersion: lima.MinVersion,
 		Base:               []string{GuestImage},
-		VMType:             "vz",
-		MountType:          "virtiofs",
+		VMType:             vmType,
+		MountType:          mountType,
 		CPUs:               cfg.CPUs,
 		Memory:             cfg.Memory, // for a golden: defaults, see below
 		Disk:               cfg.Disk,
@@ -401,6 +420,9 @@ func (b *Box) render(golden bool) (*Template, error) {
 		t.CPUs, t.Memory = d.CPUs, d.Memory
 	}
 	if cfg.Rosetta && !golden {
+		if hostOS != "darwin" {
+			return nil, fmt.Errorf("rosetta = true needs an Apple Silicon Mac (this host is %s/%s): Rosetta exists only in Apple Virtualization — remove the key, or run amd64 binaries with qemu-user-static inside the box", hostOS, hostArch)
+		}
 		if hostArch != "arm64" {
 			return nil, fmt.Errorf("rosetta = true needs an Apple Silicon Mac (this host is %s); on Intel, amd64 binaries already run natively — remove the key", hostArch)
 		}

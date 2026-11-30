@@ -56,7 +56,36 @@ func testBox(t *testing.T, f config.File) *Box {
 	return &Box{Name: "test-000000", Project: project, Cfg: cfg, Version: "test"}
 }
 
+// onHost pins the host OS and architecture the template is rendered for.
+func onHost(t *testing.T, goos, goarch string) {
+	t.Helper()
+	oldOS, oldArch := hostOS, hostArch
+	t.Cleanup(func() { hostOS, hostArch = oldOS, oldArch })
+	hostOS, hostArch = goos, goarch
+}
+
+func TestRenderDriverPerHost(t *testing.T) {
+	for _, c := range []struct{ goos, vm, mount string }{
+		{"darwin", "vz", "virtiofs"},
+		{"linux", "qemu", "9p"},
+	} {
+		onHost(t, c.goos, "arm64")
+		tpl, err := testBox(t, config.File{}).Render()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if tpl.VMType != c.vm || tpl.MountType != c.mount || HostMountType() != c.mount {
+			t.Errorf("%s: driver %s/%s, want %s/%s", c.goos, tpl.VMType, tpl.MountType, c.vm, c.mount)
+		}
+		g, err := testBox(t, config.File{}).GoldenTemplate()
+		if err != nil || g.VMType != c.vm {
+			t.Errorf("%s: golden driver %v %v", c.goos, g, err)
+		}
+	}
+}
+
 func TestRenderTemplate(t *testing.T) {
+	onHost(t, "darwin", "arm64")
 	b := testBox(t, config.File{Toolchains: []string{"node", "go"}, Packages: []string{"jq"}})
 	tpl, err := b.Render()
 	if err != nil {
@@ -234,9 +263,7 @@ func TestRenderRosetta(t *testing.T) {
 	if tpl, _ := testBox(t, config.File{}).Render(); tpl.Rosetta != nil {
 		t.Error("rosetta off by default")
 	}
-	old := hostArch
-	t.Cleanup(func() { hostArch = old })
-	hostArch = "arm64"
+	onHost(t, "darwin", "arm64")
 	tpl, err := testBox(t, config.File{Rosetta: &on}).Render()
 	if err != nil || tpl.Rosetta == nil || !tpl.Rosetta.Enabled || !tpl.Rosetta.Binfmt {
 		t.Errorf("rosetta = true must render enabled+binfmt: %+v %v", tpl.Rosetta, err)
@@ -244,6 +271,12 @@ func TestRenderRosetta(t *testing.T) {
 	hostArch = "amd64"
 	if _, err := testBox(t, config.File{Rosetta: &on}).Render(); err == nil {
 		t.Error("rosetta on an Intel host must be refused")
+	}
+	for _, arch := range []string{"arm64", "amd64"} {
+		onHost(t, "linux", arch)
+		if _, err := testBox(t, config.File{Rosetta: &on}).Render(); err == nil || !strings.Contains(err.Error(), "Apple Silicon Mac") {
+			t.Errorf("rosetta on a Linux %s host must be refused with the reason: %v", arch, err)
+		}
 	}
 }
 
@@ -422,11 +455,9 @@ func TestParseIdleStop(t *testing.T) {
 }
 
 func TestGoldenTemplate(t *testing.T) {
-	// rosetta = true is refused on non-arm64 hosts (CI runs on amd64); the
-	// test is about the golden subset, so pin the arch.
-	old := hostArch
-	t.Cleanup(func() { hostArch = old })
-	hostArch = "arm64"
+	// rosetta = true is refused off Apple Silicon (CI runs on Linux amd64);
+	// the test is about the golden subset, so pin the host.
+	onHost(t, "darwin", "arm64")
 	on := true
 	b := testBox(t, config.File{Toolchains: []string{"node", "go"}, Packages: []string{"jq"}, Hide: []string{".env"}, Network: ptrS(config.NetworkOffline), Rosetta: &on})
 	g, err := b.GoldenTemplate()

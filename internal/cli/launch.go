@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"runtime"
 	"slices"
 	"strings"
 	"syscall"
@@ -531,10 +532,15 @@ func createBox(ctx context.Context, b *box.Box) error {
 		if b.Cfg.Network != config.NetworkFull && slices.Contains(b.Cfg.Toolchains, "docker") {
 			ui.Warning(os.Stderr, "network = %s with the docker toolchain: the docker group is root-equivalent, so the box user is not in it — docker is installed but the daemon is root-only", b.Cfg.Network)
 		}
-		if !b.Cfg.Rosetta {
+		if !b.Cfg.Rosetta && runtime.GOARCH == "arm64" { // an amd64 box runs aapt2 natively
 			for _, tc := range b.Cfg.Toolchains {
-				if tc == "android" || tc == "flutter" {
+				if tc != "android" && tc != "flutter" {
+					continue
+				}
+				if runtime.GOOS == "darwin" {
 					ui.Warning(os.Stderr, "the %s toolchain's build tools (aapt2) are amd64 binaries: set rosetta = true or the provisioning will refuse", tc)
+				} else {
+					ui.Warning(os.Stderr, "the %s toolchain's build tools (aapt2) are amd64 binaries and an arm64 Linux host has no Rosetta: the provisioning will refuse — use an amd64 host", tc)
 				}
 			}
 		}

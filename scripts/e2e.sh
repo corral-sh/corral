@@ -79,7 +79,9 @@ check "egress log: session markers present"           '"$BIN" -C "$A" egress --l
 check "egress --json: destinations summarised"        '"$BIN" -C "$A" egress --json | python3 -c "import json,sys; d=json.load(sys.stdin); h={x[\"host\"]:x for x in d[\"destinations\"]}; assert h[\"api.anthropic.com:443\"][\"allowed\"] and not h[\"example.com:443\"][\"allowed\"] and d[\"sessions\"]>=1"'
 check "stop box A"                                      '"$BIN" -C "$A" stop'
 # Scoped to this run's box: another box of the developer's may legitimately have a broker running.
-check "broker process gone after stop"                  '! pgrep -f "corral broker --box alpha-" >/dev/null'
+# [c]: the check's own `bash -c` carries the pattern in its argv; procps pgrep (Linux)
+# does not skip its ancestors the way BSD pgrep does, so a plain pattern matches itself.
+check "broker process gone after stop"                  '! pgrep -f "[c]orral broker --box alpha-" >/dev/null'
 check "snapshot create (stopped)"                       '"$BIN" -C "$A" snapshot create e2e'
 check "snapshot listed"                                 '"$BIN" -C "$A" snapshot list | grep -q e2e'
 check "session start from stopped takes an auto snapshot" 'guest "$A" true >/dev/null 2>&1; "$BIN" -C "$A" snapshot list | grep -q auto-'

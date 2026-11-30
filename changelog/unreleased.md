@@ -16,4 +16,8 @@
 
 ### Fixed
 
+- `make e2e`'s "broker process gone after stop" check failed on Linux hosts even when no broker was
+  left (#76). procps `pgrep -f` matched the check's own `bash -c`, whose arguments contain the pattern;
+  BSD `pgrep` on macOS skips its ancestors, so the Mac never saw this. The broker itself was fine.
+
 ### Security

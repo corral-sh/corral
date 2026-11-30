@@ -325,6 +325,17 @@ func checkHost(ctx context.Context, b *box.Box) error {
 	return nil
 }
 
+// limaAfterUpgradeNote says what happens to Lima after a binary upgrade:
+// a Lima Corral installed follows the new tested release at the next
+// launch; any other Lima is the user's (doctor flags a mismatch).
+func limaAfterUpgradeNote() string {
+	lh, _ := paths.LimaHome()
+	if lc, err := lima.New(lh); err == nil && lc.Managed() {
+		return "The Lima Corral installed follows the release the new corral is tested with at the next launch."
+	}
+	return "Lima is yours to upgrade (Homebrew or your own install); `corral doctor` says when it differs from the release Corral is tested with."
+}
+
 // limaInstallHint is the fix for a missing Lima on this host.
 func limaInstallHint() string {
 	if _, err := exec.LookPath("brew"); err == nil {
@@ -1071,7 +1082,7 @@ func upgradeBinary(ctx context.Context, self string, force bool) error {
 	}
 	box.Audit(box.AuditEvent{Event: "upgrade", Argv: []string{Version, r.Version(), ui.ShortenHome(self)}})
 	ui.Success(os.Stdout, "corral %s → %s (%s)", Version, r.Version(), ui.ShortenHome(self))
-	fmt.Println(ui.Subtle.Render("  Lima is not upgraded with a release binary; `corral doctor` says when it differs from the release Corral is tested with (" + lima.TestedVersion + ")."))
+	fmt.Println(ui.Subtle.Render("  " + limaAfterUpgradeNote()))
 	return nil
 }
 

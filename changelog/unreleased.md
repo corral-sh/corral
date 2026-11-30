@@ -20,4 +20,8 @@
 
 ### Fixed
 
+- `corral version` reports the real version for `go install …@vX.Y.Z` builds, and the commit and date
+  for builds from a checkout, from Go's build info (#102). It said `dev`. The README lists `go install`
+  as an install route.
+
 ### Security

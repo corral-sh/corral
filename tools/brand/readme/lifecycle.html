@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- README diagram: the steps behind `corral claude`.
+     Rendered by tools/brand/render.sh to docs/assets/readme/lifecycle.png (1280×680 at 2x). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="readme.css">
+<style>
+.card{width:1280px;height:680px;padding:48px 48px 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end}
+.legend{display:flex;gap:22px;font-size:14px;color:var(--dust)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:14px;border-radius:4px;border:1px solid var(--rail-2);background:#141A22}
+.sw.in{border:1.5px dashed var(--ember);background:#11161D}
+.grid{position:relative;margin-top:36px;display:grid;grid-template-columns:repeat(4,1fr);column-gap:40px;row-gap:56px}
+.step{position:relative;height:214px;padding:22px 22px 0;border-radius:18px;background:#141A22;border:1px solid var(--rail-2);display:flex;flex-direction:column;gap:10px}
+.step.in{background:#11161D;border:2px dashed var(--ember)}
+.step:not(.end)::after{content:"";position:absolute;right:-34px;top:50%;width:26px;height:2px;background:var(--ember)}
+.step:not(.end)::before{content:"";position:absolute;right:-36px;top:calc(50% - 5px);border-left:8px solid var(--ember);border-top:6px solid transparent;border-bottom:6px solid transparent}
+.n{display:flex;align-items:center;gap:10px;font:700 15px var(--display);color:var(--ember)}
+.n i{font-style:normal;width:30px;height:30px;border-radius:9px;background:#1E2530;display:flex;align-items:center;justify-content:center}
+.n b{margin-left:auto;font:600 12px var(--body);letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--ember);color:var(--ember-ink)}
+h3{margin:0;font:600 19px var(--body)}
+p{margin:0;font-size:14.5px;line-height:1.5;color:var(--dust)}
+p code{font-size:13px;color:var(--text-2)}
+.fork{display:flex;flex-direction:column;gap:7px}
+.fork div{padding:6px 10px;border-radius:9px;background:#0B0F14;font-size:13.5px;line-height:1.35;color:var(--dust)}
+.fork strong{color:var(--bone);font-weight:600}
+.wire{position:absolute;left:0;top:0;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <div><div class="kicker">Under the hood</div><div class="title">What <span class="mono" style="font-size:33px;color:var(--ember)">corral claude</span> does</div></div>
+    <div class="legend"><span><i class="sw"></i>on your Mac</span><span><i class="sw in"></i>inside the box</span></div>
+  </div>
+  <div class="grid">
+    <svg class="wire" width="1184" height="490" viewBox="0 0 1184 490"><path d="M1051 216V242H133V262" fill="none" stroke="#FFB224" stroke-width="2"/><path d="M127 260L133 270L139 260z" fill="#FFB224"/></svg>
+    <div class="step"><div class="n"><i>1</i></div><h3>You type one command</h3><p>In any project folder. The first run in a folder asks before it builds a box.</p></div>
+    <div class="step"><div class="n"><i>2</i></div><h3>Resolve the config</h3><p>defaults → global → repo file <em>(restricted)</em> → your per-project file <em>(trusted)</em> → flags</p></div>
+    <div class="step"><div class="n"><i>3</i></div><h3>Render the VM template</h3><p>Its hash is the box's identity: a change shows as drift until <code>corral rebuild</code>.</p></div>
+    <div class="step end"><div class="n"><i>4</i></div><h3>Get the box</h3><div class="fork"><div><strong>First run</strong> · clone the golden image, ready in ~15 s</div><div><strong>Exists</strong> · snapshot, then start in 10–25 s</div></div></div>
+    <div class="step"><div class="n"><i>5</i></div><h3>Build the launch</h3><p>Environment, Keychain items, git tokens. The audit log records the names, never a value.</p></div>
+    <div class="step in"><div class="n"><i>6</i><b>in the box</b></div><h3>Enter over SSH</h3><p>Secrets ride <code>SendEnv</code>. The guest re-applies git shadow, <code>box_dirs</code>, <code>hide</code> and lockdown.</p></div>
+    <div class="step in"><div class="n"><i>7</i><b>in the box</b></div><h3>Your agent runs</h3><p>At the project's real path with sudo and no permission prompts.</p></div>
+    <div class="step end"><div class="n"><i>8</i></div><h3>Exit</h3><p>Its exit code comes back to you. <code>idle_stop</code> frees the RAM later.</p></div>
+  </div>
+</div>
+</body>
+</html>

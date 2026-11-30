@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 404" width="760" height="404" xml:space="preserve" role="img" aria-labelledby="t">
+<title id="t">A terminal: cd into a project, run corral claude; the box is created from the golden image in 14 seconds and Claude Code starts with no permission prompts, while SSH keys, Keychain and other repositories are not there.</title>
+<!-- Hand-written; plays once. Monospace falls back to the reader's system font
+     (an SVG shown as an image cannot load web fonts). Motion is skipped under
+     prefers-reduced-motion. -->
+<style>
+text{font-family:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,'DejaVu Sans Mono',monospace;font-size:15px;fill:#C9D1DC;white-space:pre}
+.p{fill:#7C8796}.m{fill:#8A94A3}.ok{fill:#FFB224}.b{fill:#EEF1F5}.bar{fill:#7C8796;font-size:13px}
+.l{opacity:0;animation:show .2s ease-out forwards}
+@keyframes show{to{opacity:1}}
+.cv{fill:#0F141B;animation-fill-mode:forwards;animation-timing-function:steps(16,end)}
+.cv1{animation-name:t1;animation-duration:.9s;animation-delay:.6s}
+.cv2{animation-name:t2;animation-duration:.8s;animation-delay:2.1s;animation-timing-function:steps(13,end)}
+@keyframes t1{to{transform:translateX(160px)}}
+@keyframes t2{to{transform:translateX(130px)}}
+.cur{fill:#FFB224;opacity:0;animation:show .1s 6.9s forwards,blink 1.1s 7s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.l{opacity:1;animation:none}.cv{display:none}.cur{opacity:1;animation:none}}
+</style>
+<rect x="0.5" y="0.5" width="759" height="403" rx="18" fill="#0F141B" stroke="#232B36"/>
+<path d="M1 46.5H759" stroke="#1E2530"/>
+<circle cx="26" cy="24" r="6" fill="#2B333F"/><circle cx="46" cy="24" r="6" fill="#2B333F"/><circle cx="66" cy="24" r="6" fill="#2B333F"/>
+<text x="90" y="28" class="bar">~/Code/my-app</text>
+
+<g class="l" style="animation-delay:.3s"><text x="28" y="88"><tspan class="p">$</tspan> cd ~/Code/my-app</text><rect class="cv cv1" x="46" y="72" width="160" height="22"/></g>
+<g class="l" style="animation-delay:1.8s"><text x="28" y="118"><tspan class="p">$</tspan> corral claude</text><rect class="cv cv2" x="46" y="102" width="130" height="22"/></g>
+<text x="28" y="154" class="l m" style="animation-delay:3.2s">→ Creating my-app-3f9c2a</text>
+<text x="28" y="182" class="l m" style="animation-delay:3.7s">  cloning the golden image      14s</text>
+<text x="28" y="218" class="l" style="animation-delay:4.8s"><tspan class="ok">✓</tspan> Box ready — only <tspan class="b">~/Code/my-app</tspan> is inside</text>
+<text x="28" y="246" class="l" style="animation-delay:5.3s"><tspan class="ok">✓</tspan> Claude Code · no permission prompts</text>
+<text x="28" y="290" class="l p" style="animation-delay:5.9s">  ssh keys ····· <tspan class="b">not there</tspan></text>
+<text x="28" y="318" class="l p" style="animation-delay:6.2s">  keychain ····· <tspan class="b">not there</tspan></text>
+<text x="28" y="346" class="l p" style="animation-delay:6.5s">  other repos ·· <tspan class="b">not there</tspan></text>
+<rect class="cur" x="28" y="364" width="9" height="18"/>
+</svg>

@@ -1,0 +1,62 @@
+<!doctype html>
+<!-- README chart: Corral against the Docker setup it replaced (numbers from the README's
+     "At a glance" table). Rendered by tools/brand/render.sh to docs/assets/readme/bench.png. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@600;700&display=swap">
+<link rel="stylesheet" href="readme.css">
+<style>
+.card{width:1280px;height:612px;padding:48px 48px 0}
+.top{display:flex;justify-content:space-between;align-items:flex-end}
+.legend{display:flex;gap:22px;font-size:15px;color:var(--text-2);white-space:nowrap}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{width:14px;height:14px;border-radius:4px}
+.panels{margin-top:34px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+.panel{padding:24px 26px 26px;border-radius:18px;background:var(--pen);border:1px solid #1F2731}
+.ph{display:flex;justify-content:space-between;align-items:baseline;gap:16px;margin-bottom:20px}
+.ph h3{margin:0;font:600 18px var(--body)}
+.ph h3 small{display:block;margin-top:3px;font:400 14px var(--body);color:var(--dim)}
+.x{font:700 30px var(--display);color:var(--ember);white-space:nowrap}
+.x small{font:500 14px var(--body);color:var(--dust);margin-left:6px}
+.bar{display:grid;grid-template-columns:118px 1fr;align-items:center;gap:12px;margin-top:10px}
+.bar span{font-size:14px;color:var(--text-2)}
+.track{display:flex;align-items:center;gap:10px}
+.fill{height:22px;border-radius:0 5px 5px 0}
+.c .fill{background:#FFB224}
+.d .fill{background:#5B6675}
+.val{font:500 14px var(--mono);color:var(--bone);white-space:nowrap}
+.foot{margin-top:18px;font-size:14px;color:var(--faint)}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <div><div class="kicker">Measured on real repositories</div><div class="title">Faster and lighter than the Docker setup it replaced</div></div>
+    <div class="legend"><span><i style="background:#FFB224"></i>Corral</span><span><i style="background:#5B6675"></i>Yolobox / Docker</span></div>
+  </div>
+  <div class="panels" id="p"></div>
+  <div class="foot">Testers' Macs during private development: same task, interleaved runs. Bars share a scale within each panel; shorter is better.</div>
+</div>
+<script>
+// [title, note, corral, docker, unit, callout]
+var rows = [
+  ['Overhead per agent invocation', '40 s review task', 1.4, 6.4, 's', 'less overhead'],
+  ['Warm trivial command', 'box already running', 0.46, 5.2, 's', 'faster'],
+  ['Disk footprint', 'images and boxes on the Mac', 6, 38.5, 'GB', 'smaller'],
+  ['flutter build apk', 'Android · arm64 box vs Docker/amd64', 308, 572, 's', 'faster'],
+];
+var W = 300; // px for the longer bar
+document.getElementById('p').innerHTML = rows.map(function (r) {
+  var ratio = r[3] / r[2], x = ratio >= 10 ? Math.round(ratio) : ratio.toFixed(1);
+  var fmt = function (v) { return (r[4] === 'GB' && v === 6 ? '~6' : v) + ' ' + r[4]; };
+  var bar = function (cls, name, v) {
+    return '<div class="bar ' + cls + '"><span>' + name + '</span><div class="track"><div class="fill" style="width:' +
+      Math.max(6, W * v / r[3]) + 'px"></div><span class="val">' + fmt(v) + '</span></div></div>';
+  };
+  return '<div class="panel"><div class="ph"><h3>' + r[0] + '<small>' + r[1] + '</small></h3><div class="x">' + x +
+    '×<small>' + r[5] + '</small></div></div>' + bar('c', 'Corral', r[2]) + bar('d', 'Yolobox / Docker', r[3]) + '</div>';
+}).join('');
+</script>
+</body>
+</html>

@@ -233,8 +233,9 @@ Antigravity (it prints a URL; paste the code back). The login is stored in `~/.c
 and reused by every box (`agent_state = "shared"`). Or export the agent's API key on your machine and it
 is forwarded to that agent's sessions.
 
-**Upgrading later:** `corral upgrade` runs `brew upgrade` or, for a checkout install, pulls and
-rebuilds. A release that changes the Lima template (mounts, provisioning, resources; the changelog
+**Upgrading later:** `corral upgrade` runs `brew upgrade`, or for a checkout install pulls and
+rebuilds, or for a downloaded release binary replaces itself with the latest release after
+verifying its signature (`corral upgrade --check` only looks). A release that changes the Lima template (mounts, provisioning, resources; the changelog
 says so) leaves existing boxes showing *config changed* in `corral list`. Run `corral rebuild` once
 per box to pick it up.
 

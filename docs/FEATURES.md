@@ -50,7 +50,7 @@ repositories are not there. A repository's own config can shape the guest but ne
 | `corral undo [box]` | Box lifecycle | Roll the box disk back to the newest automatic snapshot (or --tag) |
 | `corral uninstall` | Insight & setup | Delete every box and Corral state (agent logins included) |
 | `corral up` | Box lifecycle | Create/start the project's box without launching anything |
-| `corral upgrade` | Insight & setup | Upgrade corral (Homebrew tap or source checkout) and Lima |
+| `corral upgrade` | Insight & setup | Upgrade corral (Homebrew, source checkout or release binary) and Lima |
 | `corral version` |  | Print version information |
 
 Every command takes `-C <dir>` (project) and `--box <name>`. Layers: defaults < `~/.corral/config.toml` <

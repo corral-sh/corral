@@ -177,7 +177,7 @@ func newDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if ok, err := confirmDestructive(yes, fmt.Sprintf("Delete box %s? The VM disk is removed; %s and your agent login are kept.", b.Name, ui.ShortenHome(b.Project)), "corral delete "+b.Name); !ok {
+			if ok, err := confirmDestructive(yes, deleteQuestion(b.Name, b.Project), "corral delete "+b.Name); !ok {
 				return err
 			}
 			if err := ui.RunWithProgress(ctx, "Deleting "+b.Name, func(r func(string)) error { return b.Delete(ctx, r) }); err != nil {
@@ -483,7 +483,11 @@ func newInfoCmd() *cobra.Command {
 			}
 
 			ui.Section(os.Stdout, "Box")
-			ui.KV(os.Stdout, "box", ui.Bold.Render(b.Name)+"  "+ui.StatusBadge(status)+"  "+ui.DriftBadge(drifted))
+			badge := ui.StatusBadge(status)
+			if st != box.StateMissing {
+				badge += "  " + ui.DriftBadge(drifted)
+			}
+			ui.KV(os.Stdout, "box", ui.Bold.Render(b.Name)+"  "+badge)
 			ui.KV(os.Stdout, "project", b.Project)
 			ui.KV(os.Stdout, "agents", joinNames(b.AgentNames()))
 			ui.KV(os.Stdout, "config files", joinNames(b.Cfg.Sources))
@@ -536,6 +540,9 @@ func newInfoCmd() *cobra.Command {
 			ui.KV(os.Stdout, "snapshot", fmt.Sprintf("%s (keep %d)", b.Cfg.Snapshot, b.Cfg.SnapshotsKeep))
 
 			ui.Section(os.Stdout, "Sessions")
+			if st == box.StateMissing && b.Meta == nil {
+				ui.KV(os.Stdout, "created", ui.Subtle.Render("not yet — the first launch here (`corral claude`, `corral run`) builds it with the configuration above"))
+			}
 			if b.Meta != nil {
 				ui.KV(os.Stdout, "created", b.Meta.CreatedAt.Format("2006-01-02 15:04")+ui.Subtle.Render("  corral "+b.Meta.CorralVersion+" · lima "+b.Meta.LimaVersion))
 				ui.KV(os.Stdout, "sessions", fmt.Sprintf("%d · last %s", b.Meta.Sessions, ui.Ago(b.Meta.LastUsed)))
@@ -780,4 +787,17 @@ repository is on the VM disk and is rolled back too. The box is stopped first.`,
 	cmd.Flags().StringVar(&tag, "tag", "", "restore this snapshot instead of the newest automatic one")
 	cmd.Flags().BoolVar(&start, "start", false, "start the box after restoring")
 	return cmd
+}
+
+// deleteQuestion is the confirmation for deleting one box. It names what
+// survives, including the per-box settings file, which is kept so a box
+// recreated for the same project gets the same settings.
+func deleteQuestion(name, project string) string {
+	kept := ui.ShortenHome(project) + " and your agent login are kept"
+	if f, err := paths.ProjectConfigFile(name); err == nil {
+		if _, err := os.Stat(f); err == nil {
+			kept = ui.ShortenHome(project) + ", your agent login and the box's settings (" + ui.ShortenHome(f) + ") are kept"
+		}
+	}
+	return fmt.Sprintf("Delete box %s? The VM disk is removed; %s.", name, kept)
 }

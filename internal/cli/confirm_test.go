@@ -1,8 +1,12 @@
 package cli
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/corral-sh/corral/internal/paths"
 )
 
 // Without a terminal, a destructive command must fail and name --yes instead
@@ -23,5 +27,33 @@ func TestConfirmDestructiveWithoutTerminal(t *testing.T) {
 	ok, err = confirmDestructive(true, "Delete box x?", "corral delete x")
 	if !ok || err != nil {
 		t.Errorf("--yes must proceed without asking: ok=%v err=%v", ok, err)
+	}
+}
+
+// The delete question names the per-box settings file only when one exists:
+// it survives the delete, and a recreated box picks it up again.
+func TestDeleteQuestionNamesKeptSettings(t *testing.T) {
+	home, err := os.MkdirTemp("/tmp", "dq")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.RemoveAll(home) })
+	t.Setenv("CORRAL_HOME", home)
+
+	if q := deleteQuestion("demo-abc123", "/src/demo"); strings.Contains(q, "settings") {
+		t.Errorf("no settings file, none named: %q", q)
+	}
+	f, err := paths.ProjectConfigFile("demo-abc123")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Dir(f), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f, []byte("agents = []\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if q := deleteQuestion("demo-abc123", "/src/demo"); !strings.Contains(q, "demo-abc123.toml") {
+		t.Errorf("settings file exists and is kept, so name it: %q", q)
 	}
 }

@@ -214,7 +214,7 @@ experimental because it has had less time in daily use than the Mac path.
 | Golden clones and snapshots | APFS clonefile | thin qcow2 overlays on a read-only base in `~/.corral/goldens/` |
 | `keychain_env` | macOS Keychain | refused with the remedy: export the variable or use `env_file` |
 | `rosetta` | Apple Silicon | refused (amd64 boxes need an amd64 host) |
-| Memory footprint in `list`/dashboard, `memory_reserve` admission | measured | not measured yet |
+| Box memory (`list`, dashboard, `memory_reserve`) | `footprint(1)` of the VM process | resident memory of the QEMU process |
 
 Both host mounts are slow for trees with many small files, and 9p a little more so, so on Linux
 `box_dirs` (for `node_modules` and the like) and `source = "clone"` matter more.
@@ -747,7 +747,7 @@ the same record the audit log gets. The full table is in
 - **Polling:** a supervisor may poll `corral list --json` freely. `list` is **read-only** (it never
   stops a box; the idle sweep runs on launch, in the dashboard and via `gc`), and for every running
   box the JSON carries live `Load`, `MemUsed`/`MemTotal`, `RootUsed`/`RootSize` and `Uptime` next to
-  `HostMem` (the host's real cost; macOS only for now); a failed probe fills `MetricsErr` instead of zeros. A box booting
+  `HostMem` (the host's real cost); a failed probe fills `MetricsErr` instead of zeros. A box booting
   for a session is never idle, however long ago its previous session ended.
 - **Disk:** `corral upgrade` prunes golden images no box references; `doctor` warns under 20 GiB or
   10 % free and names what would free the most.

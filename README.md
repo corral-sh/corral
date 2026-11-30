@@ -156,8 +156,9 @@ A Mac mini running a queue: admission control, <code>run --timeout</code>, disti
 
 ## Install
 
-Requirements: macOS 13.5 or newer (Apple Silicon or Intel) and [Homebrew](https://brew.sh), or
-Linux with KVM ([experimental](#linux-experimental)).
+Requirements: macOS 13.5 or newer (Apple Silicon or Intel), or Linux with KVM
+([experimental](#linux-experimental)). [Homebrew](https://brew.sh) is the easiest route but not
+required: there are four ways in, and each one gives you Lima too.
 
 **Homebrew (recommended)**: one command.
 
@@ -186,7 +187,7 @@ brew install corral-sh/tap/corral
 
 ```bash
 git clone https://github.com/corral-sh/corral.git
-corral/install.sh      # installs Lima/Go via brew if missing, builds, installs
+corral/install.sh      # Lima/Go via brew if missing (no brew: Lima from its release; Go must be there)
 ```
 
 **With Go** (1.26+):
@@ -195,6 +196,27 @@ corral/install.sh      # installs Lima/Go via brew if missing, builds, installs
 go install github.com/corral-sh/corral/cmd/corral@latest
 corral setup           # offers to install Lima if it is missing
 ```
+
+**Release binary** (no Homebrew, no Go): every release carries `corral-darwin-arm64`, `-darwin-amd64`,
+`-linux-amd64` and `-linux-arm64`, with a `SHA256SUMS` signed by the release key.
+
+```bash
+os=$(uname -s | tr 'A-Z' 'a-z'); arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
+base=https://github.com/corral-sh/corral/releases/latest/download
+curl -fsSL -O "$base/corral-$os-$arch" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.minisig"
+minisign -Vm SHA256SUMS -P RWTnujZJtObBa60+7XYX6GdbScEP0Dux8CugsZ3ByKmnGU1Y3Cg08vXf   # the release key
+grep " corral-$os-$arch\$" SHA256SUMS | shasum -a 256 -c -
+mkdir -p ~/.local/bin && install -m 0755 "corral-$os-$arch" ~/.local/bin/corral
+corral setup           # offers to install Lima if it is missing
+```
+
+The signature check is the step that proves the binary is ours: the checksum alone only catches a
+corrupted download. `minisign` comes from your package manager (`apt install minisign`, …); the key is
+also in [`release/minisign.pub`](release/minisign.pub) and in every release's notes. Without
+Homebrew, `corral setup` downloads the Lima release Corral is tested with into
+`~/.corral/tools/lima` (checked against Lima's `SHA256SUMS`) and keeps it at that version.
+**`corral upgrade`** keeps the binary current: it verifies each new release with the same key, built
+into corral, before replacing itself (`corral upgrade --check` only looks).
 
 ### Linux (experimental)
 
@@ -209,8 +231,8 @@ experimental because it has had less time in daily use than the Mac path.
   qemu-efi-aarch64`), or `sudo dnf install qemu-kvm qemu-img edk2-ovmf` on Fedora.
 - **Corral and Lima**: `brew install corral-sh/tap/corral` with Homebrew on Linux. Or run
   `install.sh` from a checkout: without Homebrew it installs Lima from its GitHub release
-  (checksum-verified) into `~/.corral/tools/lima`, and builds Corral with your Go. There are also prebuilt
-  `corral-linux-amd64` / `-arm64` binaries on each release, covered by the signed `SHA256SUMS`.
+  (checksum-verified) into `~/.corral/tools/lima`, and builds Corral with your Go. Or take the
+  [release binary](#install) with no Homebrew and no Go: `corral setup` then fetches Lima.
 
 `corral doctor` checks all of it and names the fix. What differs from macOS:
 

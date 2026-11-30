@@ -189,6 +189,13 @@ git clone https://github.com/corral-sh/corral.git
 corral/install.sh      # installs Lima/Go via brew if missing, builds, installs
 ```
 
+**With Go** (1.26+):
+
+```bash
+go install github.com/corral-sh/corral/cmd/corral@latest
+corral setup           # offers to install Lima if it is missing
+```
+
 ### Linux (experimental)
 
 Corral runs on Linux with the same commands and the same boundary. Boxes run on QEMU/KVM instead of

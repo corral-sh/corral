@@ -4,6 +4,17 @@
 
 ### Added
 
+- Linux hosts, part 1 (#75): on Linux a box runs on QEMU/KVM with the project mounted over 9p
+  (macOS keeps Apple Virtualization and virtiofs, and macOS templates are unchanged). `corral doctor`
+  checks Linux hosts: `/dev/kvm` must be readable and writable by you, and `qemu-system-*` and
+  `qemu-img` must be on your PATH, with the fix for each named. `rosetta = true` is refused on Linux
+  with the reason. Linux support is experimental and not released yet; it ships as a whole in 0.11.0.
+- Linux hosts, part 2 (#78): copy-on-write golden clones. Once a golden image is built, its disk moves
+  to a read-only base in `~/.corral/goldens/`, and every box cloned from it is a thin qcow2 overlay
+  holding only its own changes. Before this, each clone was a full copy (the spike measured 6.2 GB for a
+  golden and two boxes, and 29 s per new box). Snapshots copy only that overlay, and btrfs and XFS
+  reflink it. A base is removed once no box, golden or snapshot backs onto it, so `golden prune` never
+  breaks a box cloned from it. macOS is unchanged (APFS clones were already copy-on-write).
 - Linux hosts, part 3 (#79): release binaries for `linux-amd64` and `linux-arm64`, listed in the signed
   `SHA256SUMS` like the macOS ones. The Homebrew formula works on Homebrew for Linux (its macOS version
   requirement now applies only on macOS, and on Linux its caveats name the KVM and QEMU setup).
@@ -11,12 +22,6 @@
   it installs Lima from its GitHub release, at the tested version and checksum-verified, into
   `~/.local`. `keychain_env` on Linux refuses with the fix (export the variable or use `env_file`)
   instead of a macOS `security` command.
-
-- Linux hosts, part 1 (#75): on Linux a box runs on QEMU/KVM with the project mounted over 9p
-  (macOS keeps Apple Virtualization and virtiofs, and macOS templates are unchanged). `corral doctor`
-  checks Linux hosts: `/dev/kvm` must be readable and writable by you, and `qemu-system-*` and
-  `qemu-img` must be on your PATH, with the fix for each named. `rosetta = true` is refused on Linux
-  with the reason. Linux support is experimental and not released yet; it ships as a whole in 0.11.0.
 
 ### Changed
 

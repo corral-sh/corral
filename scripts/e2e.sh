@@ -102,5 +102,18 @@ check "offline: sudo removed"                           '! guest "$B" "sudo -n t
 check "offline: box user is not in the docker group" '! guest "$B" "id -nG" | tr " " "\n" | grep -qx docker'
 check "info shows no config drift"                      '! "$BIN" -C "$B" info | grep -q "configuration changed"'
 
+# ── Linux: boxes are thin qcow2 overlays on a read-only golden base (#78)
+if [ "$(uname -s)" = Linux ]; then
+  echo "── Linux: copy-on-write goldens"
+  backing() { qemu-img info -U --output=json "$1" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("backing-filename",""))'; }
+  export -f backing
+  check "box A's disk is an overlay on a golden base"   'b=$(backing "$CORRAL_HOME"/lima/alpha-*/disk); echo "$b"; case "$b" in "$CORRAL_HOME"/goldens/*) [ -f "$b" ] ;; *) false ;; esac'
+  check "box B's disk is an overlay on a golden base"   'b=$(backing "$CORRAL_HOME"/lima/beta-*/disk); echo "$b"; case "$b" in "$CORRAL_HOME"/goldens/*) [ -f "$b" ] ;; *) false ;; esac'
+  check "box B's disk holds only its own changes (< 1 GiB)" 'du -sk "$CORRAL_HOME"/lima/beta-*/disk | tee /dev/stderr | awk "{exit !(\$1 < 1048576)}"'
+  check "box A's snapshot is an overlay on the same base" '[ "$(backing "$CORRAL_HOME"/lima/alpha-*/corral-snapshots/e2e/disk)" = "$(backing "$CORRAL_HOME"/lima/alpha-*/disk)" ]'
+  check "golden bases are read-only"                   '! find "$CORRAL_HOME/goldens" -type f ! -name .lock -perm /222 | grep -q .'
+  check "deleting the boxes and goldens removes the bases" '"$BIN" delete --all --yes >/dev/null && "$BIN" golden prune --yes >/dev/null && ! ls -A "$CORRAL_HOME/goldens" | grep -vx .lock'
+fi
+
 echo "── $PASS passed, $FAIL failed"
 [ "$FAIL" = 0 ]

@@ -55,7 +55,7 @@ new toolchain script version means a new golden, and "prune" removes the old.
 			for _, g := range goldens {
 				disk := "-"
 				if lc != nil {
-					disk = ui.HumanBytes(lima.DiskUsage(lc.InstanceDir(g.Name)))
+					disk = ui.HumanBytes(box.GoldenDiskUsage(cmd.Context(), lc, g.Name))
 				}
 				table = append(table, []string{g.Name, joinNames(g.Agents), joinNames(g.Toolchains), g.Disk, disk, fmt.Sprint(used[g.Name]), ui.Ago(g.CreatedAt), g.CorralVersion})
 			}
@@ -121,7 +121,7 @@ func orphanGoldens(all bool) (names []string, bytes map[string]int64, err error)
 		if m.IsGolden() && (all || !used[m.Name]) {
 			names = append(names, m.Name)
 			if lc != nil {
-				bytes[m.Name] = lima.DiskUsage(lc.InstanceDir(m.Name))
+				bytes[m.Name] = box.GoldenDiskUsage(context.Background(), lc, m.Name)
 			}
 		}
 	}

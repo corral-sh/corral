@@ -6,7 +6,7 @@ import (
 )
 
 // copyFile is the portable fallback for cloneFile (sparse regions are not
-// preserved; only reached off APFS).
+// preserved; only reached where the filesystem cannot clone or reflink).
 func copyFile(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {

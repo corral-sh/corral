@@ -1,7 +1,8 @@
-//go:build !darwin
+//go:build !darwin && !linux
 
 package lima
 
 import "os"
 
-func allocatedSize(info os.FileInfo) int64 { return info.Size() }
+// AllocatedSize returns the size of a file.
+func AllocatedSize(info os.FileInfo) int64 { return info.Size() }

@@ -350,7 +350,7 @@ func DiskUsage(dir string) int64 {
 		if err != nil || info.IsDir() {
 			return nil //nolint:nilerr // best-effort size: unreadable entries are skipped
 		}
-		total += allocatedSize(info)
+		total += AllocatedSize(info)
 		return nil
 	})
 	return total

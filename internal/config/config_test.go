@@ -173,7 +173,7 @@ func TestAPIBrokersDecodeAndMerge(t *testing.T) {
 [[api_brokers]]
 name = "gitlab"
 upstream = "https://git.example.com"
-token = "GITLAB_TOKEN"
+token = "MY_TOKEN"
 header = "PRIVATE-TOKEN"
 allow = ["GET /api/v4/projects/42/**"]
 

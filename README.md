@@ -335,9 +335,9 @@ idle_stop      = "30m"               # stop a box with no session for 30m ("off"
 snapshot       = "auto"              # clone the box disk at each session start; `corral undo` rolls back
 snapshots_keep = 3
 git_identity   = true                # forward user.name / user.email only
-git_tokens     = { "git.example.com" = "GITLAB_TOKEN" }   # HTTPS pushes from the box (user oauth2)
+git_tokens     = { "git.example.com" = "MY_TOKEN" }       # HTTPS pushes from the box (user oauth2)
 # narrower: a deploy token, with its own username; the variable may come from keychain_env
-# git_tokens = { "git.example.com" = { token = "GITLAB_DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
+# git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
 ```
 
 **`<project>/.corral.toml`**, the repository's. Commit it so the team shares one box definition
@@ -444,7 +444,7 @@ broadest credential in the narrowest place. `api_brokers` puts the credential on
 [[api_brokers]]
 name     = "gitlab"
 upstream = "https://git.example.com"
-token    = "GITLAB_TOKEN"        # host variable: exported, env_file, or keychain_env
+token    = "MY_TOKEN"            # host variable: exported, env_file, or keychain_env
 header   = "PRIVATE-TOKEN"       # auth = "header" (default) · "bearer" · "basic" (+ user = "…")
 allow    = [
   "GET  /api/v4/projects/42/**",                       # read the project: MRs, diffs, pipelines

@@ -14,7 +14,7 @@ import (
 // invisible). Deprecated aliases are the only exception.
 func TestResolvedViewShowsEveryKey(t *testing.T) {
 	cfg, err := config.Resolve(config.Merge(config.Defaults(), config.File{
-		KeychainEnv: []string{"GITLAB_NPM_TOKEN"},
+		KeychainEnv: []string{"NPM_TOKEN"},
 		BoxDirs:     []string{"node_modules", "../escape"},
 	}))
 	if err != nil {
@@ -32,7 +32,7 @@ func TestResolvedViewShowsEveryKey(t *testing.T) {
 			t.Errorf("resolved view does not show %q", k)
 		}
 	}
-	for _, want := range []string{"GITLAB_NPM_TOKEN", "node_modules", "../escape", "refused"} {
+	for _, want := range []string{"NPM_TOKEN", "node_modules", "../escape", "refused"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("resolved view missing %q:\n%s", want, out)
 		}

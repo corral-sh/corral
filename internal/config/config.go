@@ -84,7 +84,7 @@ type File struct {
 //	[[api_brokers]]
 //	name     = "gitlab"
 //	upstream = "https://git.example.com"
-//	token    = "GITLAB_TOKEN"                  # host variable: env, env_file or Keychain (keychain_env)
+//	token    = "MY_TOKEN"                      # host variable: env, env_file or Keychain (keychain_env)
 //	auth     = "header"                           # header (default) | bearer | basic
 //	header   = "PRIVATE-TOKEN"                    # for auth = "header"
 //	user     = "me@example.com"                   # for auth = "basic" (user:token)
@@ -116,7 +116,7 @@ var (
 // and, optionally, the username the guest credential helper sends. In TOML
 // either form is accepted:
 //
-//	git_tokens = { "git.example.com" = "GITLAB_TOKEN" }                                   # user oauth2
+//	git_tokens = { "git.example.com" = "MY_TOKEN" }                                       # user oauth2
 //	git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
 //
 // GitLab personal access tokens authenticate as `oauth2`; a deploy token —

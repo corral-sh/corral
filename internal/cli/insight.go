@@ -738,8 +738,8 @@ const hostProjectTemplate = `# Corral host-side configuration for %s
 # mounts = ["~/Code/utils/lib-go-common:/libs:ro"]
 
 # HTTPS git credentials per host, from a host environment variable.
-# git_tokens = { "git.example.com" = "GITLAB_TOKEN" }
-# git_tokens = { "git.example.com" = { token = "GITLAB_DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }  # deploy token
+# git_tokens = { "git.example.com" = "MY_TOKEN" }
+# git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }  # deploy token
 
 # Forward host variables, by name or under a different name (fails closed if unset).
 # forward_env = ["MY_API_KEY"]

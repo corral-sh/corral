@@ -119,9 +119,9 @@ func newSetupCmd() *cobra.Command {
 					huh.NewInput().Title("Git host to authenticate from the box (optional)").
 						Description("e.g. git.example.com or github.com — enables HTTPS pushes; leave empty to skip").Value(&gitHost),
 					huh.NewInput().Title("Host env var holding the token for that git host").
-						Description("e.g. GITLAB_TOKEN — the value is read from your shell at launch, never stored").Value(&gitTokenVar),
+						Description("e.g. MY_TOKEN — the value is read from your shell at launch, never stored").Value(&gitTokenVar),
 					huh.NewInput().Title("Extra host env vars to forward (comma-separated, optional)").
-						Description("Names only, e.g. GITLAB_TOKEN,JIRA_TOKEN — forwarded when set on your machine").Value(&envForward),
+						Description("Names only, e.g. MY_TOKEN,OTHER_TOKEN — forwarded when set on your machine").Value(&envForward),
 				),
 			).WithTheme(huh.ThemeCharm())
 			if err := form.Run(); err != nil {

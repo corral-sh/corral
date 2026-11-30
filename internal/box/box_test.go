@@ -796,14 +796,14 @@ func TestBuildLaunchEnvFile(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	path := filepath.Join(home, "env")
-	if err := os.WriteFile(path, []byte("# queue credentials\nexport GITLAB_NPM_TOKEN='from-file'\nANTHROPIC_API_KEY=\"file-key\"\nRO_TOKEN=file-ro\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("# queue credentials\nexport NPM_TOKEN='from-file'\nANTHROPIC_API_KEY=\"file-key\"\nRO_TOKEN=file-ro\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	f := config.File{
 		EnvFile:     ptr(path),
-		KeychainEnv: []string{"GITLAB_NPM_TOKEN"},
+		KeychainEnv: []string{"NPM_TOKEN"},
 		EnvFromHost: []string{"GH_TOKEN=RO_TOKEN"},
-		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GITLAB_NPM_TOKEN"}},
+		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "NPM_TOKEN"}},
 		GitIdentity: ptr(false),
 	}
 	b := testBox(t, f)
@@ -818,14 +818,14 @@ func TestBuildLaunchEnvFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if spec.Env["GITLAB_NPM_TOKEN"] != "from-file" || spec.Env["ANTHROPIC_API_KEY"] != "exported-wins" || spec.Env["GH_TOKEN"] != "file-ro" {
+	if spec.Env["NPM_TOKEN"] != "from-file" || spec.Env["ANTHROPIC_API_KEY"] != "exported-wins" || spec.Env["GH_TOKEN"] != "file-ro" {
 		t.Errorf("env: %+v", spec.Env)
 	}
 	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "from-file" {
 		t.Errorf("git token must come through the env_file too: %+v", spec.GitEnv)
 	}
 	joined := strings.Join(spec.Forwarded, " ")
-	if !strings.Contains(joined, "GITLAB_NPM_TOKEN<-env_file") || !strings.Contains(joined, "GH_TOKEN<-RO_TOKEN<-env_file") || strings.Contains(joined, "from-file") {
+	if !strings.Contains(joined, "NPM_TOKEN<-env_file") || !strings.Contains(joined, "GH_TOKEN<-RO_TOKEN<-env_file") || strings.Contains(joined, "from-file") {
 		t.Errorf("forwarded tags: %v", spec.Forwarded)
 	}
 
@@ -903,8 +903,8 @@ func TestToolchainVersionsShapeGolden(t *testing.T) {
 
 // api_brokers: the box gets the route URL, never the token.
 func TestBuildLaunchAPIBrokers(t *testing.T) {
-	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "gitlab", Upstream: "https://git.example.com", Token: "GITLAB_TOKEN", Header: "PRIVATE-TOKEN", Allow: []string{"GET /**"}}}})
-	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"GITLAB_TOKEN": "glpat-secret"})
+	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "gitlab", Upstream: "https://git.example.com", Token: "MY_TOKEN", Header: "PRIVATE-TOKEN", Allow: []string{"GET /**"}}}})
+	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"MY_TOKEN": "glpat-secret"})
 	if err != nil {
 		t.Fatal(err)
 	}

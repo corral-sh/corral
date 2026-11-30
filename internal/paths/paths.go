@@ -60,6 +60,16 @@ func ReposDir() (string, error) {
 	return ensure(filepath.Join(h, "repos"))
 }
 
+// LimaInstallDir is where Corral installs Lima itself when Homebrew is not
+// used (lima.InstallRelease); lima.New looks there after PATH.
+func LimaInstallDir() (string, error) {
+	h, err := Home()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(h, "tools", "lima"), nil
+}
+
 // GoldenBasesDir holds the read-only disk images that golden images and the
 // boxes cloned from them back onto (Linux; see lima.FreezeDisk).
 func GoldenBasesDir() (string, error) {

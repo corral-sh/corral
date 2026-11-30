@@ -209,7 +209,7 @@ experimental because it has had less time in daily use than the Mac path.
   qemu-efi-aarch64`), or `sudo dnf install qemu-kvm qemu-img edk2-ovmf` on Fedora.
 - **Corral and Lima**: `brew install corral-sh/tap/corral` with Homebrew on Linux. Or run
   `install.sh` from a checkout: without Homebrew it installs Lima from its GitHub release
-  (checksum-verified) into `~/.local`, and builds Corral with your Go. There are also prebuilt
+  (checksum-verified) into `~/.corral/tools/lima`, and builds Corral with your Go. There are also prebuilt
   `corral-linux-amd64` / `-arm64` binaries on each release, covered by the signed `SHA256SUMS`.
 
 `corral doctor` checks all of it and names the fix. What differs from macOS:

@@ -18,6 +18,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/corral-sh/corral/internal/paths"
 )
 
 // MinVersion is the oldest Lima release Corral supports (vz + virtiofs +
@@ -70,15 +72,23 @@ func (i Instance) Running() bool { return i.Status == "Running" }
 // New locates limactl and returns a client. limaHome may be empty to use
 // Lima's default, but Corral always passes its own.
 func New(limaHome string) (*Client, error) {
-	// CORRAL_LIMACTL > PATH > Homebrew defaults.
+	// CORRAL_LIMACTL > PATH > Homebrew defaults > the Lima Corral installed
+	// itself (InstallRelease) > ~/.local/bin (install.sh on Linux, 0.11).
 	if p := os.Getenv("CORRAL_LIMACTL"); p != "" {
 		if _, err := os.Stat(p); err == nil { //nolint:gosec // operator override of which limactl to run; the value is the user's own choice
 			return &Client{Bin: p, LimaHome: limaHome}, nil
 		}
 	}
+	fallbacks := []string{"/opt/homebrew/bin/limactl", "/usr/local/bin/limactl", "/home/linuxbrew/.linuxbrew/bin/limactl"}
+	if m := ManagedLimactl(); m != "" {
+		fallbacks = append(fallbacks, m)
+	}
+	if h, err := os.UserHomeDir(); err == nil {
+		fallbacks = append(fallbacks, filepath.Join(h, ".local", "bin", "limactl"))
+	}
 	bin, err := exec.LookPath("limactl")
 	if err != nil {
-		for _, p := range []string{"/opt/homebrew/bin/limactl", "/usr/local/bin/limactl"} {
+		for _, p := range fallbacks {
 			if _, statErr := os.Stat(p); statErr == nil {
 				bin = p
 				err = nil
@@ -93,7 +103,29 @@ func New(limaHome string) (*Client, error) {
 }
 
 // ErrNotInstalled is returned when limactl cannot be found.
-var ErrNotInstalled = errors.New("limactl not found — install Lima with `brew install lima`")
+var ErrNotInstalled = errors.New("limactl not found — install Lima with `brew install lima`, or run `corral setup` to download it")
+
+// ManagedLimactl is the limactl of the Lima Corral installs itself
+// (paths.LimaInstallDir); "" when the Corral home cannot be resolved.
+func ManagedLimactl() string {
+	d, err := paths.LimaInstallDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(d, "bin", "limactl")
+}
+
+// Managed reports whether c runs the Lima Corral installed itself, which
+// Corral then keeps at TestedVersion.
+func (c *Client) Managed() bool {
+	m := ManagedLimactl()
+	if m == "" {
+		return false
+	}
+	a, errA := filepath.EvalSymlinks(c.Bin)
+	b, errB := filepath.EvalSymlinks(m)
+	return errA == nil && errB == nil && a == b
+}
 
 func (c *Client) cmd(ctx context.Context, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, c.Bin, args...)

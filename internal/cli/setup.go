@@ -37,10 +37,8 @@ func newSetupCmd() *cobra.Command {
 				}
 				fmt.Printf("  %s %-24s %s\n", mark, c.name, ui.Subtle.Render(c.detail))
 				if !c.ok && strings.HasPrefix(c.name, "Lima installed") {
-					if ui.Confirm(os.Stderr, "Install Lima with Homebrew now?", true) {
-						if err := brewInstallLima(ctx); err != nil {
-							return err
-						}
+					if _, err := offerLimaInstall(ctx); err != nil {
+						return err
 					}
 				} else if !c.ok && c.fix != "" {
 					fmt.Printf("      %s %s\n", ui.Warn.Render("fix:"), c.fix)

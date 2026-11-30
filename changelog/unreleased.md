@@ -11,6 +11,12 @@
   checks that the directory is writable before downloading. `--check` only reports whether a newer
   release exists, and `--force` reinstalls. Binaries of 0.11.0 and earlier do not have this yet:
   download 0.12.0 by hand once.
+- Lima without Homebrew (#101). When `limactl` is missing and Homebrew is not there, `corral setup` and
+  the launch pre-flight offer to download the Lima release Corral is tested with. It is checked against
+  Lima's `SHA256SUMS`, unpacked into `~/.corral/tools/lima`, and found there without PATH changes.
+  A Lima installed this way is kept at the tested version automatically (a Homebrew Lima is never
+  touched). `install.sh` uses the same path, so it no longer needs Homebrew on macOS either: it needs
+  Go. `doctor`'s Lima hint names whichever route applies.
 
 ### Changed
 

@@ -20,6 +20,11 @@
 
 ### Changed
 
+- CI boots real boxes (#77): a new `e2e` job runs `make e2e` on an Ubuntu runner with KVM, on the Linux
+  host path (Lima at the tested release, checksum-verified, plus QEMU), for every pull request. Before
+  this, real boxes were only tested by hand on a Mac. The e2e mount check now expects the host's
+  filesystem (virtiofs on macOS, 9p on Linux).
+
 - The brand reaches GitHub (#72): `tools/brand/render.sh` also renders the org avatar and the repository's
   social preview into `docs/assets/github/`, with upload steps (GitHub has no API for either).
 - README redesigned in the new brand (#81): a banner, badges, an animated terminal demo, a boundary

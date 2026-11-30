@@ -1,8 +1,8 @@
 #!/bin/bash
-# End-to-end test on a Mac: the Lima template is otherwise only exercised
-# by hand. Creates throwaway boxes under a temporary CORRAL_HOME, asserts the
-# guest facts the security model rests on, and deletes everything. Run as a
-# release-checklist gate: `make e2e` (~4 min: the fresh home builds its own
+# End-to-end test against real boxes on this host (macOS: vz + virtiofs;
+# Linux: QEMU/KVM + 9p, which CI's e2e job runs on every PR). Creates
+# throwaway boxes under a temporary CORRAL_HOME, asserts the guest facts the
+# security model rests on, and deletes everything. Also a release gate on a Mac: `make e2e` (~4 min: the fresh home builds its own
 # golden image; set CORRAL_E2E_HOME to reuse one between runs).
 set -uo pipefail
 
@@ -47,17 +47,18 @@ A="$WORK/alpha"; export A
 echo "── box A (mount · hide · broker · isolated): first start builds the golden image"
 check "box A starts"                                    '"$BIN" -C "$A" up'
 check "no auto snapshot yet (box was just created, not started from stopped)" '! "$BIN" -C "$A" snapshot list | grep -q auto-'
-check "only the project is mounted from the Mac (virtiofs)" 'm=$(guest "$A" "mount -t virtiofs" | awk "{print \$3}"); echo "$m"; [ "$(echo "$m" | grep -c .)" = 1 ] && [ "$m" = "$A" ]'
+case "$(uname -s)" in Darwin) MOUNT_FS=virtiofs ;; *) MOUNT_FS=9p ;; esac; export MOUNT_FS
+check "only the project is mounted from the host ($MOUNT_FS)" 'm=$(guest "$A" "mount -t $MOUNT_FS" | awk "{print \$3}"); echo "$m"; [ "$(echo "$m" | grep -c .)" = 1 ] && [ "$m" = "$A" ]'
 check "hidden .env reads empty inside the box"          '[ "$(guest "$A" "wc -c < .env")" = 0 ]'
 check "hidden secrets/ is empty inside the box"        '[ -z "$(guest "$A" "ls -A secrets")" ]'
-check ".env still intact on the Mac"                    'grep -q supersecret "$A/.env"'
+check ".env still intact on the host"                    'grep -q supersecret "$A/.env"'
 check "box_dirs: node_modules is a bind mount from the box disk" 'guest "$A" "findmnt -no SOURCE,TARGET node_modules" | grep -q "corral/local"'
-check "box_dirs: a file written there in the box is not on the Mac" 'guest "$A" "touch node_modules/from-box && ls node_modules" | grep -q from-box && [ ! -e "$A/node_modules/from-box" ]'
+check "box_dirs: a file written there in the box is not on the host" 'guest "$A" "touch node_modules/from-box && ls node_modules" | grep -q from-box && [ ! -e "$A/node_modules/from-box" ]'
 check "sshd AcceptEnv is the Corral allow-list"      'guest "$A" "cat /etc/ssh/sshd_config.d/20-corral.conf" | grep -q "AcceptEnv CORRAL_FWD_\* CORRAL_GIT_TOKEN_\* CORRAL_GIT_USER"'
 check ".git/hooks is shadowed (empty) in the box"       '[ -z "$(guest "$A" "ls -A .git/hooks")" ]'
 check ".git/config cannot be rewritten from the box"    '! guest "$A" "git config --local e2e.x 1" >/dev/null 2>&1'
 check "agent state is isolated (no host mount at /corral/agents)" '! guest "$A" mount | grep -q /corral/agents'
-check "broker: HTTPS_PROXY points at the Mac gateway"   'guest "$A" "echo \$HTTPS_PROXY" | grep -q "^http://192.168.5.2:"'
+check "broker: HTTPS_PROXY points at the host gateway"  'guest "$A" "echo \$HTTPS_PROXY" | grep -q "^http://192.168.5.2:"'
 check "broker: allowed host reachable through the proxy" 'c=$(guest "$A" "curl -s -o /dev/null -w %{http_code} --max-time 20 https://api.anthropic.com/"); echo "$c"; [ "$c" != 000 ]'
 check "broker: denied host refused by the proxy (403 on CONNECT)" 'guest "$A" "curl -s -o /dev/null --max-time 20 https://example.com/; echo exit=\$?" | grep -q exit=56'
 check "broker: direct connection bypassing the proxy is rejected" 'guest "$A" "curl -s -o /dev/null --noproxy \"*\" --max-time 8 https://1.1.1.1/; echo exit=\$?" | grep -qE "exit=(7|28)"'
@@ -96,7 +97,7 @@ B="$WORK/beta"; export B
 echo "── box B (offline): clone of the golden"
 check "box B starts"                                    '"$BIN" -C "$B" up'
 check "offline: egress rejected"                        'guest "$B" "curl -s -o /dev/null --max-time 8 https://1.1.1.1/; echo exit=\$?" | grep -qE "exit=(7|28)"'
-check "offline: the Mac (gateway) is still reachable"   'guest "$B" "getent hosts host.lima.internal" | grep -q 192.168.5.2'
+check "offline: the host (gateway) is still reachable"  'guest "$B" "getent hosts host.lima.internal" | grep -q 192.168.5.2'
 check "offline: sudo removed"                           '! guest "$B" "sudo -n true" >/dev/null 2>&1'
 check "offline: box user is not in the docker group" '! guest "$B" "id -nG" | tr " " "\n" | grep -qx docker'
 check "info shows no config drift"                      '! "$BIN" -C "$B" info | grep -q "configuration changed"'

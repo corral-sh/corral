@@ -222,7 +222,7 @@ func newListCmd() *cobra.Command {
 				mem := "-"
 				if r.Memory > 0 {
 					mem = ui.HumanBytes(r.Memory)
-					if r.HostMem > 0 { // the Mac's real cost, not the guest's own figure
+					if r.HostMem > 0 { // the host's real cost, not the guest's own figure
 						mem += ui.Subtle.Render(" · host " + ui.HumanBytes(r.HostMem))
 					}
 				}

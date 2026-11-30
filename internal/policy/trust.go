@@ -61,7 +61,7 @@ var trustTable = map[string]Trust{
 	"stop_on_exit":         ProjectOK,
 	"packages":             ProjectOK,
 	"toolchains":           ProjectOK,
-	"toolchain_versions":   ProjectOK, // which release of a toolchain is installed in the guest; nothing on the Mac changes
+	"toolchain_versions":   ProjectOK, // which release of a toolchain is installed in the guest; nothing on the host changes
 	"provision":            ProjectOK, // must resolve inside the project; enforced in box.Render
 	"hide":                 ProjectOK, // guest-side shadow of project paths; a repo can only hide more. HidePath confines it
 	"box_dirs":             ProjectOK, // guest-side: listed project dirs live on the VM disk; BoxDirPath confines it to the project
@@ -86,7 +86,7 @@ var trustTable = map[string]Trust{
 	"forward_env":          TrustedOnly,
 	"env_from_host":        TrustedOnly,
 	"keychain_env":         TrustedOnly, // a repo naming a Keychain item would pull a host secret into the box
-	"env_file":             TrustedOnly, // a repo pointing the launcher at a file on the Mac would read host secrets
+	"env_file":             TrustedOnly, // a repo pointing the launcher at a file on the host would read its secrets
 	"max_running":          TrustedOnly, // admission is the host owner's policy, not the repository's
 	"memory_reserve":       TrustedOnly,
 	"timeout":              TrustedOnly, // a repository must not be able to cut your session short
@@ -149,7 +149,7 @@ func (e *ProjectPolicyError) Error() string {
 	for _, v := range e.Violations {
 		sb.WriteString("  - " + v + "\n")
 	}
-	sb.WriteString("A repository's .corral.toml can only shape the guest, never widen what the box reaches on your Mac.\n")
+	sb.WriteString("A repository's .corral.toml can only shape the guest, never widen what the box reaches on your machine.\n")
 	sb.WriteString("Move these keys to ~/.corral/config.toml (yours), or remove them from the project file.")
 	return sb.String()
 }
@@ -251,21 +251,21 @@ func appendTighten(v []string, key string, global, project *bool, safe bool) []s
 	return append(v, fmt.Sprintf("set %s = %t — a project may only set it to %t", key, *project, safe))
 }
 
-// HostMemoryBytes is the Mac's physical RAM (0 if unknown); exported for
+// HostMemoryBytes is the host's physical RAM (0 if unknown); exported for
 // `doctor` to print the box budget.
 func HostMemoryBytes() uint64 { return hostMemoryBytes() }
 
 // checkProjectResources caps cpus/memory requested by a project against the
-// host so a repository cannot make the box unrunnable or starve the Mac.
+// host so a repository cannot make the box unrunnable or starve the host.
 func checkProjectResources(p config.File) []string {
 	var v []string
 	if p.CPUs != nil && *p.CPUs > runtime.NumCPU() {
-		v = append(v, fmt.Sprintf("request cpus = %d — this Mac has %d", *p.CPUs, runtime.NumCPU()))
+		v = append(v, fmt.Sprintf("request cpus = %d — this machine has %d", *p.CPUs, runtime.NumCPU()))
 	}
 	if p.Memory != nil {
 		if want, err := parseSize(*p.Memory); err == nil {
 			if host := hostMemoryBytes(); host > 0 && want > host/2 {
-				v = append(v, fmt.Sprintf("request memory = %s — more than half of this Mac's %d GiB", *p.Memory, host>>30))
+				v = append(v, fmt.Sprintf("request memory = %s — more than half of this machine's %d GiB", *p.Memory, host>>30))
 			}
 		}
 	}

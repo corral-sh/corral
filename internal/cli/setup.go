@@ -108,7 +108,7 @@ func newSetupCmd() *cobra.Command {
 						return nil
 					}),
 					huh.NewInput().Title("Memory per box").Description("e.g. 8GiB — Claude Code wants ≥ 4GiB").Value(&memory),
-					huh.NewInput().Title("Disk per box").Description("sparse: only used space is consumed on your Mac").Value(&disk),
+					huh.NewInput().Title("Disk per box").Description("sparse: only used space is consumed on your machine").Value(&disk),
 				),
 				huh.NewGroup(
 					huh.NewMultiSelect[string]().Title("Toolchains to preinstall").Options(tcOpts...).Value(&toolchains),
@@ -121,7 +121,7 @@ func newSetupCmd() *cobra.Command {
 					huh.NewInput().Title("Host env var holding the token for that git host").
 						Description("e.g. GITLAB_TOKEN — the value is read from your shell at launch, never stored").Value(&gitTokenVar),
 					huh.NewInput().Title("Extra host env vars to forward (comma-separated, optional)").
-						Description("Names only, e.g. GITLAB_TOKEN,JIRA_TOKEN — forwarded when set on your Mac").Value(&envForward),
+						Description("Names only, e.g. GITLAB_TOKEN,JIRA_TOKEN — forwarded when set on your machine").Value(&envForward),
 				),
 			).WithTheme(huh.ThemeCharm())
 			if err := form.Run(); err != nil {

@@ -12,7 +12,7 @@ import (
 
 // APIRoute is one credential-holding proxy: requests the guest sends to
 // http://<gateway>:<port>/<Name>/rest are forwarded to Upstream/rest with the
-// credential added here, on the Mac. The token never enters the box; the box
+// credential added here, on the host. The token never enters the box; the box
 // gets exactly the calls Allow lists.
 type APIRoute struct {
 	Name     string

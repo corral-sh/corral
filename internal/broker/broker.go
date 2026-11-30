@@ -1,4 +1,4 @@
-// Package broker is the egress allow-list proxy that runs on the Mac for a
+// Package broker is the egress allow-list proxy that runs on the host for a
 // box with network = "broker". It is a plain HTTP CONNECT / forward proxy:
 // it never terminates TLS, never caches, and decides on the destination host
 // alone. The guest is funnelled to it by nftables (see scripts/broker.sh);

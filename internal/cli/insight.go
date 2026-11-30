@@ -167,7 +167,7 @@ func newDoctorCmd() *cobra.Command {
 With a box name (or -C <project>): boots the box if needed and checks, from inside it, what this
 project's configuration declared — agent and toolchains installed, in-guest controls active, each
 git_tokens host and egress entry reachable through the box's own network mode, granted variables
-set on the Mac, provision scripts of this boot. Exit status is non-zero when anything fails.`,
+set on the host, provision scripts of this boot. Exit status is non-zero when anything fails.`,
 		GroupID: "insight",
 		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -662,7 +662,7 @@ const projectTemplate = `# Corral project configuration. Commit this file so the
 # the same box. Every key is optional; CLI flags > this file > ~/.corral/config.toml.
 #
 # This file is part of the repository, so it can only shape the guest — it can
-# never widen what the box reaches on your Mac. Keys that grant host access
+# never widen what the box reaches on your machine. Keys that grant host access
 # (ssh_agent, mounts, git_tokens, forward_env, env_from_host, name, and bare
 # "KEY" entries in env) are refused here; put them in ~/.corral/config.toml.
 # yolo / readonly_project / agent_state / no_env_passthrough /
@@ -701,7 +701,7 @@ const projectTemplate = `# Corral project configuration. Commit this file so the
 # Paths the box must not see (an empty file / directory is shown instead;
 # relative to the project, "dir/" for directories). Hygiene, not a boundary.
 # hide = [".env", "secrets/"]
-# box_dirs = ["node_modules", "build"]   # kept on the box disk: installs at disk speed, empty on the Mac
+# box_dirs = ["node_modules", "build"]   # kept on the box disk: installs at disk speed, empty on the host
 
 # No internet from the box (egress rejected, sudo removed so the agent cannot
 # undo it). Installs happen at create/rebuild, before the lockdown.
@@ -748,7 +748,7 @@ const hostProjectTemplate = `# Corral host-side configuration for %s
 # Loosen what the repo tightened, if you decide to.
 # readonly_project = false
 
-# Let the agent write .git/hooks and .git/config on your Mac's copy (they run on
+# Let the agent write .git/hooks and .git/config on your machine's copy (they run on
 # the host at your next git command). On by default; only you can turn it off.
 # protect_git_metadata = false
 `
@@ -847,7 +847,7 @@ func printResolved(w io.Writer, cfg *config.Config) {
 		maxRunning = fmt.Sprint(cfg.MaxRunning)
 	}
 	ui.KV(w, "max_running", maxRunning)
-	ui.KV(w, "memory_reserve", cfg.MemoryReserve+ui.Subtle.Render("  (kept free for macOS when a box starts)"))
+	ui.KV(w, "memory_reserve", cfg.MemoryReserve+ui.Subtle.Render("  (kept free for the host OS when a box starts)"))
 	timeout := ui.Subtle.Render("none")
 	if cfg.Timeout != "" {
 		timeout = cfg.Timeout

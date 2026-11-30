@@ -1,12 +1,12 @@
 # Architecture
 
 Corral is a Go CLI that turns a project directory into a Lima VM with an AI coding agent
-inside, and keeps everything that decides *what the box may reach* on the Mac side of the
+inside, and keeps everything that decides *what the box may reach* on the host side of the
 boundary.
 
 ```mermaid
 flowchart TB
-    subgraph host["macOS host"]
+    subgraph host["host (macOS: vz + virtiofs · Linux: QEMU/KVM + 9p)"]
         direction LR
         subgraph cli["corral (Go)"]
             direction TB
@@ -40,7 +40,7 @@ flowchart TB
         v_local["/corral/local/&lt;dir&gt; — box_dirs over the mount"]
         v_units["systemd units re-applied per session:<br/>git-shadow · boxdirs · hide · broker/offline"]
         v_launch["/opt/corral/bin/corral-launch<br/>CORRAL_FWD_* → env · cd · exec login shell"]
-        v_agent["claude (wrapper adds skip-prompts flags)<br/>same user & uid as on the Mac"]
+        v_agent["claude (wrapper adds skip-prompts flags)<br/>same user & uid as on the host"]
         v_launch --> v_units --> v_agent
     end
     c_lima -- "limactl create/clone/start · ssh SendEnv CORRAL_FWD_* CORRAL_GIT_*" --> v_launch
@@ -122,7 +122,7 @@ sequenceDiagram
    metadata is saved with the hash and the golden's name.
 4. If it exists but the hash differs, the user is warned (`corral rebuild`).
 5. `BuildLaunch()` assembles the environment: aliases (`env_from_host`, fail
-   closed) → `keychain_env` (macOS Keychain when not exported, fail closed) →
+   closed) → `keychain_env` (macOS Keychain when not exported, fail closed; refused on Linux) →
    explicit `env` → automatic passthrough (`forward_env` + the agent's own
    list) → terminal vars → git identity → git tokens → box identity vars.
    Only variable **names** go to the audit log. `doctor <box>` runs the
@@ -153,9 +153,11 @@ the dashboard. Existing boxes need `corral rebuild` to receive a new agent
 ## Adding a VM driver / OS
 
 `internal/lima` is the only package that shells out to a hypervisor tool and
-`box.Render` is the only place that emits its template. A Linux port keeps
-both (Lima supports qemu/vz-less hosts) and changes `internal/cli/insight.go`
-host checks; a Windows port would target Lima's WSL2 driver. Apple `container`
+`box.Render` is the only place that emits its template. The Linux port (0.11)
+kept both: `vmDriver()` in `internal/box/box.go` picks `qemu` + `9p` off macOS,
+`internal/cli/insight.go` has the KVM/QEMU host checks, and
+`internal/lima/overlay.go` turns golden clones into qcow2 overlays where APFS
+clonefile is missing. A Windows port would target Lima's WSL2 driver. Apple `container`
 would be a sibling of `internal/lima` behind a small `Driver` interface —
 deliberately not introduced yet to avoid speculative abstraction.
 
@@ -172,7 +174,7 @@ we would inherit Lima's build complexity. Every operation we need is one
 forwarded secrets and the project all sit inside the boundary and can be sent
 anywhere; `network = "offline"` is the only control and it is all-or-nothing,
 enforced *inside* the guest. Early reviews ranked this the largest gap.
-Goal: a per-box **allow-list of destinations decided on the Mac**, outside the
+Goal: a per-box **allow-list of destinations decided on the host**, outside the
 boundary, with denied destinations audited (names, never payloads), and a path
 to keeping credentials out of the box altogether.
 
@@ -180,14 +182,14 @@ to keeping credentials out of the box altogether.
 
 | Fact | Consequence |
 |---|---|
-| The vz driver's default network is Lima's user-mode network (gvisor-tap-vsock): guest `192.168.5.x/24`, default route and `host.lima.internal` = `192.168.5.2`, DNS via Lima's host resolver at `192.168.5.3`. | All guest traffic is NATed by the `lima` host agent process. There is **no Lima-level egress filter**, and on the Mac the traffic leaves as an ordinary process of the user — `pf` cannot tell one box (or the box from the browser) apart. |
-| A service bound to the Mac's `127.0.0.1:PORT` is reachable from the guest at `192.168.5.2:PORT` (verified: HTTP 200 through the gateway). | A broker can listen on loopback only — nothing on the LAN sees it — and every box reaches it at a known address. |
+| The vz driver's default network is Lima's user-mode network (gvisor-tap-vsock): guest `192.168.5.x/24`, default route and `host.lima.internal` = `192.168.5.2`, DNS via Lima's host resolver at `192.168.5.3`. The qemu driver (Linux hosts) uses the same addresses with QEMU's user-mode network; CI's e2e checks the broker and offline rules against them on every PR. | All guest traffic is NATed by the `lima` host agent process. There is **no Lima-level egress filter**, and on the host the traffic leaves as an ordinary process of the user — `pf` cannot tell one box (or the box from the browser) apart. |
+| A service bound to the host's `127.0.0.1:PORT` is reachable from the guest at `192.168.5.2:PORT` (verified: HTTP 200 through the gateway). | A broker can listen on loopback only — nothing on the LAN sees it — and every box reaches it at a known address. |
 | `networks: [{vzNAT: true}]` gives the VM its own vmnet interface (`192.168.64.x`, `bridge100`) without root. | Traffic then has a **per-VM source IP** that `pf` on the Mac *could* filter — the only way to enforce the funnel outside the guest. It costs root on the Mac (`pfctl`, an anchor, rules that survive reboot), a per-box IP that is only known after boot, and reachability from the LAN. See tier 2. |
 | `nft` is in the guest; `offline.sh` already installs a systemd unit that applies a ruleset after provisioning and drops the blanket `sudo`; the launcher refuses a session if the unit is not active. | The in-guest **funnel** ("only the broker port on the gateway") is a one-rule change to what offline mode does today. |
 
 ### Options considered
 
-1. **Explicit HTTP(S) proxy on the Mac + in-guest funnel** *(chosen, tier 1)*.
+1. **Explicit HTTP(S) proxy on the host + in-guest funnel** *(chosen, tier 1)*.
    `corral` runs a CONNECT/forward proxy per box on `127.0.0.1:<port>`;
    the guest gets `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` (profile.d, apt, npm,
    pip, go, git-https, Claude Code all honour them) and an nftables ruleset
@@ -196,7 +198,7 @@ to keeping credentials out of the box altogether.
    cannot exfiltrate through it. The proxy matches the **CONNECT host / HTTP
    Host** against the allow-list, never terminates TLS, and writes an audit
    event per denied destination. Sudo is removed as in offline mode.
-   *Honest limit:* the allow-list decision is on the Mac, but the funnel is
+   *Honest limit:* the allow-list decision is on the host, but the funnel is
    still the guest kernel — undoing it takes a kernel or guest-agent bug, not
    a shell command, the same standing as offline mode today.
 2. **Transparent proxy** (nftables DNAT of 80/443 to the broker, SNI sniffing).
@@ -270,7 +272,7 @@ to keeping credentials out of the box altogether.
   points at the command.
 * **Not covered (say so in SECURITY.md).** SSH-based git (use `git_tokens`
   over https), UDP/QUIC, anything that ignores proxy env (it simply fails —
-  that is the control working). LAN and the Mac's other loopback ports are
+  that is the control working). LAN and the host's other loopback ports are
   blocked, which `offline` today does *not* do.
 
 ### Status

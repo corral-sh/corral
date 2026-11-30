@@ -80,12 +80,12 @@ func (e *exitError) Error() string {
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
 		Use:   "corral",
-		Short: ui.Logo + " Corral — your agent, unleashed. Your Mac, untouched.",
+		Short: ui.Logo + " Corral — your agent, unleashed. Your machine, untouched.",
 		Long: ui.Logo + " " + ui.Title.Render("Corral") + `
 
 Runs AI coding agents (Claude Code today, more later) inside a lightweight
 Linux VM built on Lima and Apple's Virtualization framework. Your project is
-mounted at its real path; your Mac home directory, SSH keys and Keychain are
+mounted at its real path; your home directory, SSH keys and Keychain are
 not. The agent can go full-send inside the box.
 
   cd ~/Code/my-project

@@ -1,7 +1,7 @@
 {
   "name": "Corral",
   "short_name": "Corral",
-  "description": "A sandbox for AI coding agents on macOS: one lightweight VM per project.",
+  "description": "A sandbox for AI coding agents on macOS and Linux: one lightweight VM per project.",
   "start_url": "./",
   "display": "browser",
   "background_color": "#0A0D12",

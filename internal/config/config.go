@@ -62,7 +62,7 @@ type File struct {
 	KeychainEnv        []string            `toml:"keychain_env,omitempty"`   // forwarded like forward_env, value read from the macOS Keychain (service = name) when not in the environment
 	EnvFile            *string             `toml:"env_file,omitempty"`       // KEY=value file consulted after the host environment (unattended hosts); trusted layers only
 	MaxRunning         *int                `toml:"max_running,omitempty"`    // admission: refuse to start a box when this many are already running (0 = no limit)
-	MemoryReserve      *string             `toml:"memory_reserve,omitempty"` // admission: RAM that must stay free for macOS when a box starts
+	MemoryReserve      *string             `toml:"memory_reserve,omitempty"` // admission: RAM that must stay free for the host OS when a box starts
 	Timeout            *string             `toml:"timeout,omitempty"`        // default `run --timeout`: bound a session, exit 124
 	Packages           []string            `toml:"packages,omitempty"`
 	Toolchains         []string            `toml:"toolchains,omitempty"`
@@ -73,11 +73,11 @@ type File struct {
 	BoxDirs            []string            `toml:"box_dirs,omitempty"` // project dirs kept on the box disk (bind-mounted over the mount)
 	Egress             []string            `toml:"egress,omitempty"`
 	GitTokens          map[string]GitToken `toml:"git_tokens,omitempty"`
-	APIBrokers         []APIBroker         `toml:"api_brokers,omitempty"` // credential-holding API proxies on the Mac; trusted layers only
+	APIBrokers         []APIBroker         `toml:"api_brokers,omitempty"` // credential-holding API proxies on the host; trusted layers only
 }
 
 // APIBroker is one credential-holding API proxy: the box reaches
-// http://192.168.5.2:<broker port>/<name>/… ; the Mac adds the credential and
+// http://192.168.5.2:<broker port>/<name>/… ; the host adds the credential and
 // forwards to upstream — the token never enters the box, and only the
 // method+path patterns in allow get through.
 //
@@ -231,7 +231,7 @@ func (m Mount) String() string {
 }
 
 // Network modes. Full is the default (outbound internet, like a container);
-// Broker routes every connection through an allow-list proxy on the Mac and
+// Broker routes every connection through an allow-list proxy on the host and
 // rejects everything else inside the guest; Offline rejects all egress. Both
 // remove sudo so the agent cannot undo the rule — see docs/SECURITY.md.
 const (
@@ -375,7 +375,7 @@ func Defaults() File {
 		SnapshotsKeep:      ptr(3),
 		Profile:            ptr(ProfileDefault),
 		ProtectGitMetadata: ptr(true),
-		MemoryReserve:      ptr("8GiB"), // what doctor's "Box budget" has always kept for macOS
+		MemoryReserve:      ptr("8GiB"), // what doctor's "Box budget" has always kept for the host OS
 		ForwardEnv:         []string{"ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN"},
 		Toolchains:         []string{"node"},
 	}
@@ -783,7 +783,7 @@ func Resolve(f File) (*Config, error) {
 		}
 	}
 	if len(c.APIBrokers) > 0 && c.Network == NetworkOffline {
-		return nil, errors.New("api_brokers cannot be used with network = \"offline\" (the box may not reach the Mac at all)")
+		return nil, errors.New("api_brokers cannot be used with network = \"offline\" (the box may not reach the host at all)")
 	}
 	for host, v := range c.GitTokens {
 		if !hostKeyRe.MatchString(host) {

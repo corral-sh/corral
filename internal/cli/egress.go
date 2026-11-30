@@ -19,7 +19,7 @@ import (
 )
 
 // newBrokerCmd is the hidden child process: one allow-list proxy per box on
-// the Mac's loopback. Started by StartBroker, stopped with SIGTERM. It reads
+// the host's loopback. Started by StartBroker, stopped with SIGTERM. It reads
 // the box's *current* configuration, so editing egress and running
 // `corral restart` is how the list changes — the template does not.
 func newBrokerCmd() *cobra.Command {
@@ -64,7 +64,7 @@ func newBrokerCmd() *cobra.Command {
 			if b.Cfg.Network != config.NetworkBroker {
 				srv.Allow = nil // no egress proxying: api routes only
 			}
-			// api_brokers: resolve each token here, on the Mac, once. A
+			// api_brokers: resolve each token here, on the host, once. A
 			// missing credential is a hard failure — silently answering 401s
 			// is what the caller would least expect.
 			for _, ab := range b.Cfg.APIBrokers {
@@ -106,7 +106,7 @@ func newEgressCmd() *cobra.Command {
 		Use:     "egress [box]",
 		Short:   "Show a box's network mode, allowed destinations, what it reached and what was refused",
 		GroupID: "insight",
-		Long: `For network = "broker": the allow-list the proxy on your Mac enforces for this
+		Long: `For network = "broker": the allow-list the proxy on your machine enforces for this
 box, whether the broker is running, every destination the box attempted through
 it — allowed or denied, deduplicated with counts — and the api_brokers calls it
 made (names, methods, paths and statuses only; never payloads).
@@ -241,7 +241,7 @@ func printEgress(_ context.Context, b *box.Box, n int, from time.Time) error {
 	ui.KV(os.Stdout, "network", networkLine(b))
 	if !box.NeedsBroker(b.Cfg) {
 		if b.Cfg.Network == config.NetworkFull {
-			fmt.Println(ui.Subtle.Render("  Set network = \"broker\" (or profile = \"strict\") to route egress through an allow-list on your Mac;"))
+			fmt.Println(ui.Subtle.Render("  Set network = \"broker\" (or profile = \"strict\") to route egress through an allow-list on your machine;"))
 			fmt.Println(ui.Subtle.Render("  api_brokers give the box scoped API access without the token entering it."))
 		}
 		return nil
@@ -262,7 +262,7 @@ func printEgress(_ context.Context, b *box.Box, n int, from time.Time) error {
 		return err
 	}
 	if len(b.Cfg.APIBrokers) > 0 {
-		fmt.Println(ui.Header.Render("API brokers") + ui.Subtle.Render("  (the token stays on the Mac; the box sees only these calls)"))
+		fmt.Println(ui.Header.Render("API brokers") + ui.Subtle.Render("  (the token stays on the host; the box sees only these calls)"))
 		for _, ab := range b.Cfg.APIBrokers {
 			calls, denied := 0, 0
 			for _, e := range events {

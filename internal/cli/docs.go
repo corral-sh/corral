@@ -29,7 +29,7 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"default_agent":        "Agent started by the bare dashboard `enter` and used for login hints; always installed.",
 	"agents":               "Agents installed in the box (`claude`, `codex`); `agents = []` in a layer drops the ones below it. In broker mode an agent's API hosts are allowed only when your own config enables it.",
 	"cpus":                 "vCPUs per box; a project may set it, capped against the host.",
-	"memory":               "RAM ceiling per box (e.g. `4GiB`); the guest never returns memory to the Mac, so this is the eventual cost. Capped against the host.",
+	"memory":               "RAM ceiling per box (e.g. `4GiB`); the guest never returns memory to the host, so this is the eventual cost. Capped against the host.",
 	"disk":                 "Sparse VM disk size; only used blocks cost anything.",
 	"yolo":                 "Skip the agent's own permission prompts inside the box (the VM is the boundary). `--ask` keeps them for one run.",
 	"stop_on_exit":         "Stop the box when the session ends.",
@@ -39,9 +39,9 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"git_identity":         "Forward git user.name / user.email (never keys) into the box.",
 	"ssh_agent":            "Forward the SSH agent socket into the box.",
 	"no_env_passthrough":   "Disable automatic forwarding of the agent's credential variables (`forward_env`).",
-	"protect_git_metadata": "Shadow `.git/config` and `.git/hooks` in the box so in-box edits cannot reach what the Mac executes.",
+	"protect_git_metadata": "Shadow `.git/config` and `.git/hooks` in the box so in-box edits cannot reach what the host executes.",
 	"name":                 "Override the box name (default: `<dir-slug>-<hash>`).",
-	"network":              "`full` (internet), `broker` (only `egress` hosts through the allow-list proxy on the Mac, DNS closed, sudo removed), `offline` (nothing but the Mac, sudo removed).",
+	"network":              "`full` (internet), `broker` (only `egress` hosts through the allow-list proxy on the host, DNS closed, sudo removed), `offline` (nothing but the host, sudo removed).",
 	"rosetta":              "Run amd64 binaries and `--platform linux/amd64` containers inside the arm64 box (Apple Silicon).",
 	"idle_stop":            "Stop a box with no live session after this long (`30m`, `off`).",
 	"golden":               "Build the box by cloning the shared golden image (toolchains + agents) instead of from scratch.",
@@ -52,9 +52,9 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"forward_env":          "Host variables forwarded by name when set (over SSH SendEnv, never argv).",
 	"env":                  "`KEY=value` literals set in the box; a bare `KEY` forwards the host value (trusted layers only).",
 	"env_from_host":        "`GUEST_VAR=HOST_VAR` aliases; the session refuses to start if the host variable is unset.",
-	"keychain_env":         "Variables whose value is read from the macOS Keychain (service = name) at launch when not exported; a missing item refuses to start.",
+	"keychain_env":         "Variables whose value is read from the macOS Keychain (service = name) at launch when not exported; a missing item refuses to start. macOS only: on Linux, export the variable or use `env_file`.",
 	"max_running":          "Admission: refuse to start another box when this many are running (exit 75, requeue); 0 = no limit.",
-	"memory_reserve":       "Admission: RAM that must stay free for macOS — a box is refused (exit 75) when the running boxes' measured footprint plus its `memory` would exceed host RAM minus this.",
+	"memory_reserve":       "Admission: RAM that must stay free for the host OS — a box is refused (exit 75) when the running boxes' measured footprint plus its `memory` would exceed host RAM minus this.",
 	"timeout":              "Default for `run --timeout`: end the session after this long (SIGTERM, then SIGKILL after 10 s), exit 124.",
 	"env_file":             "`KEY=value` file consulted after the exported environment and before the Keychain — the credential path for an unattended host (launchd). Must be 0600, yours, under your home; refused otherwise.",
 	"packages":             "Extra Ubuntu apt packages installed in the box.",
@@ -63,8 +63,8 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"mounts":               "Extra host directories mounted into the box (`host:guest[:ro]`); home and credential directories are refused.",
 	"provision":            "Repository scripts run at the end of provisioning as the box user (`# corral: system` for root in full mode); a failure fails the start.",
 	"hide":                 "Project paths shown empty inside the box (`.env`, `secrets/`).",
-	"box_dirs":             "Project directories kept on the box disk and bind-mounted over the mount (`node_modules`, `build`): fast installs, empty on the Mac.",
-	"api_brokers":          "`[[api_brokers]] name, upstream, token, auth (header|bearer|basic), header/user, allow = [\"METHOD /path/**\"]`: a credential-holding proxy on the Mac — the box calls `$CORRAL_API_<NAME>/…`, the Mac adds the token and forwards only allow-listed method+path calls; every call audited.",
+	"box_dirs":             "Project directories kept on the box disk and bind-mounted over the mount (`node_modules`, `build`): fast installs, empty on the host.",
+	"api_brokers":          "`[[api_brokers]] name, upstream, token, auth (header|bearer|basic), header/user, allow = [\"METHOD /path/**\"]`: a credential-holding proxy on the host — the box calls `$CORRAL_API_<NAME>/…`, the host adds the token and forwards only allow-listed method+path calls; every call audited.",
 	"egress":               "Allow-list for `network = \"broker\"`: exact hosts or `*.suffix`, `:port` to widen beyond 80/443; the API hosts of your enabled agents and the git_tokens hosts are added automatically (`corral egress` shows the result).",
 	"git_tokens":           "`{ \"<host>\" = \"<HOST_VAR>\" }` or `{ \"<host>\" = { token = \"<HOST_VAR>\", user = \"gitlab+deploy-token-<id>\" } }`: HTTPS git credential for the box, offered only to that host; the variable may come from `keychain_env`.",
 }
@@ -114,23 +114,23 @@ var exitCodeDocs = []catalogItem{
 }
 
 var modeDocs = []catalogItem{
-	{"network = full | broker | offline", "Internet · allow-list proxy on the Mac (DNS closed, sudo removed) · nothing but the Mac (sudo removed). A repository may only tighten."},
+	{"network = full | broker | offline", "Internet · allow-list proxy on the host (DNS closed, sudo removed) · nothing but the host (sudo removed). A repository may only tighten."},
 	{"source = mount | clone", "Checkout mounted live at its real path · nothing mounted, the box clones the repository at session start with `git_tokens`."},
 	{"agent_state = shared | seeded | isolated", "One login for all boxes (host dir mounted) · copied in once · per box. Tighten-only."},
 	{"profile = default | offline | strict", "Named floors; `strict` = broker + isolated + no ssh agent + no env passthrough + git shadow."},
 	{"snapshot = off | auto", "APFS clone of the box disk at each session start; `corral undo` rolls back."},
 	{"golden = true | false", "Clone the shared golden image (15 s) or build from scratch (2–4 min)."},
-	{"api_brokers", "Credential-holding API proxy on the Mac for GitLab/Jira-style REST calls: scoped by method+path, token never in the box, works in `full` and `broker` network modes (not `offline`)."},
+	{"api_brokers", "Credential-holding API proxy on the host for GitLab/Jira-style REST calls: scoped by method+path, token never in the box, works in `full` and `broker` network modes (not `offline`)."},
 }
 
 var controlDocs = []catalogItem{
-	{"corral-broker", "nftables funnel: only the broker port on the Mac gateway; DNS closed; sudo removed. Re-applied before every session; a session refuses to start if it is not active."},
-	{"corral-offline", "nftables reject-all except the Mac; sudo removed. Same session gate."},
+	{"corral-broker", "nftables funnel: only the broker port on the host gateway; DNS closed; sudo removed. Re-applied before every session; a session refuses to start if it is not active."},
+	{"corral-offline", "nftables reject-all except the host; sudo removed. Same session gate."},
 	{"corral-git-shadow", "Guest-local `.git/config`, empty `.git/hooks` over the mount (`protect_git_metadata`)."},
 	{"corral-hide", "Empty box-owned file/tmpfs over each `hide` path."},
 	{"corral-boxdirs", "Box-disk directory bind-mounted over each `box_dirs` path."},
 	{"provision failure record", "A repository provision script that exits non-zero is recorded in `/corral/runtime/provision/`; corral refuses to start after create/start."},
-	{"egress broker (host)", "Per-box CONNECT/forward proxy on `127.0.0.1:<port>`, allow-list decided on the Mac; every attempted destination — allowed or denied — and every `api_brokers` call is recorded by name in the box's egress log (`corral egress`)."},
+	{"egress broker (host)", "Per-box CONNECT/forward proxy on `127.0.0.1:<port>`, allow-list decided on the host; every attempted destination — allowed or denied — and every `api_brokers` call is recorded by name in the box's egress log (`corral egress`)."},
 	{"audit log", "`~/.corral/logs/sessions.jsonl`: launches, variable *names*, denials, snapshots, deletes (`corral audit`)."},
 	{"egress log", "`~/.corral/logs/egress-<box>.jsonl`: one line per connection the box attempted through its broker (host:port, allowed/denied), per `api_brokers` call (method, path, status) and per session start/end; kept 14 days after the box is deleted, rotated at 16 MiB (`corral egress --log`)."},
 }
@@ -150,9 +150,9 @@ var guestEnvDocs = []catalogItem{
 	{"CORRAL_NAME / CORRAL_PROJECT / CORRAL_VERSION / CORRAL_AGENT", "Session identity variables."},
 	{"CORRAL_NETWORK / CORRAL_SOURCE", "The box's network and source mode."},
 	{"CORRAL_YOLO", "1 when the agent wrapper adds its skip-prompts flags; 0 with `--ask`."},
-	{"CORRAL_USER / CORRAL_HOME", "In provision scripts: the box user (carries the Mac uid) and their home."},
-	{"HTTP_PROXY / HTTPS_PROXY / NO_PROXY", "In broker mode: the allow-list proxy on the Mac gateway."},
-	{"CORRAL_API_<NAME>", "Base URL of an `api_brokers` route (`http://192.168.5.2:<port>/<name>`); the credential is added on the Mac, never present in the box."},
+	{"CORRAL_USER / CORRAL_HOME", "In provision scripts: the box user (carries your uid on the host) and their home."},
+	{"HTTP_PROXY / HTTPS_PROXY / NO_PROXY", "In broker mode: the allow-list proxy on the host gateway."},
+	{"CORRAL_API_<NAME>", "Base URL of an `api_brokers` route (`http://192.168.5.2:<port>/<name>`); the credential is added on the host, never present in the box."},
 	{"CLAUDE_CONFIG_DIR", "Claude Code state relocated to `/corral/agents/claude`; `DISABLE_AUTOUPDATER=1`."},
 	{"CODEX_HOME", "Codex CLI state (config, login, sessions) relocated to `/corral/agents/codex`."},
 }
@@ -239,7 +239,7 @@ func renderCatalogMarkdown(w io.Writer, c catalog) {
 	fmt.Fprintln(w, "design: [ARCHITECTURE.md](ARCHITECTURE.md) · measurements: [FEASIBILITY.md](FEASIBILITY.md).")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "**What it is:** each project gets its own Linux VM (Lima + Apple Virtualization) in which an AI coding agent")
-	fmt.Fprintln(w, "runs with no permission prompts; the project is mounted at its real path, the Mac's home, keys and other")
+	fmt.Fprintln(w, "runs with no permission prompts; the project is mounted at its real path, the host's home, keys and other")
 	fmt.Fprintln(w, "repositories are not there. A repository's own config can shape the guest but never widen what the box reaches.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "## Commands")
@@ -256,7 +256,7 @@ func renderCatalogMarkdown(w io.Writer, c catalog) {
 	fmt.Fprintln(w, "## Configuration keys")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "Trust: **project-ok** — a repository may set it (guest-only effect) · **project-may-tighten** — a repository may only")
-	fmt.Fprintln(w, "make it stricter · **trusted-only** — refused in the repository file (it would widen what the box reaches on the Mac).")
+	fmt.Fprintln(w, "make it stricter · **trusted-only** — refused in the repository file (it would widen what the box reaches on the host).")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "| Key | Type | Default | Trust | Meaning |")
 	fmt.Fprintln(w, "|---|---|---|---|---|")
@@ -282,7 +282,7 @@ func renderCatalogMarkdown(w io.Writer, c catalog) {
 		}
 	}
 	section("Modes", "", c.Modes)
-	section("Guest controls", "What enforces the configuration inside the box (systemd units, re-applied before every session) and on the Mac.", c.Controls)
+	section("Guest controls", "What enforces the configuration inside the box (systemd units, re-applied before every session) and on the host.", c.Controls)
 	section("Toolchains", "`toolchains = [...]`; every download is checksum-verified (node, go and flutter pinnable with `toolchain_versions`), no `curl | bash` except the agent vendor's own installer.", c.Toolchain)
 	section("Environment inside the box", "", c.GuestEnv)
 	section("Host layout", "", c.Layout)

@@ -37,7 +37,7 @@ type BoxRow struct {
 	Load     string
 	MemUsed  int64
 	MemTotal int64
-	// HostMem is the Mac's phys_footprint for the VM process — what the box
+	// HostMem is the host's footprint for the VM process — what the box
 	// really costs. The guest never returns memory to the host (no balloon),
 	// so this is a high-water mark until the box stops.
 	HostMem  int64
@@ -613,7 +613,7 @@ func (m *dashModel) renderWelcome() string {
 	lines := []string{
 		Bold.Render("No boxes yet — three steps to the first one"),
 		"",
-		Title.Render("1") + "  " + "Check the Mac once            " + Code.Render("corral doctor"),
+		Title.Render("1") + "  " + "Check the host once           " + Code.Render("corral doctor"),
 		Title.Render("2") + "  " + "Go to a project               " + Code.Render("cd ~/Code/<project>"),
 		Title.Render("3") + "  " + "Start the agent in its box    " + Code.Render("corral "+agent),
 		"",
@@ -669,7 +669,7 @@ func (m *dashModel) renderDetail(r BoxRow) string {
 		}
 		right = append(right, kv("guest", live))
 		if r.HostMem > 0 {
-			// What the Mac actually pays: the guest never hands memory back.
+			// What the host actually pays: the guest never hands memory back.
 			right = append(right, kv("host mem", HumanBytes(r.HostMem)+Subtle.Render("  (VM process; freed guest memory stays here until stop)")))
 		}
 	}

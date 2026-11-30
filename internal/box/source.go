@@ -12,12 +12,12 @@ import (
 // Source modes: how the project's code reaches the box.
 //
 //   - mount (default): the host directory is a live virtiofs mount — edits are
-//     on the Mac immediately, and so is anything the agent writes.
+//     on the host immediately, and so is anything the agent writes.
 //   - clone: nothing from the host is mounted. At session start the launcher
 //     clones the repository *inside* the box, at the same path the project has
 //     on the host, using the trusted git_tokens credential; the handoff back is
 //     a pushed branch. There is nothing a hostile checkout can leave for the
-//     Mac to run, at the cost of live editing and uncommitted work.
+//     host to run, at the cost of live editing and uncommitted work.
 //
 // The URL and ref are per-session environment, not template fields, so a
 // branch switch on the host never marks the box as drifted.

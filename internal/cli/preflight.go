@@ -100,7 +100,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 		if !ok {
 			detail = "broker not reachable from the box"
 		}
-		out = append(out, check{"api " + ab.Name, ok, detail, "corral restart " + b.Name + " (starts the broker on the Mac; `corral egress " + b.Name + "` shows its log)"})
+		out = append(out, check{"api " + ab.Name, ok, detail, "corral restart " + b.Name + " (starts the broker on the host; `corral egress " + b.Name + "` shows its log)"})
 	}
 	// Network: git hosts and egress entries, through whatever the box has.
 	switch b.Cfg.Network {
@@ -177,7 +177,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 	for _, e := range b.Cfg.EnvFromHost {
 		_, hostVar, _ := strings.Cut(e, "=")
 		v, ok := hostEnv[hostVar]
-		out = append(out, check{"env_from_host " + e, ok && v != "", "", "export " + hostVar + " on the Mac — the session refuses to start without it"})
+		out = append(out, check{"env_from_host " + e, ok && v != "", "", "export " + hostVar + " on the host — the session refuses to start without it"})
 	}
 	for _, k := range b.Cfg.KeychainEnv {
 		if v, ok := hostEnv[k]; ok && v != "" {
@@ -199,7 +199,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 			present++
 		}
 	}
-	out = append(out, check{"agent credentials", true, fmt.Sprintf("%d of %d forwardable variable(s) set on the Mac (%s)", present, len(names), joinNames(names)), ""})
+	out = append(out, check{"agent credentials", true, fmt.Sprintf("%d of %d forwardable variable(s) set on the host (%s)", present, len(names), joinNames(names)), ""})
 	// Provision scripts of this boot.
 	if len(b.Cfg.Provision) > 0 {
 		fails, err := b.ProvisionFailures(ctx)

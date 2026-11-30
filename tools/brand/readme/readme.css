@@ -1,0 +1,16 @@
+/* Shared by the README image sources in this directory (brand tokens as in site/index.html). */
+:root{
+  --night:#0A0D12; --pen:#11161D; --pen-2:#0D1117; --rail:#222A35; --rail-2:#2A323E;
+  --bone:#EEF1F5; --text-2:#B4BCC8; --dust:#9AA4B2; --dim:#8A94A3; --faint:#7C8796;
+  --ember:#FFB224; --ember-ink:#1A1205;
+  --display:'Space Grotesk',Inter,system-ui,sans-serif;
+  --body:Inter,system-ui,sans-serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+}
+html,body{margin:0;background:transparent;color:var(--bone);font-family:var(--body);-webkit-font-smoothing:antialiased;overflow:hidden}
+*{box-sizing:border-box}
+/* The card is the image: rounded, on a transparent page. */
+.card{position:relative;overflow:hidden;background:var(--night);border:1px solid #1C232D;border-radius:28px}
+.kicker{font:600 15px var(--body);letter-spacing:.1em;text-transform:uppercase;color:var(--ember)}
+.title{margin:8px 0 0;font:700 38px/1.1 var(--display);letter-spacing:-.025em}
+code,.mono{font-family:var(--mono)}

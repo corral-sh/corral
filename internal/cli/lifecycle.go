@@ -499,7 +499,7 @@ func newInfoCmd() *cobra.Command {
 			if b.Cfg.Source == config.SourceClone {
 				ui.KV(os.Stdout, "project mount", "none — source = \"clone\": the repository is cloned inside the box at session start")
 			} else {
-				ui.KV(os.Stdout, "project mount", mode+ui.Subtle.Render("  (virtiofs, same path inside the box)"))
+				ui.KV(os.Stdout, "project mount", mode+ui.Subtle.Render("  ("+box.HostMountType()+", same path inside the box)"))
 				git := "shadowed in the box (.git/config, .git/hooks)"
 				if !b.Cfg.ProtectGitMetadata || b.Cfg.ReadonlyProject {
 					git = ui.Subtle.Render("not shadowed")

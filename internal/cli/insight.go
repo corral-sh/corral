@@ -3,8 +3,10 @@ package cli
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -48,12 +50,15 @@ func hostChecks(ctx context.Context) []check {
 	var out []check
 
 	// OS
-	if runtime.GOOS != "darwin" {
-		out = append(out, check{"macOS", false, runtime.GOOS, "Corral v0.x supports macOS only (Windows/Linux are on the roadmap)"})
-	} else {
+	switch runtime.GOOS {
+	case "darwin":
 		ver := macOSVersion()
 		ok := macOSAtLeast(ver, 13, 5)
 		out = append(out, check{"macOS ≥ 13.5", ok, ver, "Apple Virtualization (vz) with virtiofs needs macOS 13.5 or newer"})
+	case "linux":
+		out = append(out, linuxChecks(openKVM, exec.LookPath, runtime.GOARCH)...)
+	default:
+		out = append(out, check{"Supported OS", false, runtime.GOOS, "Corral runs on macOS and Linux (experimental)"})
 	}
 	out = append(out, check{"CPU architecture", true, runtime.GOARCH, ""})
 	if runtime.GOOS == "darwin" && runtime.GOARCH == "arm64" {
@@ -88,7 +93,11 @@ func hostChecks(ctx context.Context) []check {
 
 	// ssh
 	if _, err := exec.LookPath("ssh"); err != nil {
-		out = append(out, check{"ssh client", false, "not found", "install Xcode command line tools"})
+		fix := "install Xcode command line tools"
+		if runtime.GOOS == "linux" {
+			fix = "install openssh-client (apt) or openssh-clients (dnf)"
+		}
+		out = append(out, check{"ssh client", false, "not found", fix})
 	} else {
 		out = append(out, check{"ssh client", true, "found", ""})
 	}
@@ -113,17 +122,17 @@ func hostChecks(ctx context.Context) []check {
 		out = append(out, check{"Corral home", ok, detail, "export CORRAL_HOME to a shorter path"})
 	}
 
-	// Box budget: vz has no balloon device, so a running box grows into its
-	// memory ceiling and never gives it back until stopped.
+	// Box budget: the box has no balloon device, so a running box grows into
+	// its memory ceiling and never gives it back until stopped.
 	if host := policy.HostMemoryBytes(); host > 0 {
 		d, _ := config.Resolve(config.Defaults())
 		per, _ := parseSizeGiB(d.Memory)
 		hostGiB := float64(host) / (1 << 30)
-		n := int((hostGiB - 8) / per) // leave ~8 GiB for macOS and the editor
+		n := int((hostGiB - 8) / per) // leave ~8 GiB for the host OS and the editor
 		if n < 1 {
 			n = 1
 		}
-		out = append(out, check{"Box budget", hostGiB >= 16, fmt.Sprintf("%.0f GiB RAM → about %d concurrent box(es) at the default %s, keeping 8 GiB for macOS", hostGiB, n, d.Memory), "stop idle boxes (idle_stop does this) or lower `memory`"})
+		out = append(out, check{"Box budget", hostGiB >= 16, fmt.Sprintf("%.0f GiB RAM → about %d concurrent box(es) at the default %s, keeping 8 GiB for the host", hostGiB, n, d.Memory), "stop idle boxes (idle_stop does this) or lower `memory`"})
 	}
 
 	// Disk space: an unattended host fills its disk with nobody
@@ -153,7 +162,7 @@ func newDoctorCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor [box]",
 		Short: "Check the host; with a box name, preflight what the project declared from inside the box",
-		Long: `Without arguments: host prerequisites (macOS, Lima, Rosetta, memory budget) and Corral health.
+		Long: `Without arguments: host prerequisites (macOS or Linux/KVM, Lima, Rosetta, memory budget) and Corral health.
 
 With a box name (or -C <project>): boots the box if needed and checks, from inside it, what this
 project's configuration declared — agent and toolchains installed, in-guest controls active, each
@@ -230,10 +239,65 @@ set on the Mac, provision scripts of this boot. Exit status is non-zero when any
 	return cmd
 }
 
+// blocksLaunch reports whether a failed host check must stop a launch; the
+// rest are advisory. Advisory checks must not use these names.
+func blocksLaunch(name string) bool {
+	for _, p := range []string{"macOS", "Supported OS", "KVM", "QEMU", "Lima"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return name == "Corral home"
+}
+
+// openKVM checks that /dev/kvm can be opened for read and write, which is
+// what QEMU needs for hardware acceleration.
+func openKVM() error {
+	f, err := os.OpenFile("/dev/kvm", os.O_RDWR, 0)
+	if err != nil {
+		return err
+	}
+	return f.Close()
+}
+
+// linuxChecks are the host prerequisites on Linux: KVM usable by this user,
+// and QEMU for the host's architecture (Lima's qemu driver).
+func linuxChecks(kvm func() error, lookPath func(string) (string, error), arch string) []check {
+	out := []check{{"Linux (experimental)", true, arch + " · QEMU/KVM with 9p mounts", ""}}
+
+	switch err := kvm(); {
+	case err == nil:
+		out = append(out, check{"KVM (/dev/kvm)", true, "read/write", ""})
+	case errors.Is(err, fs.ErrNotExist):
+		out = append(out, check{"KVM (/dev/kvm)", false, "not present", "enable virtualization (VT-x/AMD-V) in the firmware and load the kvm module; in a cloud VM, use an instance type with nested virtualization"})
+	case errors.Is(err, fs.ErrPermission):
+		out = append(out, check{"KVM (/dev/kvm)", false, "no permission", "sudo usermod -aG kvm $USER, then log out and back in"})
+	default:
+		out = append(out, check{"KVM (/dev/kvm)", false, err.Error(), "check that /dev/kvm is a working KVM device"})
+	}
+
+	qemu, pkgs := "qemu-system-x86_64", "sudo apt install qemu-system-x86 qemu-utils ovmf (Debian/Ubuntu) · sudo dnf install qemu-kvm qemu-img edk2-ovmf (Fedora)"
+	if arch == "arm64" {
+		qemu, pkgs = "qemu-system-aarch64", "sudo apt install qemu-system-arm qemu-utils qemu-efi-aarch64 (Debian/Ubuntu) · sudo dnf install qemu-kvm qemu-img edk2-aarch64 (Fedora)"
+	}
+	var missing []string
+	for _, bin := range []string{qemu, "qemu-img"} {
+		if _, err := lookPath(bin); err != nil {
+			missing = append(missing, bin)
+		}
+	}
+	if len(missing) > 0 {
+		out = append(out, check{"QEMU", false, strings.Join(missing, ", ") + " not found", pkgs})
+	} else {
+		out = append(out, check{"QEMU", true, qemu + ", qemu-img", ""})
+	}
+	return out
+}
+
 // checkHost is the fast pre-flight before touching Lima.
 func checkHost(ctx context.Context, b *box.Box) error {
 	for _, c := range hostChecks(ctx) {
-		if !c.ok && (strings.HasPrefix(c.name, "macOS") || strings.HasPrefix(c.name, "Lima") || c.name == "Corral home") {
+		if !c.ok && blocksLaunch(c.name) {
 			if strings.HasPrefix(c.name, "Lima installed") && ui.IsTTY() {
 				if ui.Confirm(os.Stderr, "Lima is not installed. Install it now with Homebrew?", true) {
 					if err := brewInstallLima(ctx); err != nil {
@@ -928,7 +992,8 @@ func runVisible(ctx context.Context, name string, args ...string) error {
 // diskGiB returns free and total GiB of the volume holding path (-1, 0 when
 // df cannot say).
 func diskGiB(path string) (free, total float64) {
-	out, err := exec.CommandContext(context.Background(), "df", "-g", path).Output()
+	// -P -k: POSIX output in KiB, the same on BSD (macOS) and GNU df.
+	out, err := exec.CommandContext(context.Background(), "df", "-P", "-k", path).Output()
 	if err != nil {
 		return -1, 0
 	}
@@ -945,7 +1010,7 @@ func diskGiB(path string) (free, total float64) {
 		return -1, 0
 	}
 	total, _ = strconv.ParseFloat(f[1], 64)
-	return free, total
+	return free / (1 << 20), total / (1 << 20)
 }
 
 // diskReclaimHint names the largest goldens and boxes and the commands that

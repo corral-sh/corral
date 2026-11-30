@@ -35,6 +35,10 @@
 
 ### Fixed
 
+- Linux hosts measure each box's memory (#89): the QEMU process's resident memory feeds `memory_reserve`
+  admission, `list` / `list --json` (`HostMem`) and the dashboard, as `footprint(1)` does on macOS.
+  Without it, admission on Linux counted running boxes as using no memory.
+
 - `install.sh` is executable again (it was committed without the bit). `./install.sh`, as the README
   says, and `corral upgrade` from a source checkout both failed with "permission denied".
 

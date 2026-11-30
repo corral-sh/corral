@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// The guest's own /proc/meminfo understates what a box costs the Mac: the vz
+// The guest's own /proc/meminfo understates what a box costs the host: the vz
 // guest has no balloon device, so pages the guest freed stay resident in the
 // Virtualization.framework process until the box stops (a tester measured
 // 485 MiB "used" in the guest against a 6 GB host footprint). The right
@@ -59,4 +59,41 @@ func instanceFromOpenFiles(out, limaHome string) string {
 		}
 	}
 	return ""
+}
+
+// instanceFromQemuArgs maps a QEMU process to its Lima instance by the disk
+// it boots (`-drive file=<LIMA_HOME>/<name>/disk,…`); "" when none matches.
+func instanceFromQemuArgs(args []string, limaHome string) string {
+	prefix := filepath.Clean(limaHome) + string(filepath.Separator)
+	for _, a := range args {
+		i := strings.Index(a, prefix)
+		if i < 0 {
+			continue
+		}
+		rel := a[i+len(prefix):]
+		if j := strings.IndexByte(rel, ','); j >= 0 {
+			rel = rel[:j]
+		}
+		name, file, ok := strings.Cut(rel, string(filepath.Separator))
+		if ok && (file == "disk" || file == "diffdisk") {
+			return name
+		}
+	}
+	return ""
+}
+
+// parseVmRSS extracts VmRSS in bytes from /proc/<pid>/status; 0 when absent.
+func parseVmRSS(status string) int64 {
+	sc := bufio.NewScanner(strings.NewReader(status))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) >= 3 && f[0] == "VmRSS:" && strings.EqualFold(f[2], "kB") {
+			n, err := strconv.ParseInt(f[1], 10, 64)
+			if err != nil {
+				return 0
+			}
+			return n * 1024
+		}
+	}
+	return 0
 }

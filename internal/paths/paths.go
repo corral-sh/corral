@@ -60,6 +60,16 @@ func ReposDir() (string, error) {
 	return ensure(filepath.Join(h, "repos"))
 }
 
+// GoldenBasesDir holds the read-only disk images that golden images and the
+// boxes cloned from them back onto (Linux; see lima.FreezeDisk).
+func GoldenBasesDir() (string, error) {
+	h, err := Home()
+	if err != nil {
+		return "", err
+	}
+	return ensure(filepath.Join(h, "goldens"))
+}
+
 // BoxesDir holds one JSON metadata file per box.
 func BoxesDir() (string, error) {
 	h, err := Home()

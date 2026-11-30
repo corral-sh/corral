@@ -811,6 +811,7 @@ func (b *Box) Delete(ctx context.Context, progress lima.Progress) error {
 	if dir, err := paths.BoxesDir(); err == nil {
 		_ = os.Remove(filepath.Join(dir, b.Name+".lima.yaml"))
 	}
+	SweepGoldenBases(ctx, b.Lima)
 	b.Meta = nil
 	return DeleteMeta(b.Name)
 }

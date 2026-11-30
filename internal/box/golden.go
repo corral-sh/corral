@@ -17,7 +17,8 @@ import (
 
 // A golden box is a Lima instance provisioned with only the expensive,
 // project-independent parts (base image + apt base, toolchains, agents) and
-// then stopped. A project box is an APFS copy-on-write clone of it whose
+// then stopped. A project box is a copy-on-write clone of it (APFS clonefile
+// on macOS, a qcow2 overlay on Linux: see freezeGolden) whose
 // lima.yaml is replaced by the project's full template before first start;
 // Lima re-runs every provision script on each boot, and ours are idempotent,
 // so the clone's first boot costs a normal boot plus the project delta
@@ -72,6 +73,7 @@ func (b *Box) EnsureGolden(ctx context.Context, progress lima.Progress) (string,
 		if _, err := LoadMeta(name); err != nil {
 			_ = b.saveGoldenMeta(ctx, name)
 		}
+		b.freezeGolden(ctx, name, progress) // a no-op once done; covers goldens built before it existed
 		return name, nil
 	}
 	t, err := b.GoldenTemplate()
@@ -103,7 +105,98 @@ func (b *Box) EnsureGolden(ctx context.Context, progress lima.Progress) (string,
 		return "", err
 	}
 	Audit(AuditEvent{Event: "golden-build", Box: name})
+	b.freezeGolden(ctx, name, progress)
 	return name, nil
+}
+
+// freezeGolden makes the golden's disk a read-only base under an empty
+// overlay, so every box cloned from it is a thin qcow2 overlay instead of a
+// full copy (lima.FreezeDisk). Only off macOS: there APFS clonefile already
+// makes clones copy-on-write. A failure is reported, not fatal — clones then
+// fall back to full copies.
+func (b *Box) freezeGolden(ctx context.Context, name string, progress lima.Progress) {
+	if hostOS == "darwin" {
+		return
+	}
+	dir, err := paths.GoldenBasesDir()
+	if err != nil {
+		return
+	}
+	unlock, err := lima.LockBases(dir, true)
+	if err == nil {
+		defer unlock()
+		var frozen bool
+		if frozen, err = b.Lima.FreezeDisk(ctx, name, dir); err == nil {
+			if frozen {
+				Audit(AuditEvent{Event: "golden-freeze", Box: name})
+			}
+			return
+		}
+	}
+	if progress != nil {
+		progress("golden " + name + ": copy-on-write setup failed (" + err.Error() + "); new boxes are full copies of it")
+	}
+}
+
+// lockGoldenShared holds off FreezeDisk and SweepBases while a golden is
+// cloned. The returned func releases it; off Linux, and on error, it is a
+// no-op (the clone then simply copies whatever the golden holds).
+func lockGoldenShared() func() {
+	if hostOS == "darwin" {
+		return func() {}
+	}
+	dir, err := paths.GoldenBasesDir()
+	if err != nil {
+		return func() {}
+	}
+	unlock, err := lima.LockBases(dir, false)
+	if err != nil {
+		return func() {}
+	}
+	return unlock
+}
+
+// SweepGoldenBases removes golden base disks that no box, golden or
+// snapshot backs onto any more. Best effort, Linux only; called after a box
+// or a golden is deleted.
+func SweepGoldenBases(ctx context.Context, lc *lima.Client) {
+	if hostOS == "darwin" || lc == nil {
+		return
+	}
+	dir, err := paths.GoldenBasesDir()
+	if err != nil {
+		return
+	}
+	unlock, err := lima.LockBases(dir, true)
+	if err != nil {
+		return
+	}
+	defer unlock()
+	if removed, err := lc.SweepBases(ctx, dir); err == nil {
+		for _, r := range removed {
+			Audit(AuditEvent{Event: "golden-base-removed", Box: filepath.Base(r)})
+		}
+	}
+}
+
+// GoldenDiskUsage is what a golden occupies on disk: its instance plus, on
+// Linux, the base its disk backs onto (shared with the boxes cloned from it).
+func GoldenDiskUsage(ctx context.Context, lc *lima.Client, name string) int64 {
+	dir := lc.InstanceDir(name)
+	n := lima.DiskUsage(dir)
+	if hostOS == "darwin" {
+		return n
+	}
+	bases, err := paths.GoldenBasesDir()
+	if err != nil {
+		return n
+	}
+	if b, err := lima.DiskBacking(ctx, filepath.Join(dir, "disk")); err == nil && filepath.Dir(b) == bases {
+		if fi, err := os.Stat(b); err == nil {
+			n += lima.AllocatedSize(fi)
+		}
+	}
+	return n
 }
 
 func (b *Box) saveGoldenMeta(ctx context.Context, name string) error {
@@ -126,7 +219,10 @@ func (b *Box) createFromGolden(ctx context.Context, progress lima.Progress, data
 	if progress != nil {
 		progress("cloning " + golden + " (copy-on-write)")
 	}
-	if err := b.Lima.Clone(ctx, golden, b.Name, progress); err != nil {
+	unlock := lockGoldenShared()
+	err = b.Lima.Clone(ctx, golden, b.Name, progress)
+	unlock()
+	if err != nil {
 		return "", err
 	}
 	// The clone carries the golden's lima.yaml in Lima's *resolved* form: the
@@ -155,6 +251,7 @@ func DeleteGolden(ctx context.Context, lc *lima.Client, name string, progress li
 	if dir, err := paths.BoxesDir(); err == nil {
 		_ = os.Remove(filepath.Join(dir, name+".lima.yaml"))
 	}
+	SweepGoldenBases(ctx, lc) // the base stays while boxes cloned from this golden back onto it
 	return DeleteMeta(name)
 }
 

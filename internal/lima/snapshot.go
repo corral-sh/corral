@@ -18,6 +18,9 @@ import (
 // the `vz-efi` NVRAM — so a snapshot is a copy of both under
 // <instance>/corral-snapshots/<tag>/. On APFS the copy is a clonefile:
 // instant and copy-on-write, so it costs only the blocks that later diverge.
+// On Linux (qemu) `disk` is a qcow2 overlay on the golden's base (see
+// FreezeDisk), so the copy holds only what the box changed; btrfs and XFS
+// reflink it.
 // The instance must be stopped for create and apply; callers ensure that.
 
 const snapshotsDirName = "corral-snapshots"

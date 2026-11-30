@@ -858,6 +858,11 @@ with `make security` (needs `brew install golangci-lint shellcheck gitleaks` and
 <br>
 
 <p align="center">
-  <a href="https://corral-sh.github.io/corral/"><img src="docs/assets/mark-dark.svg#gh-dark-mode-only" width="40" height="40" alt="Corral"><img src="docs/assets/mark-light.svg#gh-light-mode-only" width="40" height="40" alt="Corral"></a><br>
+  <a href="https://corral-sh.github.io/corral/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mark-dark.svg">
+      <img src="docs/assets/mark-light.svg" width="40" height="40" alt="Corral">
+    </picture>
+  </a><br>
   <sub><b>Let it run free. Safely.</b></sub>
 </p>

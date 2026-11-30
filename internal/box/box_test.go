@@ -296,7 +296,7 @@ func TestBuildLaunch(t *testing.T) {
 	b := testBox(t, config.File{
 		Env:         []string{"DEBUG=1", "OPTIONAL_MISSING"},
 		EnvFromHost: []string{"GH_TOKEN=RO_TOKEN"},
-		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GL_TOKEN"}, "deploy.example.com": {Token: "GH_TOKEN", User: "gitlab+deploy-token-1"}},
+		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GIT_TOKEN"}, "deploy.example.com": {Token: "GH_TOKEN", User: "deploy-bot"}},
 		GitIdentity: ptr(false),
 	})
 	ag, _ := agent.Lookup("claude")
@@ -304,7 +304,7 @@ func TestBuildLaunch(t *testing.T) {
 		"RO_TOKEN":          "ro",
 		"GH_TOKEN":          "rw-must-not-leak",
 		"ANTHROPIC_API_KEY": "sk",
-		"GL_TOKEN":          "glpat",
+		"GIT_TOKEN":         "git-secret",
 		"TERM":              "xterm",
 	}
 	spec, err := b.BuildLaunch(ag, []string{"-p", "hi"}, true, host)
@@ -317,13 +317,13 @@ func TestBuildLaunch(t *testing.T) {
 	if spec.Env["ANTHROPIC_API_KEY"] != "sk" || spec.Env["DEBUG"] != "1" || spec.Env["TERM"] != "xterm" {
 		t.Errorf("env: %+v", spec.Env)
 	}
-	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "glpat" {
+	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "git-secret" {
 		t.Errorf("git token env: %+v", spec.GitEnv)
 	}
 	// The token variable is read from the session env the aliases built,
 	// not the raw host env — GH_TOKEN is the narrowed "ro", never the host's.
 	// The per-host user travels next to it.
-	if spec.GitEnv["CORRAL_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["CORRAL_GIT_USER_DEPLOY_EXAMPLE_COM"] != "gitlab+deploy-token-1" {
+	if spec.GitEnv["CORRAL_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["CORRAL_GIT_USER_DEPLOY_EXAMPLE_COM"] != "deploy-bot" {
 		t.Errorf("git token must resolve from the session env with its user: %+v", spec.GitEnv)
 	}
 	if _, set := spec.GitEnv["CORRAL_GIT_USER_GIT_EXAMPLE_COM"]; set {
@@ -336,7 +336,7 @@ func TestBuildLaunch(t *testing.T) {
 		t.Errorf("warnings: %v", spec.Warnings)
 	}
 	for _, f := range spec.Forwarded {
-		if strings.Contains(f, "sk") || strings.Contains(f, "glpat") {
+		if strings.Contains(f, "sk") || strings.Contains(f, "git-secret") {
 			t.Errorf("forwarded list must not contain values: %v", spec.Forwarded)
 		}
 	}
@@ -796,14 +796,14 @@ func TestBuildLaunchEnvFile(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
 	path := filepath.Join(home, "env")
-	if err := os.WriteFile(path, []byte("# queue credentials\nexport GITLAB_NPM_TOKEN='from-file'\nANTHROPIC_API_KEY=\"file-key\"\nRO_TOKEN=file-ro\n"), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte("# queue credentials\nexport NPM_TOKEN='from-file'\nANTHROPIC_API_KEY=\"file-key\"\nRO_TOKEN=file-ro\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	f := config.File{
 		EnvFile:     ptr(path),
-		KeychainEnv: []string{"GITLAB_NPM_TOKEN"},
+		KeychainEnv: []string{"NPM_TOKEN"},
 		EnvFromHost: []string{"GH_TOKEN=RO_TOKEN"},
-		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GITLAB_NPM_TOKEN"}},
+		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "NPM_TOKEN"}},
 		GitIdentity: ptr(false),
 	}
 	b := testBox(t, f)
@@ -818,14 +818,14 @@ func TestBuildLaunchEnvFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if spec.Env["GITLAB_NPM_TOKEN"] != "from-file" || spec.Env["ANTHROPIC_API_KEY"] != "exported-wins" || spec.Env["GH_TOKEN"] != "file-ro" {
+	if spec.Env["NPM_TOKEN"] != "from-file" || spec.Env["ANTHROPIC_API_KEY"] != "exported-wins" || spec.Env["GH_TOKEN"] != "file-ro" {
 		t.Errorf("env: %+v", spec.Env)
 	}
 	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "from-file" {
 		t.Errorf("git token must come through the env_file too: %+v", spec.GitEnv)
 	}
 	joined := strings.Join(spec.Forwarded, " ")
-	if !strings.Contains(joined, "GITLAB_NPM_TOKEN<-env_file") || !strings.Contains(joined, "GH_TOKEN<-RO_TOKEN<-env_file") || strings.Contains(joined, "from-file") {
+	if !strings.Contains(joined, "NPM_TOKEN<-env_file") || !strings.Contains(joined, "GH_TOKEN<-RO_TOKEN<-env_file") || strings.Contains(joined, "from-file") {
 		t.Errorf("forwarded tags: %v", spec.Forwarded)
 	}
 
@@ -903,17 +903,17 @@ func TestToolchainVersionsShapeGolden(t *testing.T) {
 
 // api_brokers: the box gets the route URL, never the token.
 func TestBuildLaunchAPIBrokers(t *testing.T) {
-	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "gitlab", Upstream: "https://git.example.com", Token: "GITLAB_TOKEN", Header: "PRIVATE-TOKEN", Allow: []string{"GET /**"}}}})
-	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"GITLAB_TOKEN": "glpat-secret"})
+	b := testBox(t, config.File{GitIdentity: ptr(false), APIBrokers: []config.APIBroker{{Name: "review", Upstream: "https://api.example.com", Token: "MY_TOKEN", Header: "X-API-Key", Allow: []string{"GET /**"}}}})
+	spec, err := b.BuildLaunch(nil, []string{"true"}, false, map[string]string{"MY_TOKEN": "secret-token"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := APIBaseURL(b.Name, "gitlab")
-	if spec.Env["CORRAL_API_GITLAB"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/gitlab") {
-		t.Errorf("api env: %q", spec.Env["CORRAL_API_GITLAB"])
+	want := APIBaseURL(b.Name, "review")
+	if spec.Env["CORRAL_API_REVIEW"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/review") {
+		t.Errorf("api env: %q", spec.Env["CORRAL_API_REVIEW"])
 	}
 	for k, v := range spec.Env {
-		if v == "glpat-secret" {
+		if v == "secret-token" {
 			t.Errorf("the token must never enter the box (%s)", k)
 		}
 	}

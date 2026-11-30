@@ -82,13 +82,13 @@ type File struct {
 // method+path patterns in allow get through.
 //
 //	[[api_brokers]]
-//	name     = "gitlab"
-//	upstream = "https://git.example.com"
-//	token    = "GITLAB_TOKEN"                  # host variable: env, env_file or Keychain (keychain_env)
+//	name     = "review"
+//	upstream = "https://api.example.com"
+//	token    = "MY_TOKEN"                      # host variable: env, env_file or Keychain (keychain_env)
 //	auth     = "header"                           # header (default) | bearer | basic
-//	header   = "PRIVATE-TOKEN"                    # for auth = "header"
+//	header   = "X-API-Key"                        # for auth = "header"
 //	user     = "me@example.com"                   # for auth = "basic" (user:token)
-//	allow    = ["GET /api/v4/projects/42/**", "POST /api/v4/projects/42/merge_requests/*/notes"]
+//	allow    = ["GET /v1/projects/42/**", "POST /v1/projects/42/changes/*/comments"]
 type APIBroker struct {
 	Name     string   `toml:"name"`
 	Upstream string   `toml:"upstream"`
@@ -116,7 +116,7 @@ var (
 // and, optionally, the username the guest credential helper sends. In TOML
 // either form is accepted:
 //
-//	git_tokens = { "git.example.com" = "GITLAB_TOKEN" }                                   # user oauth2
+//	git_tokens = { "git.example.com" = "MY_TOKEN" }                                       # user oauth2
 //	git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
 //
 // GitLab personal access tokens authenticate as `oauth2`; a deploy token —

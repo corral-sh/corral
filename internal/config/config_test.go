@@ -40,13 +40,13 @@ func TestValidation(t *testing.T) {
 		"tcver-val": {ToolchainVersions: map[string]string{"flutter": "latest; rm -rf /"}},
 		"tcver-sha": {ToolchainVersions: map[string]string{"flutter": "3.44.2@abc"}},
 		"api-name":  {APIBrokers: []APIBroker{{Name: "Git Lab", Upstream: "https://x", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
-		"api-http":  {APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "http://x", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
-		"api-path":  {APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://x/api", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
-		"api-hdr":   {APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://x", Token: "T", Allow: []string{"GET /"}}}},
-		"api-allow": {APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://x", Token: "T", Header: "H"}}},
-		"api-rule":  {APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://x", Token: "T", Header: "H", Allow: []string{"get /x"}}}},
-		"api-basic": {APIBrokers: []APIBroker{{Name: "jira", Upstream: "https://x", Token: "T", Auth: "basic", Allow: []string{"GET /"}}}},
-		"api-off":   {Network: ptr(NetworkOffline), APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://x", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
+		"api-http":  {APIBrokers: []APIBroker{{Name: "review", Upstream: "http://x", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
+		"api-path":  {APIBrokers: []APIBroker{{Name: "review", Upstream: "https://x/api", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
+		"api-hdr":   {APIBrokers: []APIBroker{{Name: "review", Upstream: "https://x", Token: "T", Allow: []string{"GET /"}}}},
+		"api-allow": {APIBrokers: []APIBroker{{Name: "review", Upstream: "https://x", Token: "T", Header: "H"}}},
+		"api-rule":  {APIBrokers: []APIBroker{{Name: "review", Upstream: "https://x", Token: "T", Header: "H", Allow: []string{"get /x"}}}},
+		"api-basic": {APIBrokers: []APIBroker{{Name: "tickets", Upstream: "https://x", Token: "T", Auth: "basic", Allow: []string{"GET /"}}}},
+		"api-off":   {Network: ptr(NetworkOffline), APIBrokers: []APIBroker{{Name: "review", Upstream: "https://x", Token: "T", Header: "H", Allow: []string{"GET /"}}}},
 		"maxrun":    {MaxRunning: ptr(-1)},
 		"timeout":   {Timeout: ptr("10s")},
 	}
@@ -94,11 +94,11 @@ func TestParseMount(t *testing.T) {
 // git_tokens accepts the bare-string form and the { token, user } table.
 func TestGitTokenForms(t *testing.T) {
 	var f File
-	src := `git_tokens = { "a.example.com" = "A_TOKEN", "b.example.com" = { token = "B_TOKEN", user = "gitlab+deploy-token-1" } }` + "\n"
+	src := `git_tokens = { "a.example.com" = "A_TOKEN", "b.example.com" = { token = "B_TOKEN", user = "deploy-bot" } }` + "\n"
 	if _, err := toml.Decode(src, &f); err != nil {
 		t.Fatal(err)
 	}
-	if f.GitTokens["a.example.com"] != (GitToken{Token: "A_TOKEN"}) || f.GitTokens["b.example.com"] != (GitToken{Token: "B_TOKEN", User: "gitlab+deploy-token-1"}) {
+	if f.GitTokens["a.example.com"] != (GitToken{Token: "A_TOKEN"}) || f.GitTokens["b.example.com"] != (GitToken{Token: "B_TOKEN", User: "deploy-bot"}) {
 		t.Errorf("decoded %+v", f.GitTokens)
 	}
 	for _, bad := range []string{`git_tokens = { "a" = { user = "x" } }`, `git_tokens = { "a" = { token = "T", extra = 1 } }`, `git_tokens = { "a" = 5 }`} {
@@ -171,19 +171,19 @@ func TestAPIBrokersDecodeAndMerge(t *testing.T) {
 	var f File
 	src := `
 [[api_brokers]]
-name = "gitlab"
-upstream = "https://git.example.com"
-token = "GITLAB_TOKEN"
-header = "PRIVATE-TOKEN"
-allow = ["GET /api/v4/projects/42/**"]
+name = "review"
+upstream = "https://api.example.com"
+token = "MY_TOKEN"
+header = "X-API-Key"
+allow = ["GET /v1/projects/42/**"]
 
 [[api_brokers]]
-name = "jira"
-upstream = "https://x.atlassian.net"
-token = "JIRA_TOKEN"
+name = "tickets"
+upstream = "https://tickets.example.com"
+token = "TICKETS_TOKEN"
 auth = "basic"
 user = "me@example.com"
-allow = ["GET /rest/api/3/issue/*"]
+allow = ["GET /api/issues/*"]
 `
 	if _, err := toml.Decode(src, &f); err != nil {
 		t.Fatal(err)
@@ -195,9 +195,9 @@ allow = ["GET /rest/api/3/issue/*"]
 	if len(c.APIBrokers) != 2 || c.APIBrokers[0].Auth != APIAuthHeader || c.APIBrokers[1].Auth != APIAuthBasic {
 		t.Errorf("%+v", c.APIBrokers)
 	}
-	over := File{APIBrokers: []APIBroker{{Name: "gitlab", Upstream: "https://git.example.com", Token: "OTHER", Header: "PRIVATE-TOKEN", Allow: []string{"GET /version"}}}}
+	over := File{APIBrokers: []APIBroker{{Name: "review", Upstream: "https://api.example.com", Token: "OTHER", Header: "X-API-Key", Allow: []string{"GET /version"}}}}
 	m := Merge(Merge(Defaults(), f), over)
-	if len(m.APIBrokers) != 2 || m.APIBrokers[0].Token != "OTHER" || m.APIBrokers[1].Name != "jira" {
+	if len(m.APIBrokers) != 2 || m.APIBrokers[0].Token != "OTHER" || m.APIBrokers[1].Name != "tickets" {
 		t.Errorf("merge by name: %+v", m.APIBrokers)
 	}
 }

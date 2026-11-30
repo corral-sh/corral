@@ -1034,7 +1034,7 @@ func (b *Box) BuildLaunch(ag agent.Agent, argv []string, yolo bool, hostEnv map[
 	// Box identity for tools inside.
 	spec.Env["CORRAL_NAME"] = b.Name
 	// api_brokers: the base URL of each credential-holding route on the
-	// host, e.g. CORRAL_API_GITLAB=http://192.168.5.2:42xxx/gitlab — the
+	// host, e.g. CORRAL_API_REVIEW=http://192.168.5.2:42xxx/review — the
 	// token itself never travels.
 	for _, ab := range cfg.APIBrokers {
 		spec.Env["CORRAL_API_"+gitHostKey(ab.Name)] = APIBaseURL(b.Name, ab.Name)

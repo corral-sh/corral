@@ -335,9 +335,9 @@ idle_stop      = "30m"               # stop a box with no session for 30m ("off"
 snapshot       = "auto"              # clone the box disk at each session start; `corral undo` rolls back
 snapshots_keep = 3
 git_identity   = true                # forward user.name / user.email only
-git_tokens     = { "git.example.com" = "GITLAB_TOKEN" }   # HTTPS pushes from the box (user oauth2)
+git_tokens     = { "git.example.com" = "MY_TOKEN" }       # HTTPS pushes from the box (user oauth2)
 # narrower: a deploy token, with its own username; the variable may come from keychain_env
-# git_tokens = { "git.example.com" = { token = "GITLAB_DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
+# git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
 ```
 
 **`<project>/.corral.toml`**, the repository's. Commit it so the team shares one box definition
@@ -436,35 +436,35 @@ boot; the lockdown follows it.
 
 ### API access without the token entering the box — `api_brokers`
 
-A reviewer inside a box needs the GitLab API (and often Jira); handing it a personal token is the
-broadest credential in the narrowest place. `api_brokers` puts the credential on the host instead:
+A reviewer inside a box needs an API, such as a code host or an issue tracker. Handing it a personal
+token is the broadest credential in the narrowest place. `api_brokers` puts the credential on the host instead:
 
 ```toml
 # ~/.corral/config.toml: trusted layers only; a repository cannot grant a credential
 [[api_brokers]]
-name     = "gitlab"
-upstream = "https://git.example.com"
-token    = "GITLAB_TOKEN"        # host variable: exported, env_file, or keychain_env
-header   = "PRIVATE-TOKEN"       # auth = "header" (default) · "bearer" · "basic" (+ user = "…")
+name     = "review"
+upstream = "https://api.example.com"
+token    = "MY_TOKEN"            # host variable: exported, env_file, or keychain_env
+header   = "X-API-Key"           # auth = "header" (default) · "bearer" · "basic" (+ user = "…")
 allow    = [
-  "GET  /api/v4/projects/42/**",                       # read the project: MRs, diffs, pipelines
-  "POST /api/v4/projects/42/merge_requests/*/notes",   # comment on an MR, nothing else
+  "GET  /v1/projects/42/**",                   # read the project: changes, diffs, builds
+  "POST /v1/projects/42/changes/*/comments",   # comment on a change, nothing else
 ]
 
 [[api_brokers]]
-name     = "jira"
-upstream = "https://x.atlassian.net"
-token    = "JIRA_TOKEN"
+name     = "tickets"
+upstream = "https://tickets.example.com"
+token    = "TICKETS_TOKEN"
 auth     = "basic"
 user     = "me@example.com"
-allow    = ["GET /rest/api/3/issue/*"]
+allow    = ["GET /api/issues/*"]
 ```
 
-Inside the box the route is `$CORRAL_API_GITLAB` (`http://192.168.5.2:<port>/gitlab`):
+Inside the box the route is `$CORRAL_API_REVIEW` (`http://192.168.5.2:<port>/review`):
 
 ```bash
-curl -s "$CORRAL_API_GITLAB/api/v4/projects/42/merge_requests/7/changes"    # 200, via the host
-curl -s -X DELETE "$CORRAL_API_GITLAB/api/v4/projects/42"                    # 403 api-denied
+curl -s "$CORRAL_API_REVIEW/v1/projects/42/changes/7/diff"    # 200, via the host
+curl -s -X DELETE "$CORRAL_API_REVIEW/v1/projects/42"         # 403 api-denied
 ```
 
 The broker on the host matches method + path against `allow` (`*` one segment, `**` the rest), drops

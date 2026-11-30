@@ -13,8 +13,8 @@ func TestEgressLogRoundTripAndSummary(t *testing.T) {
 	LogEgressConnect(b, "api.anthropic.com:443", true)
 	LogEgressConnect(b, "api.anthropic.com:443", true)
 	LogEgressConnect(b, "evil.example:443", false)
-	LogEgressAPI(b, "gitlab", "GET", "/api/v4/projects", 200, true)
-	LogEgressAPI(b, "gitlab", "POST", "/api/v4/projects", 403, false)
+	LogEgressAPI(b, "review", "GET", "/v1/projects", 200, true)
+	LogEgressAPI(b, "review", "POST", "/v1/projects", 403, false)
 	code := 0
 	LogEgress(EgressRecord{Box: b, Kind: "session", Event: "end", Agent: "claude", Session: "s1", ExitCode: &code})
 	LogEgress(EgressRecord{Box: "", Kind: "connect", Host: "ignored:443"}) // no box: dropped
@@ -50,9 +50,9 @@ func TestEgressLogRoundTripAndSummary(t *testing.T) {
 		count   int
 	}{
 		{"evil.example:443", false, 1},
-		{"gitlab", false, 1},
+		{"review", false, 1},
 		{"api.anthropic.com:443", true, 2},
-		{"gitlab", true, 1},
+		{"review", true, 1},
 	}
 	if len(sum) != len(want) {
 		t.Fatalf("summary %+v", sum)

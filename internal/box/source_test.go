@@ -9,10 +9,10 @@ import (
 
 func TestNormalizeGitURL(t *testing.T) {
 	cases := map[string][2]string{
-		"git@git.example.com:group/project.git": {"https://git.example.com/group/project.git", "git.example.com"},
-		"https://someone@gitlab.com/g/p.git":    {"https://gitlab.com/g/p.git", "gitlab.com"}, // userinfo dropped
-		"http://host.example/g/p":               {"https://host.example/g/p", "host.example"},
-		"ssh://git@host.example:2222/g/p.git":   {"https://host.example/g/p.git", "host.example"},
+		"git@git.example.com:group/project.git":    {"https://git.example.com/group/project.git", "git.example.com"},
+		"https://someone@code.example.org/g/p.git": {"https://code.example.org/g/p.git", "code.example.org"}, // userinfo dropped
+		"http://host.example/g/p":                  {"https://host.example/g/p", "host.example"},
+		"ssh://git@host.example:2222/g/p.git":      {"https://host.example/g/p.git", "host.example"},
 	}
 	for in, want := range cases {
 		u, h, err := normalizeGitURL(in)
@@ -31,8 +31,8 @@ func TestCloneSpecFromRepoFlag(t *testing.T) {
 	cases := map[string][2]string{
 		"https://github.com/corral-sh/corral.git@main": {"https://github.com/corral-sh/corral.git", "main"},
 		"https://github.com/corral-sh/corral.git":      {"https://github.com/corral-sh/corral.git", ""},
-		"https://gitlab.com/g/p.git@v1.2.3":            {"https://gitlab.com/g/p.git", "v1.2.3"},
-		"https://gitlab.com/g/p.git":                   {"https://gitlab.com/g/p.git", ""},
+		"https://code.example.org/g/p.git@v1.2.3":      {"https://code.example.org/g/p.git", "v1.2.3"},
+		"https://code.example.org/g/p.git":             {"https://code.example.org/g/p.git", ""},
 	}
 	for in, want := range cases {
 		b := testBox(t, config.File{})
@@ -94,7 +94,7 @@ func TestCloneModeRenderAndLaunch(t *testing.T) {
 		t.Errorf("--repo workdir: %s %s", spec.Workdir, spec.Env["CORRAL_PROJECT"])
 	}
 	nb := testBox(t, config.File{Source: &clone})
-	nb.Repo = "https://gitlab.com/g/p.git"
+	nb.Repo = "https://code.example.org/g/p.git"
 	if _, err := nb.BuildLaunch(nil, []string{"true"}, true, nil); err == nil || !strings.Contains(err.Error(), "git_tokens") {
 		t.Errorf("missing token must be refused with a git_tokens hint: %v", err)
 	}

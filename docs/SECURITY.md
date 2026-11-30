@@ -142,7 +142,7 @@ each. They are the items to weigh before running an untrusted repository.
   credential under the name tools expect. It **fails closed**: if
   `CORRAL_RO_TOKEN` is unset the box does not start, so the broader `GH_TOKEN`
   can never slip in.
-* `git_tokens = { "git.example.com" = "GITLAB_TOKEN" }` installs a
+* `git_tokens = { "git.example.com" = "MY_TOKEN" }` installs a
   git credential helper that offers the token **only** to that host over
   HTTPS.
 * Values travel inside the SSH channel (`SendEnv`/`AcceptEnv`); they are not

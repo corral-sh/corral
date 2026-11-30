@@ -82,13 +82,13 @@ type File struct {
 // method+path patterns in allow get through.
 //
 //	[[api_brokers]]
-//	name     = "gitlab"
-//	upstream = "https://git.example.com"
+//	name     = "review"
+//	upstream = "https://api.example.com"
 //	token    = "MY_TOKEN"                      # host variable: env, env_file or Keychain (keychain_env)
 //	auth     = "header"                           # header (default) | bearer | basic
-//	header   = "PRIVATE-TOKEN"                    # for auth = "header"
+//	header   = "X-API-Key"                        # for auth = "header"
 //	user     = "me@example.com"                   # for auth = "basic" (user:token)
-//	allow    = ["GET /api/v4/projects/42/**", "POST /api/v4/projects/42/merge_requests/*/notes"]
+//	allow    = ["GET /v1/projects/42/**", "POST /v1/projects/42/changes/*/comments"]
 type APIBroker struct {
 	Name     string   `toml:"name"`
 	Upstream string   `toml:"upstream"`

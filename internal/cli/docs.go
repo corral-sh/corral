@@ -120,7 +120,7 @@ var modeDocs = []catalogItem{
 	{"profile = default | offline | strict", "Named floors; `strict` = broker + isolated + no ssh agent + no env passthrough + git shadow."},
 	{"snapshot = off | auto", "APFS clone of the box disk at each session start; `corral undo` rolls back."},
 	{"golden = true | false", "Clone the shared golden image (15 s) or build from scratch (2–4 min)."},
-	{"api_brokers", "Credential-holding API proxy on the host for GitLab/Jira-style REST calls: scoped by method+path, token never in the box, works in `full` and `broker` network modes (not `offline`)."},
+	{"api_brokers", "Credential-holding API proxy on the host for REST APIs (code hosts, issue trackers): scoped by method+path, token never in the box, works in `full` and `broker` network modes (not `offline`)."},
 }
 
 var controlDocs = []catalogItem{

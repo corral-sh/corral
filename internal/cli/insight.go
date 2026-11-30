@@ -24,6 +24,7 @@ import (
 	"github.com/corral-sh/corral/internal/lima"
 	"github.com/corral-sh/corral/internal/paths"
 	"github.com/corral-sh/corral/internal/policy"
+	"github.com/corral-sh/corral/internal/selfupdate"
 	"github.com/corral-sh/corral/internal/ui"
 )
 
@@ -880,32 +881,44 @@ func printResolved(w io.Writer, cfg *config.Config) {
 }
 
 func newUpgradeCmd() *cobra.Command {
-	return &cobra.Command{
-		Use:     "upgrade",
-		Short:   "Upgrade corral (Homebrew tap or source checkout) and Lima",
+	var check, force bool
+	cmd := &cobra.Command{
+		Use:   "upgrade",
+		Short: "Upgrade corral (Homebrew, source checkout or release binary) and Lima",
+		Long: `Upgrades corral the way it was installed:
+
+  Homebrew        brew update && brew upgrade corral-sh/tap/corral lima
+  source checkout git pull --ff-only, then install.sh (recorded in ~/.corral/install.json)
+  release binary  downloads the latest release for this OS/arch, verifies SHA256SUMS
+                  against the minisign key built into corral and the binary against
+                  SHA256SUMS, checks it runs, then swaps it in place
+
+--check only reports whether a newer release exists.`,
 		GroupID: "insight",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			self, _ := os.Executable()
 			self, _ = filepath.EvalSymlinks(self)
+			kind, src := installKind(self)
+			if check {
+				return checkLatest(ctx, kind)
+			}
 			var err error
-			switch {
-			case strings.Contains(self, "/Cellar/"):
+			switch kind {
+			case installBrew:
 				for _, step := range brewUpgradeSteps {
 					if err = runVisible(ctx, step[0], step[1:]...); err != nil {
 						break
 					}
 				}
-			default:
-				src := installSource()
-				if src == "" {
-					return fmt.Errorf("cannot determine how corral was installed; re-run install.sh from a fresh checkout")
-				}
+			case installSource:
 				ui.Step(os.Stdout, "updating source checkout %s", ui.ShortenHome(src))
 				if err = runVisible(ctx, "git", "-C", src, "pull", "--ff-only"); err == nil {
 					err = runVisible(ctx, filepath.Join(src, "install.sh"))
 				}
+			default:
+				err = upgradeBinary(ctx, self, force)
 			}
 			if err != nil {
 				return err
@@ -916,6 +929,79 @@ func newUpgradeCmd() *cobra.Command {
 			return nil
 		},
 	}
+	cmd.Flags().BoolVar(&check, "check", false, "only report whether a newer release exists")
+	cmd.Flags().BoolVar(&force, "force", false, "release binary: install the latest release even if this build is the same or newer")
+	return cmd
+}
+
+const (
+	installBrew   = "homebrew"
+	installSource = "source checkout"
+	installBinary = "release binary"
+)
+
+// installKind tells how the running corral was installed: a Homebrew
+// keg, a source checkout recorded by install.sh, or (anything else) a
+// release binary that upgrades itself.
+func installKind(self string) (kind, source string) {
+	if strings.Contains(self, "/Cellar/") {
+		return installBrew, ""
+	}
+	if src := installSourceDir(); src != "" {
+		return installSource, src
+	}
+	return installBinary, ""
+}
+
+// checkLatest reports the newest release against this build.
+func checkLatest(ctx context.Context, kind string) error {
+	r, err := selfupdate.New("corral/" + Version).Latest(ctx)
+	if err != nil {
+		return fmt.Errorf("cannot reach the GitHub releases: %w", err)
+	}
+	switch c := selfupdate.Compare(Version, r.Version()); {
+	case c < 0:
+		ui.Step(os.Stdout, "corral %s is available (this is %s, installed as a %s): run corral upgrade", r.Version(), Version, kind)
+	case c == 0:
+		ui.Success(os.Stdout, "corral %s is the latest release", Version)
+	default:
+		ui.Success(os.Stdout, "corral %s is newer than the latest release (%s)", Version, r.Version())
+	}
+	return nil
+}
+
+// upgradeBinary replaces a release-binary install with the latest
+// release, verified against the release key built into this binary.
+func upgradeBinary(ctx context.Context, self string, force bool) error {
+	c := selfupdate.New("corral/" + Version)
+	r, err := c.Latest(ctx)
+	if err != nil {
+		return fmt.Errorf("cannot reach the GitHub releases: %w", err)
+	}
+	if cmp := selfupdate.Compare(Version, r.Version()); cmp >= 0 && !force {
+		if cmp == 0 {
+			ui.Success(os.Stdout, "corral %s is the latest release", Version)
+		} else {
+			ui.Success(os.Stdout, "corral %s is newer than the latest release (%s); --force installs %s anyway", Version, r.Version(), r.Version())
+		}
+		return nil
+	}
+	if err := selfupdate.CheckWritable(self); err != nil {
+		return err
+	}
+	ui.Step(os.Stdout, "downloading corral %s (%s/%s)", r.Version(), runtime.GOOS, runtime.GOARCH)
+	bin, err := c.Download(ctx, r, runtime.GOOS, runtime.GOARCH)
+	if err != nil {
+		return err
+	}
+	ui.Step(os.Stdout, "verified: SHA256SUMS signed by the release key, binary matches it")
+	if err := selfupdate.Replace(ctx, self, bin); err != nil {
+		return err
+	}
+	box.Audit(box.AuditEvent{Event: "upgrade", Argv: []string{Version, r.Version(), ui.ShortenHome(self)}})
+	ui.Success(os.Stdout, "corral %s → %s (%s)", Version, r.Version(), ui.ShortenHome(self))
+	fmt.Println(ui.Subtle.Render("  Lima is not upgraded with a release binary; `corral doctor` says when it differs from the release Corral is tested with (" + lima.TestedVersion + ")."))
+	return nil
 }
 
 func newUninstallCmd() *cobra.Command {
@@ -951,8 +1037,8 @@ func newUninstallCmd() *cobra.Command {
 	return cmd
 }
 
-// installSource reads ~/.corral/install.json written by install.sh.
-func installSource() string {
+// installSourceDir reads ~/.corral/install.json written by install.sh.
+func installSourceDir() string {
 	h, err := paths.Home()
 	if err != nil {
 		return ""

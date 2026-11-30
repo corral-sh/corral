@@ -8,9 +8,10 @@
 # What it does:
 #   1. checks the host: macOS ≥ 13.5 (Apple Silicon or Intel), or Linux
 #      (experimental: KVM usable by you, QEMU installed)
-#   2. installs Lima and Go with Homebrew if they are missing; on Linux
-#      without Homebrew, Lima comes from its GitHub release (checksum-verified)
-#      into ~/.local and Go must already be installed
+#   2. installs Lima and Go with Homebrew if they are missing; without
+#      Homebrew (macOS or Linux), Lima comes from its GitHub release
+#      (checksum-verified) into ~/.corral/tools/lima, where corral finds it and
+#      keeps it at the tested version, and Go must already be installed
 #   3. builds corral and installs it into Homebrew's bin (or /usr/local/bin,
 #      or ~/.local/bin)
 #   4. records where the source lives so `corral upgrade` can pull + rebuild
@@ -60,30 +61,32 @@ Linux)
 esac
 
 # 2. Dependencies -----------------------------------------------------------
-# Lima from its GitHub release, into ~/.local (Linux without Homebrew). The
-# version is the one Corral is tested with; the tarball is checked against
-# the release's SHA256SUMS before anything is unpacked.
+# Lima from its GitHub release (no Homebrew). The version is the one Corral is
+# tested with; the tarball is checked against the release's SHA256SUMS before
+# anything is unpacked. It goes where corral itself installs Lima
+# (~/.corral/tools/lima): corral finds it there without PATH and keeps it at
+# the tested version.
+LIMA_DIR="${CORRAL_HOME:-$HOME/.corral}/tools/lima"
 install_lima_release() {
-  local v arch tmp base tgz
+  local v tmp base tgz sum
   v="$(sed -n 's/^[[:space:]]*TestedVersion = "\(.*\)"/\1/p' internal/lima/lima.go)"
   [ -n "$v" ] || die "cannot read the tested Lima version from internal/lima/lima.go"
-  arch="$(uname -m)"
   tmp="$(mktemp -d)"
   base="https://github.com/lima-vm/lima/releases/download/v$v"
-  tgz="lima-$v-Linux-$arch.tar.gz"
+  tgz="lima-$v-$(uname -s)-$(uname -m).tar.gz"   # Darwin-arm64, Darwin-x86_64, Linux-x86_64, Linux-aarch64
+  sum="sha256sum"; command -v sha256sum >/dev/null 2>&1 || sum="shasum -a 256"
   step "downloading Lima $v ($tgz)"
   (cd "$tmp" && curl -fsSLO "$base/$tgz" && curl -fsSLO "$base/SHA256SUMS" &&
-    grep " $tgz\$" SHA256SUMS | sha256sum -c - >/dev/null) || die "Lima download or checksum failed"
-  mkdir -p "$HOME/.local"
-  tar -C "$HOME/.local" -xzf "$tmp/$tgz"
+    grep " $tgz\$" SHA256SUMS | $sum -c - >/dev/null) || die "Lima download or checksum failed"
+  rm -rf "$LIMA_DIR.new" && mkdir -p "$LIMA_DIR.new"
+  tar -C "$LIMA_DIR.new" -xzf "$tmp/$tgz"
+  rm -rf "$LIMA_DIR" && mv "$LIMA_DIR.new" "$LIMA_DIR"
   rm -rf "$tmp"
-  export PATH="$HOME/.local/bin:$PATH"
+  export PATH="$LIMA_DIR/bin:$PATH"
 }
 
 HAVE_BREW=0; command -v brew >/dev/null 2>&1 && HAVE_BREW=1
-if [ "$OS" = Darwin ] && [ "$HAVE_BREW" = 0 ]; then
-  die "Homebrew is required (https://brew.sh) — it installs Lima and Go"
-fi
+[ -x "$LIMA_DIR/bin/limactl" ] && export PATH="$LIMA_DIR/bin:$PATH"   # installed by corral or a previous run
 if ! command -v limactl >/dev/null 2>&1; then
   if [ "$HAVE_BREW" = 1 ]; then
     step "installing Lima with Homebrew"
@@ -128,7 +131,9 @@ mkdir -p "${CORRAL_HOME:-$HOME/.corral}"
 printf '{"source":"%s","installed_at":"%s","version":"%s","prefix":"%s"}\n' "$SRC_DIR" "$DATE" "$VERSION" "$PREFIX" \
   > "${CORRAL_HOME:-$HOME/.corral}/install.json"
 
-for dir in "$PREFIX/bin" "$(dirname "$(command -v limactl)")"; do
+LIMA_BIN="$(dirname "$(command -v limactl)")"
+[ "$LIMA_BIN" = "$LIMA_DIR/bin" ] && LIMA_BIN=""   # corral finds its own Lima without PATH
+for dir in "$PREFIX/bin" ${LIMA_BIN:+"$LIMA_BIN"}; do
   case ":$ORIG_PATH:" in
   *":$dir:"*) ;;
   *) say "${AMBER}!${NC} add ${BOLD}$dir${NC} to your PATH, e.g.:  echo 'export PATH=\"$dir:\$PATH\"' >> ~/.${SHELL##*/}rc" ;;

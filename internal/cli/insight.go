@@ -77,7 +77,7 @@ func hostChecks(ctx context.Context) []check {
 	lh, _ := paths.LimaHome()
 	lc, err := lima.New(lh)
 	if err != nil {
-		out = append(out, check{"Lima installed", false, "limactl not found", "brew install lima"})
+		out = append(out, check{"Lima installed", false, "limactl not found", limaInstallHint()})
 	} else {
 		v, verr := lc.Version(ctx)
 		ok := verr == nil && lima.VersionAtLeast(v, lima.MinVersion)
@@ -88,7 +88,11 @@ func hostChecks(ctx context.Context) []check {
 			if !lima.Tested(v) {
 				detail = v + " — Corral is tested with " + lima.TestedVersion + "; the guest OS image is pinned per Lima release"
 			}
-			out = append(out, check{"Tested Lima release", lima.Tested(v), detail, untestedLimaRemedy(v)})
+			fix := untestedLimaRemedy(v)
+			if lc.Managed() {
+				fix = "nothing to run — Corral installed this Lima and updates it to " + lima.TestedVersion + " at the next launch"
+			}
+			out = append(out, check{"Tested Lima release", lima.Tested(v), detail, fix})
 		}
 	}
 
@@ -297,13 +301,15 @@ func linuxChecks(kvm func() error, lookPath func(string) (string, error), arch s
 
 // checkHost is the fast pre-flight before touching Lima.
 func checkHost(ctx context.Context, b *box.Box) error {
+	syncManagedLima(ctx)
 	for _, c := range hostChecks(ctx) {
 		if !c.ok && blocksLaunch(c.name) {
 			if strings.HasPrefix(c.name, "Lima installed") && ui.IsTTY() {
-				if ui.Confirm(os.Stderr, "Lima is not installed. Install it now with Homebrew?", true) {
-					if err := brewInstallLima(ctx); err != nil {
-						return err
-					}
+				installed, err := offerLimaInstall(ctx)
+				if err != nil {
+					return err
+				}
+				if installed {
 					lh, _ := paths.LimaHome()
 					lc, err := lima.New(lh)
 					if err != nil {
@@ -317,6 +323,71 @@ func checkHost(ctx context.Context, b *box.Box) error {
 		}
 	}
 	return nil
+}
+
+// limaInstallHint is the fix for a missing Lima on this host.
+func limaInstallHint() string {
+	if _, err := exec.LookPath("brew"); err == nil {
+		return "brew install " + lima.PinnedFormula
+	}
+	return "corral setup (downloads Lima " + lima.TestedVersion + " from its GitHub release, checksum-verified)"
+}
+
+// offerLimaInstall asks to install Lima: with Homebrew when it is there,
+// otherwise from Lima's GitHub release into Corral's own directory.
+func offerLimaInstall(ctx context.Context) (bool, error) {
+	if _, err := exec.LookPath("brew"); err == nil {
+		if !ui.Confirm(os.Stderr, "Lima is not installed. Install it now with Homebrew?", true) {
+			return false, nil
+		}
+		return true, brewInstallLima(ctx)
+	}
+	dest, err := paths.LimaInstallDir()
+	if err != nil {
+		return false, err
+	}
+	if !ui.Confirm(os.Stderr, fmt.Sprintf("Lima is not installed. Download Lima %s from its GitHub release (checksum-verified) into %s?", lima.TestedVersion, ui.ShortenHome(dest)), true) {
+		return false, nil
+	}
+	return true, installLimaRelease(ctx)
+}
+
+// installLimaRelease installs the tested Lima release into Corral's own
+// directory (lima.InstallRelease).
+func installLimaRelease(ctx context.Context) error {
+	dest, err := paths.LimaInstallDir()
+	if err != nil {
+		return err
+	}
+	err = ui.RunWithProgress(ctx, "Lima "+lima.TestedVersion+" → "+ui.ShortenHome(dest), func(r func(string)) error {
+		_, err := lima.InstallRelease(ctx, nil, lima.TestedVersion, runtime.GOOS, runtime.GOARCH, dest, r)
+		return err
+	})
+	if err != nil {
+		return fmt.Errorf("install Lima: %w (or install it yourself: https://lima-vm.io/docs/installation/)", err)
+	}
+	box.Audit(box.AuditEvent{Event: "lima-install", Argv: []string{lima.TestedVersion, ui.ShortenHome(dest)}})
+	return nil
+}
+
+// syncManagedLima keeps a Lima that Corral installed itself at the release
+// Corral is tested with; a Lima from Homebrew or elsewhere is never touched.
+// Best effort: on failure the installed Lima stays and doctor says so.
+func syncManagedLima(ctx context.Context) {
+	lh, err := paths.LimaHome()
+	if err != nil {
+		return
+	}
+	lc, err := lima.New(lh)
+	if err != nil || !lc.Managed() {
+		return
+	}
+	if v, err := lc.Version(ctx); err == nil && v == lima.TestedVersion {
+		return
+	}
+	if err := installLimaRelease(ctx); err != nil {
+		ui.Warning(os.Stderr, "could not update the Lima Corral installed: %v", err)
+	}
 }
 
 func brewInstallLima(ctx context.Context) error {

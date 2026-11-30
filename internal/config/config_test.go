@@ -94,11 +94,11 @@ func TestParseMount(t *testing.T) {
 // git_tokens accepts the bare-string form and the { token, user } table.
 func TestGitTokenForms(t *testing.T) {
 	var f File
-	src := `git_tokens = { "a.example.com" = "A_TOKEN", "b.example.com" = { token = "B_TOKEN", user = "gitlab+deploy-token-1" } }` + "\n"
+	src := `git_tokens = { "a.example.com" = "A_TOKEN", "b.example.com" = { token = "B_TOKEN", user = "deploy-bot" } }` + "\n"
 	if _, err := toml.Decode(src, &f); err != nil {
 		t.Fatal(err)
 	}
-	if f.GitTokens["a.example.com"] != (GitToken{Token: "A_TOKEN"}) || f.GitTokens["b.example.com"] != (GitToken{Token: "B_TOKEN", User: "gitlab+deploy-token-1"}) {
+	if f.GitTokens["a.example.com"] != (GitToken{Token: "A_TOKEN"}) || f.GitTokens["b.example.com"] != (GitToken{Token: "B_TOKEN", User: "deploy-bot"}) {
 		t.Errorf("decoded %+v", f.GitTokens)
 	}
 	for _, bad := range []string{`git_tokens = { "a" = { user = "x" } }`, `git_tokens = { "a" = { token = "T", extra = 1 } }`, `git_tokens = { "a" = 5 }`} {

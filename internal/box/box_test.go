@@ -296,7 +296,7 @@ func TestBuildLaunch(t *testing.T) {
 	b := testBox(t, config.File{
 		Env:         []string{"DEBUG=1", "OPTIONAL_MISSING"},
 		EnvFromHost: []string{"GH_TOKEN=RO_TOKEN"},
-		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GL_TOKEN"}, "deploy.example.com": {Token: "GH_TOKEN", User: "gitlab+deploy-token-1"}},
+		GitTokens:   map[string]config.GitToken{"git.example.com": {Token: "GIT_TOKEN"}, "deploy.example.com": {Token: "GH_TOKEN", User: "deploy-bot"}},
 		GitIdentity: ptr(false),
 	})
 	ag, _ := agent.Lookup("claude")
@@ -304,7 +304,7 @@ func TestBuildLaunch(t *testing.T) {
 		"RO_TOKEN":          "ro",
 		"GH_TOKEN":          "rw-must-not-leak",
 		"ANTHROPIC_API_KEY": "sk",
-		"GL_TOKEN":          "glpat",
+		"GIT_TOKEN":         "git-secret",
 		"TERM":              "xterm",
 	}
 	spec, err := b.BuildLaunch(ag, []string{"-p", "hi"}, true, host)
@@ -317,13 +317,13 @@ func TestBuildLaunch(t *testing.T) {
 	if spec.Env["ANTHROPIC_API_KEY"] != "sk" || spec.Env["DEBUG"] != "1" || spec.Env["TERM"] != "xterm" {
 		t.Errorf("env: %+v", spec.Env)
 	}
-	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "glpat" {
+	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "git-secret" {
 		t.Errorf("git token env: %+v", spec.GitEnv)
 	}
 	// The token variable is read from the session env the aliases built,
 	// not the raw host env — GH_TOKEN is the narrowed "ro", never the host's.
 	// The per-host user travels next to it.
-	if spec.GitEnv["CORRAL_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["CORRAL_GIT_USER_DEPLOY_EXAMPLE_COM"] != "gitlab+deploy-token-1" {
+	if spec.GitEnv["CORRAL_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["CORRAL_GIT_USER_DEPLOY_EXAMPLE_COM"] != "deploy-bot" {
 		t.Errorf("git token must resolve from the session env with its user: %+v", spec.GitEnv)
 	}
 	if _, set := spec.GitEnv["CORRAL_GIT_USER_GIT_EXAMPLE_COM"]; set {
@@ -336,7 +336,7 @@ func TestBuildLaunch(t *testing.T) {
 		t.Errorf("warnings: %v", spec.Warnings)
 	}
 	for _, f := range spec.Forwarded {
-		if strings.Contains(f, "sk") || strings.Contains(f, "glpat") {
+		if strings.Contains(f, "sk") || strings.Contains(f, "git-secret") {
 			t.Errorf("forwarded list must not contain values: %v", spec.Forwarded)
 		}
 	}

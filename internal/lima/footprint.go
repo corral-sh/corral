@@ -45,11 +45,23 @@ func parseFootprint(out string) int64 {
 // the only link is the instance's disk image it holds open. out is
 // `lsof -p <pid> -Fn` output (one "n<path>" line per file).
 func instanceFromOpenFiles(out, limaHome string) string {
-	prefix := filepath.Clean(limaHome) + string(filepath.Separator)
+	// lsof prints resolved paths: a LIMA_HOME behind a symlink (/tmp is
+	// /private/tmp on macOS) must also match in its resolved form.
+	prefixes := []string{filepath.Clean(limaHome) + string(filepath.Separator)}
+	if r, err := filepath.EvalSymlinks(limaHome); err == nil && filepath.Clean(r) != filepath.Clean(limaHome) {
+		prefixes = append(prefixes, filepath.Clean(r)+string(filepath.Separator))
+	}
 	sc := bufio.NewScanner(strings.NewReader(out))
 	for sc.Scan() {
 		l := sc.Text()
-		if !strings.HasPrefix(l, "n"+prefix) {
+		prefix := ""
+		for _, p := range prefixes {
+			if strings.HasPrefix(l, "n"+p) {
+				prefix = p
+				break
+			}
+		}
+		if prefix == "" {
 			continue
 		}
 		rel := strings.TrimPrefix(l[1:], prefix)

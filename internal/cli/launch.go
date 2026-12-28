@@ -19,6 +19,7 @@ import (
 	"github.com/loosebox/loosebox/internal/box"
 	"github.com/loosebox/loosebox/internal/config"
 	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
 	"github.com/loosebox/loosebox/internal/policy"
 	"github.com/loosebox/loosebox/internal/ui"
 )
@@ -586,9 +587,31 @@ func createBox(ctx context.Context, b *box.Box) error {
 	}
 	box.Audit(box.AuditEvent{Event: "create", Box: b.Name, Project: b.Project})
 	if a, ok := agent.Lookup(b.Cfg.DefaultAgent); ok {
-		ui.Success(os.Stderr, "Box ready. %s", ui.Subtle.Render(a.LoginHint()))
+		if hasLogin(b.Cfg, a, os.Getenv) {
+			ui.Success(os.Stderr, "Box ready.")
+		} else {
+			ui.Success(os.Stderr, "Box ready. %s", ui.Subtle.Render(a.LoginHint()))
+		}
 	}
 	return nil
+}
+
+// hasLogin reports whether a new box starts with a login for a: one stored on
+// the host that the box can see (an isolated box cannot), or a credential
+// variable that will be forwarded (not with no_env_passthrough or strict).
+func hasLogin(cfg *config.Config, a agent.Agent, getenv func(string) string) bool {
+	if !cfg.NoEnvPassthrough {
+		for _, k := range a.ForwardEnv() {
+			if getenv(k) != "" {
+				return true
+			}
+		}
+	}
+	if box.AgentStateFor(cfg, a.Name()) == config.AgentStateIsolated {
+		return false
+	}
+	dir, err := paths.AgentStateDir(a.Name())
+	return err == nil && a.LoggedIn(dir, func(string) string { return "" })
 }
 
 func printDryRun(b *box.Box, a agent.Agent, spec *box.LaunchSpec) error {

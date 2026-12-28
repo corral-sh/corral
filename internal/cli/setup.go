@@ -160,7 +160,9 @@ func newSetupCmd() *cobra.Command {
 			fmt.Println(ui.Header.Render("3. Next"))
 			if a, ok := agent.Lookup(defaultAgent); ok {
 				fmt.Printf("  %s cd into a project and run %s\n", ui.Info.Render("→"), ui.Code.Render("loosebox "+a.Name()))
-				fmt.Printf("  %s %s\n", ui.Info.Render("→"), ui.Subtle.Render(a.LoginHint()))
+				if dir, err := paths.AgentStateDir(a.Name()); err != nil || !a.LoggedIn(dir, os.Getenv) {
+					fmt.Printf("  %s %s\n", ui.Info.Render("→"), ui.Subtle.Render(a.LoginHint()))
+				}
 			}
 			fmt.Printf("  %s %s shows every box; %s explains the security model\n", ui.Info.Render("→"), ui.Code.Render("loosebox"), ui.Code.Render("loosebox info"))
 			return nil

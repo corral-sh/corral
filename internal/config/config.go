@@ -14,6 +14,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -29,6 +30,24 @@ import (
 // ProjectFileName is the per-project configuration file, looked up in the
 // project root (the directory Loosebox is launched from).
 const ProjectFileName = ".loosebox.toml"
+
+// LegacyProjectFileName is the name from before Corral became Loosebox. It is
+// still read, because a repository's profile = "strict" or network = "offline"
+// must not vanish silently with the rename.
+const LegacyProjectFileName = ".corral.toml"
+
+// ProjectFile is the configuration file of the project in dir: the old name
+// only when it exists and the new one does not. Neither has to exist.
+func ProjectFile(dir string) string {
+	p := filepath.Join(dir, ProjectFileName)
+	if _, err := os.Lstat(p); errors.Is(err, fs.ErrNotExist) {
+		old := filepath.Join(dir, LegacyProjectFileName)
+		if _, err := os.Lstat(old); !errors.Is(err, fs.ErrNotExist) {
+			return old
+		}
+	}
+	return p
+}
 
 // File mirrors the TOML schema. Pointer fields distinguish "unset" from the
 // zero value so that layers can be merged.

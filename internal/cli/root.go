@@ -62,7 +62,7 @@ func Execute() int {
 }
 
 // exitError carries a specific exit code out of a command. With no msg it
-// propagates the guest command's own status silently; with one it is an
+// propagates the guest command's own status silently; with one it is a
 // Loosebox outcome (see outcome.go) and the message is printed.
 type exitError struct {
 	code    int
@@ -92,9 +92,10 @@ not. The agent can go full-send inside the box.
   loosebox claude              # first run builds the box (~3 min), later runs take 10–25 s
 
 Run ` + ui.Code.Render("loosebox") + ` with no arguments for the dashboard.`,
-		SilenceUsage:  true,
-		SilenceErrors: true,
-		Args:          cobra.NoArgs,
+		PersistentPreRunE: migrateFromCorral,
+		SilenceUsage:      true,
+		SilenceErrors:     true,
+		Args:              cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return runDashboard(cmd.Context())
 		},

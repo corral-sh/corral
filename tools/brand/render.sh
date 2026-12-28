@@ -11,7 +11,9 @@ cd "$(dirname "$0")/../.."
 chrome="${CHROME:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}"
 [ -x "$chrome" ] || { echo "render.sh: Chrome not found at $chrome (set CHROME=…)" >&2; exit 1; }
 src="file://$PWD/tools/brand/card.html"
-out=site/assets
+site=${SITE:-../loosebox.github.io} # a checkout of github.com/loosebox/loosebox.github.io
+[ -d "$site/assets" ] || { echo "render.sh: no website checkout at $site (set SITE=…)" >&2; exit 1; }
+out=$site/assets
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
 shot() { # shot <url> <width> <height> <out.png> [scale] — scale > 1 also makes the page transparent

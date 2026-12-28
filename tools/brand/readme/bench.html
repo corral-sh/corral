@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- README chart: Corral against the Docker setup it replaced (numbers from the README's
+<!-- README chart: Loosebox against the Docker setup it replaced (numbers from the README's
      "At a glance" table). Rendered by tools/brand/render.sh to docs/assets/readme/bench.png. -->
 <html lang="en">
 <head>
@@ -33,13 +33,13 @@
 <div class="card">
   <div class="top">
     <div><div class="kicker">Measured on real repositories</div><div class="title">Faster and lighter than the Docker setup it replaced</div></div>
-    <div class="legend"><span><i style="background:#FFB224"></i>Corral</span><span><i style="background:#5B6675"></i>Yolobox / Docker</span></div>
+    <div class="legend"><span><i style="background:#FFB224"></i>Loosebox</span><span><i style="background:#5B6675"></i>Yolobox / Docker</span></div>
   </div>
   <div class="panels" id="p"></div>
   <div class="foot">Testers' Macs during private development: same task, interleaved runs. Bars share a scale within each panel; shorter is better.</div>
 </div>
 <script>
-// [title, note, corral, docker, unit, callout]
+// [title, note, loosebox, docker, unit, callout]
 var rows = [
   ['Overhead per agent invocation', '40 s review task', 1.4, 6.4, 's', 'less overhead'],
   ['Warm trivial command', 'box already running', 0.46, 5.2, 's', 'faster'],
@@ -55,7 +55,7 @@ document.getElementById('p').innerHTML = rows.map(function (r) {
       Math.max(6, W * v / r[3]) + 'px"></div><span class="val">' + fmt(v) + '</span></div></div>';
   };
   return '<div class="panel"><div class="ph"><h3>' + r[0] + '<small>' + r[1] + '</small></h3><div class="x">' + x +
-    '×<small>' + r[5] + '</small></div></div>' + bar('c', 'Corral', r[2]) + bar('d', 'Yolobox / Docker', r[3]) + '</div>';
+    '×<small>' + r[5] + '</small></div></div>' + bar('c', 'Loosebox', r[2]) + bar('d', 'Yolobox / Docker', r[3]) + '</div>';
 }).join('');
 </script>
 </body>

@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="https://corral-sh.github.io/corral/">
+  <a href="https://loosebox.github.io/">
     <img src="docs/assets/readme/hero.png" width="100%" alt="loosebox. Your agent, unleashed. Your machine, untouched. A sandbox for AI coding agents: one Linux VM per project, full speed, no permission prompts, and nothing else of your machine inside. Works with Claude Code (loosebox claude), Codex CLI (loosebox codex) and Antigravity CLI (loosebox agy).">
   </a>
 </p>
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://corral-sh.github.io/corral/"><b>Website</b></a> &nbsp;·&nbsp;
+  <a href="https://loosebox.github.io/"><b>Website</b></a> &nbsp;·&nbsp;
   <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
   <a href="#why-a-vm-per-project"><b>Why a VM</b></a> &nbsp;·&nbsp;
   <a href="docs/FEATURES.md"><b>Feature catalog</b></a> &nbsp;·&nbsp;
@@ -927,7 +927,7 @@ with `make security` (needs `brew install golangci-lint shellcheck gitleaks` and
 <br>
 
 <p align="center">
-  <a href="https://corral-sh.github.io/corral/">
+  <a href="https://loosebox.github.io/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mark-dark.svg">
       <img src="docs/assets/mark-light.svg" width="40" height="40" alt="Loosebox">

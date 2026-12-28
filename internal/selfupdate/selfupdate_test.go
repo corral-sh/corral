@@ -26,7 +26,7 @@ type fakeGitHub struct {
 
 func newFake(t *testing.T, bin []byte) (*fakeGitHub, *httptest.Server) {
 	t.Helper()
-	pub, priv, err := minisign.GenerateKey(rand.Reader)
+	pub, priv, err := minisign.GenerateEdDSAKey(rand.Reader)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,11 +81,11 @@ func TestDownloadRefuses(t *testing.T) {
 	for name, tamper := range map[string]func(f *fakeGitHub){
 		"tampered binary":   func(f *fakeGitHub) { f.files["loosebox-linux-amd64"] = []byte("evil") },
 		"tampered sums":     func(f *fakeGitHub) { f.files["SHA256SUMS"] = append(f.files["SHA256SUMS"], '\n') },
-		"another key":       func(f *fakeGitHub) { p, _, _ := minisign.GenerateKey(rand.Reader); f.pub, _ = p.MarshalText() },
+		"another key":       func(f *fakeGitHub) { p, _, _ := minisign.GenerateEdDSAKey(rand.Reader); f.pub, _ = p.MarshalText() },
 		"missing signature": func(f *fakeGitHub) { delete(f.files, "SHA256SUMS.minisig") },
 		"unlisted binary": func(f *fakeGitHub) {
 			// a validly signed SHA256SUMS that does not list our platform
-			pub, priv, _ := minisign.GenerateKey(rand.Reader)
+			pub, priv, _ := minisign.GenerateEdDSAKey(rand.Reader)
 			f.pub, _ = pub.MarshalText()
 			sums := []byte(strings.Repeat("0", 64) + "  loosebox-darwin-arm64\n")
 			f.files["SHA256SUMS"], f.files["SHA256SUMS.minisig"] = sums, minisign.Sign(priv, sums)
@@ -117,6 +117,27 @@ func TestEmbeddedKeyIsTheReleaseKey(t *testing.T) {
 	var pk minisign.PublicKey
 	if err := pk.UnmarshalText(publicKey); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// The other tests sign with throwaway keys; this one checks what users have:
+// the embedded key against the files published with v0.13.0. If it fails,
+// `loosebox upgrade` is broken for every existing install.
+func TestPublishedReleaseVerifies(t *testing.T) {
+	sums, err := os.ReadFile("testdata/v0.13.0/SHA256SUMS")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, err := os.ReadFile("testdata/v0.13.0/SHA256SUMS.minisig")
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := &Client{} // nil PublicKey = the embedded release key
+	if err := c.verifySums(sums, sig); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.verifySums(append(sums, '\n'), sig); err == nil {
+		t.Fatal("altered SHA256SUMS must be refused")
 	}
 }
 

@@ -11,7 +11,7 @@ class Loosebox < Formula
   homepage "https://github.com/loosebox/loosebox"
   url "https://github.com/loosebox/loosebox.git",
       using: :git,
-      tag:   "v0.12.1"
+      tag:   "v0.13.0"
   license "Apache-2.0"
   head "https://github.com/loosebox/loosebox.git", using: :git, branch: "main"
 

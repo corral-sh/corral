@@ -47,7 +47,9 @@ dist: ## Cross-compile release binaries (macOS + Linux, arm64 + amd64) into dist
 	for os in darwin linux; do for arch in arm64 amd64; do \
 	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o dist/loosebox-$$os-$$arch ./cmd/loosebox; \
 	done; done
-	cd dist && shasum -a 256 loosebox-* > SHA256SUMS
+	# The same binaries under the pre-rename names: an installed Corral 0.12 upgrades to them.
+	cd dist && for f in loosebox-*; do cp "$$f" "corral-$${f#loosebox-}"; done
+	cd dist && shasum -a 256 loosebox-* corral-* > SHA256SUMS
 	@ls -la dist
 
 clean:

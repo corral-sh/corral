@@ -214,6 +214,19 @@ Homebrew, `loosebox setup` downloads the Lima release Loosebox is tested with in
 **`loosebox upgrade`** keeps the binary current: it verifies each new release with the same key, built
 into loosebox, before replacing itself (`loosebox upgrade --check` only looks).
 
+### Coming from Corral
+
+Loosebox was called Corral until version 0.12. To switch:
+
+- **Homebrew:** `brew uninstall corral-sh/tap/corral && brew install loosebox/tap/loosebox`
+- **Release binary:** `corral upgrade` once, then rename the file from `corral` to `loosebox`.
+
+The first `loosebox` command copies your settings and agent logins from `~/.corral` to `~/.loosebox`. Boxes
+are built again on the next launch. `~/.corral` is left untouched; before you delete it, check that it does not hold
+another product's data, because an unrelated macOS tool called Corral uses the same folder. To free the disk space of the
+old boxes, run `corral delete --all` before you uninstall Corral. A project's `.corral.toml` still works, with a warning: rename it to
+`.loosebox.toml`.
+
 ### Linux (experimental)
 
 Loosebox runs on Linux with the same commands and the same boundary. Boxes run on QEMU/KVM instead of

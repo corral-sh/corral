@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- README diagram: the steps behind `corral claude`.
+<!-- README diagram: the steps behind `loosebox claude`.
      Rendered by tools/brand/render.sh to docs/assets/readme/lifecycle.png (1280×680 at 2x). -->
 <html lang="en">
 <head>
@@ -33,14 +33,14 @@ p code{font-size:13px;color:var(--text-2)}
 <body>
 <div class="card">
   <div class="top">
-    <div><div class="kicker">Under the hood</div><div class="title">What <span class="mono" style="font-size:33px;color:var(--ember)">corral claude</span> does</div></div>
+    <div><div class="kicker">Under the hood</div><div class="title">What <span class="mono" style="font-size:33px;color:var(--ember)">loosebox claude</span> does</div></div>
     <div class="legend"><span><i class="sw"></i>on your machine</span><span><i class="sw in"></i>inside the box</span></div>
   </div>
   <div class="grid">
     <svg class="wire" width="1184" height="490" viewBox="0 0 1184 490"><path d="M1051 216V242H133V262" fill="none" stroke="#FFB224" stroke-width="2"/><path d="M127 260L133 270L139 260z" fill="#FFB224"/></svg>
     <div class="step"><div class="n"><i>1</i></div><h3>You type one command</h3><p>In any project folder. The first run in a folder asks before it builds a box.</p></div>
     <div class="step"><div class="n"><i>2</i></div><h3>Resolve the config</h3><p>defaults → global → repo file <em>(restricted)</em> → your per-project file <em>(trusted)</em> → flags</p></div>
-    <div class="step"><div class="n"><i>3</i></div><h3>Render the VM template</h3><p>Its hash is the box's identity: a change shows as drift until <code>corral rebuild</code>.</p></div>
+    <div class="step"><div class="n"><i>3</i></div><h3>Render the VM template</h3><p>Its hash is the box's identity: a change shows as drift until <code>loosebox rebuild</code>.</p></div>
     <div class="step end"><div class="n"><i>4</i></div><h3>Get the box</h3><div class="fork"><div><strong>First run</strong> · clone the golden image, ready in ~15 s</div><div><strong>Exists</strong> · snapshot, then start in 10–25 s</div></div></div>
     <div class="step"><div class="n"><i>5</i></div><h3>Build the launch</h3><p>Environment, Keychain items, git tokens. The audit log records the names, never a value.</p></div>
     <div class="step in"><div class="n"><i>6</i><b>in the box</b></div><h3>Enter over SSH</h3><p>Secrets ride <code>SendEnv</code>. The guest re-applies git shadow, <code>box_dirs</code>, <code>hide</code> and lockdown.</p></div>

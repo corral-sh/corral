@@ -65,7 +65,9 @@ func generate(pubPath, secretPath string) error {
 	if _, err := os.Stat(pubPath); err == nil {
 		return fmt.Errorf("%s exists — refusing to overwrite the published key", pubPath)
 	}
-	pk, sk, err := minisign.GenerateKey(rand.Reader)
+	// Ed25519 by name: released versions of Loosebox, and minisign before 2.0,
+	// cannot read the SLH-DSA keys that GenerateKey returns.
+	pk, sk, err := minisign.GenerateEdDSAKey(rand.Reader)
 	if err != nil {
 		return err
 	}

@@ -41,7 +41,7 @@ var (
 )
 
 // Logo is the brand glyph used in banners: the spark of the logo (the agent
-// inside the fence), single-width text in any terminal.
+// inside the box), single-width text in any terminal.
 const Logo = "✦"
 
 // Banner prints the product header.

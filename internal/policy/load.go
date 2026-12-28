@@ -1,8 +1,6 @@
 package policy
 
 import (
-	"path/filepath"
-
 	"github.com/loosebox/loosebox/internal/config"
 )
 
@@ -32,7 +30,7 @@ func Load(globalPath, hostProjectPath, projectDir string) (*config.Config, error
 		}
 	}
 	if projectDir != "" {
-		p := filepath.Join(projectDir, config.ProjectFileName)
+		p := config.ProjectFile(projectDir)
 		if err := refuseSymlink(p); err != nil {
 			return nil, err
 		}

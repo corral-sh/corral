@@ -666,7 +666,7 @@ widen host access — those are refused and the box does not start:
 			fmt.Println(ui.Header.Render("Sources"))
 			ui.KV(os.Stdout, "defaults", "built-in")
 			ui.KV(os.Stdout, "global", ui.ShortenHome(gp)+existsTag(gp))
-			pp := filepath.Join(project, config.ProjectFileName)
+			pp := config.ProjectFile(project)
 			ui.KV(os.Stdout, "project", ui.ShortenHome(pp)+existsTag(pp)+ui.Subtle.Render("  (repo-owned: guest-only keys)"))
 			if hp, err := hostProjectConfig(project, cfg.Name); err == nil {
 				ui.KV(os.Stdout, "host-project", ui.ShortenHome(hp)+existsTag(hp)+ui.Subtle.Render("  (yours: per-project privilege)"))
@@ -706,6 +706,9 @@ widen host access — those are refused and the box does not start:
 				return nil
 			}
 			p := filepath.Join(project, config.ProjectFileName)
+			if old := config.ProjectFile(project); old != p {
+				return fmt.Errorf("%s already exists: rename it to %s", old, config.ProjectFileName)
+			}
 			if _, err := os.Stat(p); err == nil {
 				return fmt.Errorf("%s already exists", p)
 			}

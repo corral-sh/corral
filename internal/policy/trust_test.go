@@ -301,3 +301,38 @@ func TestExtraMountRefusesAgentLogins(t *testing.T) {
 		}
 	}
 }
+
+// A repository that still has the pre-rename file keeps its restrictions; the
+// same rules apply to it, and the new name wins when both exist.
+func TestLegacyProjectFile(t *testing.T) {
+	pd := t.TempDir()
+	old := filepath.Join(pd, config.LegacyProjectFileName)
+	put := func(p, body string) {
+		t.Helper()
+		if err := os.WriteFile(p, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	put(old, "network = \"offline\"\n")
+	if c, err := Load("", "", pd); err != nil || c.Network != "offline" {
+		t.Fatalf("legacy file must still restrict: %+v %v", c, err)
+	}
+	put(old, "ssh_agent = true\n")
+	if _, err := Load("", "", pd); err == nil {
+		t.Error("legacy file must not grant privilege")
+	}
+	put(filepath.Join(pd, config.ProjectFileName), "cpus = 2\n")
+	if _, err := Load("", "", pd); err != nil {
+		t.Errorf("the new name wins: %v", err)
+	}
+	if err := os.Remove(filepath.Join(pd, config.ProjectFileName)); err != nil {
+		t.Fatal(err)
+	}
+	_ = os.Remove(old)
+	if err := os.Symlink("/etc/hosts", old); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Load("", "", pd); err == nil {
+		t.Error("a symlinked legacy file must be refused")
+	}
+}

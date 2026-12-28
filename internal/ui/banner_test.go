@@ -20,7 +20,7 @@ func TestWordmarkIsRectangular(t *testing.T) {
 	if w+2 > BigBannerWidth {
 		t.Errorf("wordmark %d wider than BigBannerWidth %d", w+2, BigBannerWidth)
 	}
-	for _, r := range "CORRAL" {
+	for _, r := range "LOOSEBOX" {
 		if _, ok := glyphs[r]; !ok {
 			t.Errorf("no glyph for %q", r)
 		}

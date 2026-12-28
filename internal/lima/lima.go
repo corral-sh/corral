@@ -1,4 +1,4 @@
-// Package lima is a thin, typed wrapper around the limactl CLI. Corral
+// Package lima is a thin, typed wrapper around the limactl CLI. Loosebox
 // deliberately shells out to limactl instead of linking Lima as a library:
 // the CLI is Lima's stable, documented contract, and it keeps the VM driver
 // swappable (see internal/box for the only place that renders a template).
@@ -19,16 +19,16 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
-// MinVersion is the oldest Lima release Corral supports (vz + virtiofs +
+// MinVersion is the oldest Lima release Loosebox supports (vz + virtiofs +
 // `limactl list --json` shape it relies on).
 const MinVersion = "1.0.0"
 
-// TestedVersion is the Lima release Corral is measured and e2e-tested
+// TestedVersion is the Lima release Loosebox is measured and e2e-tested
 // against. Lima pins the guest OS image by digest per release, so a different
-// Lima can silently mean a different guest; `corral doctor` reports an
+// Lima can silently mean a different guest; `loosebox doctor` reports an
 // advisory when the installed release is not the tested one.
 const (
 	TestedVersion = "2.3.0"
@@ -48,7 +48,7 @@ type Client struct {
 	LimaHome string
 }
 
-// Instance is the subset of `limactl list --json` Corral uses.
+// Instance is the subset of `limactl list --json` Loosebox uses.
 type Instance struct {
 	Name         string `json:"name"`
 	Status       string `json:"status"`
@@ -70,11 +70,11 @@ type Instance struct {
 func (i Instance) Running() bool { return i.Status == "Running" }
 
 // New locates limactl and returns a client. limaHome may be empty to use
-// Lima's default, but Corral always passes its own.
+// Lima's default, but Loosebox always passes its own.
 func New(limaHome string) (*Client, error) {
-	// CORRAL_LIMACTL > PATH > Homebrew defaults > the Lima Corral installed
+	// LOOSEBOX_LIMACTL > PATH > Homebrew defaults > the Lima Loosebox installed
 	// itself (InstallRelease) > ~/.local/bin (install.sh on Linux, 0.11).
-	if p := os.Getenv("CORRAL_LIMACTL"); p != "" {
+	if p := os.Getenv("LOOSEBOX_LIMACTL"); p != "" {
 		if _, err := os.Stat(p); err == nil { //nolint:gosec // operator override of which limactl to run; the value is the user's own choice
 			return &Client{Bin: p, LimaHome: limaHome}, nil
 		}
@@ -103,10 +103,10 @@ func New(limaHome string) (*Client, error) {
 }
 
 // ErrNotInstalled is returned when limactl cannot be found.
-var ErrNotInstalled = errors.New("limactl not found — install Lima with `brew install lima`, or run `corral setup` to download it")
+var ErrNotInstalled = errors.New("limactl not found — install Lima with `brew install lima`, or run `loosebox setup` to download it")
 
-// ManagedLimactl is the limactl of the Lima Corral installs itself
-// (paths.LimaInstallDir); "" when the Corral home cannot be resolved.
+// ManagedLimactl is the limactl of the Lima Loosebox installs itself
+// (paths.LimaInstallDir); "" when the Loosebox home cannot be resolved.
 func ManagedLimactl() string {
 	d, err := paths.LimaInstallDir()
 	if err != nil {
@@ -115,8 +115,8 @@ func ManagedLimactl() string {
 	return filepath.Join(d, "bin", "limactl")
 }
 
-// Managed reports whether c runs the Lima Corral installed itself, which
-// Corral then keeps at TestedVersion.
+// Managed reports whether c runs the Lima Loosebox installed itself, which
+// Loosebox then keeps at TestedVersion.
 func (c *Client) Managed() bool {
 	m := ManagedLimactl()
 	if m == "" {
@@ -365,7 +365,7 @@ func (c *Client) SSHCommand(ctx context.Context, name, workdir string, sendEnv [
 	for _, p := range sendEnv {
 		args = append(args, "-o", "SendEnv="+p)
 	}
-	args = append(args, "lima-"+name, "--", "/opt/corral/bin/corral-launch", shellQuote(workdir))
+	args = append(args, "lima-"+name, "--", "/opt/loosebox/bin/loosebox-launch", shellQuote(workdir))
 	for _, a := range argv {
 		args = append(args, shellQuote(a))
 	}

@@ -10,7 +10,7 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 // LoadEnvFile reads an env_file: KEY=value lines, `#` comments and an

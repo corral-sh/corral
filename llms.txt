@@ -1,13 +1,13 @@
-# Corral
+# Loosebox
 
 > Run AI coding agents (Claude Code, Codex and Antigravity CLI) at full speed inside a throwaway per-project Linux VM on macOS
 > (Lima + Apple Virtualization) or Linux (Lima + QEMU/KVM, experimental). The project is mounted at its real
 > path; the host's home directory, SSH keys,
 > Keychain and other repositories are not there. A repository's own config can shape the guest but never
-> widen what the box reaches. Open source, Apache-2.0: https://github.com/corral-sh/corral
+> widen what the box reaches. Open source, Apache-2.0: https://github.com/loosebox/loosebox
 
 Start with the feature catalog — one line per command, config key, mode and control, generated from the code.
-On a machine with the binary installed, `corral docs` (or `corral docs --json`) prints the same catalog.
+On a machine with the binary installed, `loosebox docs` (or `loosebox docs --json`) prints the same catalog.
 
 ## Docs
 

@@ -81,7 +81,7 @@ func TestAPIRouteForwardsWithCredential(t *testing.T) {
 
 	rec = httptest.NewRecorder()
 	s.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), "DELETE", "/review/v1/projects/1", nil))
-	if rec.Code != http.StatusForbidden || rec.Header().Get("X-Corral") != "api-denied" {
+	if rec.Code != http.StatusForbidden || rec.Header().Get("X-Loosebox") != "api-denied" {
 		t.Errorf("denied call: %d", rec.Code)
 	}
 	rec = httptest.NewRecorder()

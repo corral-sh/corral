@@ -1,21 +1,21 @@
 #!/bin/bash
-# Corral: drop the box user's root-equivalent privileges (runs as root, at
+# Loosebox: drop the box user's root-equivalent privileges (runs as root, at
 # every boot, for network = "broker" and "offline").
 #
 # Rendered BEFORE the project's own provision scripts, so repository code never
 # runs with sudo in a box whose purpose is to deny the agent root: a project
 # script with sudo — or with the docker group, whose daemon mounts / into any
 # container — could pre-empt every in-guest control the lockdown then applies.
-# It installs /opt/corral/bin/corral-drop-privileges, which the broker and
+# It installs /opt/loosebox/bin/loosebox-drop-privileges, which the broker and
 # offline lockdown units call again before every session.
 set -euo pipefail
 
-install -d -m 0755 /opt/corral/bin
-cat >/opt/corral/bin/corral-drop-privileges <<'DROP_EOF'
+install -d -m 0755 /opt/loosebox/bin
+cat >/opt/loosebox/bin/loosebox-drop-privileges <<'DROP_EOF'
 #!/bin/bash
-# usage: corral-drop-privileges   (root)
+# usage: loosebox-drop-privileges   (root)
 # Removes the blanket sudo grant and every member of the root-equivalent groups.
-# The scoped `systemctl restart corral-*.service` sudoers entries stay: they
+# The scoped `systemctl restart loosebox-*.service` sudoers entries stay: they
 # only re-apply the controls.
 set -euo pipefail
 # sudo/admin: sudo. docker: the daemon runs containers as root with any host
@@ -39,16 +39,16 @@ fi
 for g in $groups; do
   members=$(getent group "$g" | cut -d: -f4) || true   # getent exits 2 for a group this image lacks
   if [ -n "$members" ]; then
-    echo "corral-drop-privileges: group $g still has members ($members)" >&2
+    echo "loosebox-drop-privileges: group $g still has members ($members)" >&2
     exit 1
   fi
 done
 DROP_EOF
-chmod 0755 /opt/corral/bin/corral-drop-privileges
+chmod 0755 /opt/loosebox/bin/loosebox-drop-privileges
 if systemctl cat docker.socket >/dev/null 2>&1; then
   install -d -m 0755 /etc/systemd/system/docker.socket.d
-  printf '[Socket]\nSocketGroup=root\n' >/etc/systemd/system/docker.socket.d/corral.conf
+  printf '[Socket]\nSocketGroup=root\n' >/etc/systemd/system/docker.socket.d/loosebox.conf
   systemctl daemon-reload
 fi
-/opt/corral/bin/corral-drop-privileges
-echo "[corral] root-equivalent privileges removed from the box user"
+/opt/loosebox/bin/loosebox-drop-privileges
+echo "[loosebox] root-equivalent privileges removed from the box user"

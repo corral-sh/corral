@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
 func TestMergePrecedenceAndUnion(t *testing.T) {
@@ -95,9 +95,9 @@ func TestProjectPathRefusals(t *testing.T) {
 	if err := ProjectPath(t.TempDir()); err != nil {
 		t.Errorf("temp dir should be allowed: %v", err)
 	}
-	// --repo placeholders under ~/.corral/repos/<slug> are the one allowed
-	// state path (never mounted); anything else under ~/.corral is refused.
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
+	// --repo placeholders under ~/.loosebox/repos/<slug> are the one allowed
+	// state path (never mounted); anything else under ~/.loosebox is refused.
+	t.Setenv("LOOSEBOX_HOME", filepath.Join(t.TempDir(), "loosebox"))
 	h, _ := paths.Home()
 	if err := ProjectPath(filepath.Join(h, "repos", "git-host-g-p")); err != nil {
 		t.Errorf("repo placeholder must be allowed: %v", err)

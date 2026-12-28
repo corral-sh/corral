@@ -30,9 +30,9 @@ func KeychainRemedy(name string, err error) string {
 	case errors.Is(err, ErrKeychainNoInteraction):
 		return "log in to the Mac's GUI session once (the login keychain unlocks there), or use env_file for an unattended host"
 	case errors.Is(err, ErrKeychainUnsupported):
-		return "export " + name + " in the environment, or put it in an env_file (`env_file = \"~/.config/corral/secrets.env\"`, mode 0600) — either one wins over keychain_env"
+		return "export " + name + " in the environment, or put it in an env_file (`env_file = \"~/.config/loosebox/secrets.env\"`, mode 0600) — either one wins over keychain_env"
 	case errors.Is(err, ErrKeychainDenied):
-		return "grant access: security add-generic-password -a \"$USER\" -s " + name + " -w '<secret>' -U -A   (or -T /path/to/corral); do not add a second item"
+		return "grant access: security add-generic-password -a \"$USER\" -s " + name + " -w '<secret>' -U -A   (or -T /path/to/loosebox); do not add a second item"
 	default:
 		return "check: security find-generic-password -s " + name + " -w"
 	}

@@ -15,7 +15,7 @@ import (
 func TestTableColumnsAlign(t *testing.T) {
 	lipgloss.SetColorProfile(lipgloss.ColorProfile()) // whatever the test env has
 	m := &dashModel{width: 200, rows: []BoxRow{
-		{Name: "corral-ee07a8", Status: "Stopped", Project: "/Users/x/Code/corral", CPUs: 4, Memory: 8 << 30, LastUsed: time.Now().Add(-10 * time.Hour), Drifted: true},
+		{Name: "loosebox-ee07a8", Status: "Stopped", Project: "/Users/x/Code/loosebox", CPUs: 4, Memory: 8 << 30, LastUsed: time.Now().Add(-10 * time.Hour), Drifted: true},
 		{Name: "api-3f9a2c", Status: "Running", Project: "/Users/x/Code/a-very-long-project-directory-name-that-goes-on-and-on-and-on", CPUs: 2, Memory: 4 << 30, LastUsed: time.Now()},
 	}}
 	lines := strings.Split(strings.TrimRight(m.renderTable(), "\n"), "\n")
@@ -54,7 +54,7 @@ func TestTableColumnsAlign(t *testing.T) {
 func TestWelcomeAndDetailRender(t *testing.T) {
 	src := DashboardSource{Version: "0.4.3", DefaultAgent: "claude"}
 	empty := PreviewDashboard(nil, 120, src)
-	if !strings.Contains(empty, "three steps") || !strings.Contains(empty, "corral claude") {
+	if !strings.Contains(empty, "three steps") || !strings.Contains(empty, "loosebox claude") {
 		t.Fatalf("welcome card missing:\n%s", empty)
 	}
 	row := BoxRow{Name: "b", Status: "Running", Project: "/p", Agents: []string{"claude"}, CPUs: 4, Memory: 4 << 30, Network: "broker", LastDenial: "example.com:443", LastDenialTime: time.Now(), Drifted: true}

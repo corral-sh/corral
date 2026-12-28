@@ -9,11 +9,11 @@ import (
 )
 
 func TestWithProvisionEnvKeepsShebangFirst(t *testing.T) {
-	out := WithProvisionEnv("#!/bin/bash\nset -euo pipefail\necho hi\n", map[string]string{"CORRAL_NETWORK": "full"})
-	if !strings.HasPrefix(out, "#!/bin/bash\n# --- Corral provision environment") {
+	out := WithProvisionEnv("#!/bin/bash\nset -euo pipefail\necho hi\n", map[string]string{"LOOSEBOX_NETWORK": "full"})
+	if !strings.HasPrefix(out, "#!/bin/bash\n# --- Loosebox provision environment") {
 		t.Fatalf("shebang must stay on line 1:\n%s", out)
 	}
-	for _, want := range []string{"export CORRAL_NETWORK=full\n", "{{.User}}", "getent passwd", "export CORRAL_USER CORRAL_HOME\n", "set -euo pipefail\necho hi\n"} {
+	for _, want := range []string{"export LOOSEBOX_NETWORK=full\n", "{{.User}}", "getent passwd", "export LOOSEBOX_USER LOOSEBOX_HOME\n", "set -euo pipefail\necho hi\n"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
@@ -33,12 +33,12 @@ func TestProvisionEnvHeaderResolvesUser(t *testing.T) {
 			t.Skipf("no %s on this host", bin)
 		}
 	}
-	script := WithProvisionEnv("#!/bin/bash\nset -eu\nprintf '%s|%s|%s' \"$CORRAL_USER\" \"$CORRAL_HOME\" \"$CORRAL_SOURCE\"\n",
-		map[string]string{"CORRAL_SOURCE": "mount"})
+	script := WithProvisionEnv("#!/bin/bash\nset -eu\nprintf '%s|%s|%s' \"$LOOSEBOX_USER\" \"$LOOSEBOX_HOME\" \"$LOOSEBOX_SOURCE\"\n",
+		map[string]string{"LOOSEBOX_SOURCE": "mount"})
 	// Lima expands {{.User}} when it creates the instance; stand in for it.
 	script = strings.ReplaceAll(script, "{{.User}}", currentUser(t))
 	cmd := exec.CommandContext(t.Context(), "bash", "-c", script)
-	cmd.Env = append(cmd.Environ(), "CORRAL_USER=") // fall back to Lima's user
+	cmd.Env = append(cmd.Environ(), "LOOSEBOX_USER=") // fall back to Lima's user
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("%v: %s", err, out)
@@ -48,7 +48,7 @@ func TestProvisionEnvHeaderResolvesUser(t *testing.T) {
 		t.Errorf("unexpected header result %q", out)
 	}
 	bad := exec.CommandContext(t.Context(), "bash", "-c", WithProvisionEnv("#!/bin/bash\necho reached\n", nil))
-	bad.Env = append(bad.Environ(), "CORRAL_USER=no-such-user-corral")
+	bad.Env = append(bad.Environ(), "LOOSEBOX_USER=no-such-user-loosebox")
 	if out, err := bad.CombinedOutput(); err == nil || strings.Contains(string(out), "reached") {
 		t.Errorf("an unresolvable user must abort the script, got err=%v out=%s", err, out)
 	}
@@ -73,13 +73,13 @@ func TestToolchainScriptsPinned(t *testing.T) {
 		t.Error("unknown toolchain must not resolve")
 	}
 	android, _ := ToolchainScript("android")
-	for _, want := range []string{"sha256sum -c", "dl.google.com", "binfmt_misc/rosetta", "dpkg --add-architecture amd64", `chown -R "$CORRAL_USER"`} {
+	for _, want := range []string{"sha256sum -c", "dl.google.com", "binfmt_misc/rosetta", "dpkg --add-architecture amd64", `chown -R "$LOOSEBOX_USER"`} {
 		if !strings.Contains(android, want) {
 			t.Errorf("android script lacks %q", want)
 		}
 	}
 	flutter, _ := ToolchainScript("flutter")
-	for _, want := range []string{"FLUTTER_COMMIT=", "rev-parse HEAD", "refusing", `chown -R "$CORRAL_USER"`} {
+	for _, want := range []string{"FLUTTER_COMMIT=", "rev-parse HEAD", "refusing", `chown -R "$LOOSEBOX_USER"`} {
 		if !strings.Contains(flutter, want) {
 			t.Errorf("flutter script lacks %q", want)
 		}
@@ -120,7 +120,7 @@ func TestRecordedProvisionScript(t *testing.T) {
 	}
 }
 
-// TestDropPrivilegesHelper runs the installed corral-drop-privileges helper
+// TestDropPrivilegesHelper runs the installed loosebox-drop-privileges helper
 // against stub getent/gpasswd: a group the image lacks (getent exits 2) must not
 // fail the lockdown, and a member that stays behind must. The first
 // version died on the absent incus-admin group under set -e and every broker

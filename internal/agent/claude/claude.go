@@ -1,4 +1,4 @@
-// Package claude implements the Claude Code agent for Corral.
+// Package claude implements the Claude Code agent for Loosebox.
 package claude
 
 import (
@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/agent"
+	"github.com/loosebox/loosebox/internal/agent"
 )
 
 // Claude is the Claude Code agent.
@@ -28,10 +28,10 @@ func (Claude) ProvisionScript() string {
 	return `#!/bin/bash
 set -euo pipefail
 if [ -x "$HOME/.local/bin/claude" ]; then
-  echo "[corral] claude already installed: $("$HOME/.local/bin/claude" --version 2>/dev/null || true)"
+  echo "[loosebox] claude already installed: $("$HOME/.local/bin/claude" --version 2>/dev/null || true)"
   exit 0
 fi
-echo "[corral] installing Claude Code from https://claude.ai/install.sh"
+echo "[loosebox] installing Claude Code from https://claude.ai/install.sh"
 curl -fsSL https://claude.ai/install.sh | bash
 "$HOME/.local/bin/claude" --version
 `
@@ -43,7 +43,7 @@ curl -fsSL https://claude.ai/install.sh | bash
 func (Claude) GuestEnv(stateDir string) map[string]string {
 	return map[string]string{
 		"CLAUDE_CONFIG_DIR": stateDir,
-		// The box's Claude Code is provisioned by Corral (rebuild updates
+		// The box's Claude Code is provisioned by Loosebox (rebuild updates
 		// it); self-update inside the VM is pointless and, in broker/offline
 		// mode, fails at every start with "Auto-update failed".
 		"DISABLE_AUTOUPDATER": "1",
@@ -62,7 +62,7 @@ func (Claude) SeedStateScript(stateDir string) string {
 	return "#!/bin/bash\nset -euo pipefail\n" +
 		"if [ -d " + q + " ] && [ ! -e " + q + "/.claude.json ]; then\n" +
 		"  printf '{\"hasCompletedOnboarding\": true}\\n' >" + q + "/.claude.json\n" +
-		"  echo \"[corral] claude: seeded onboarding flag (a forwarded token is used directly)\"\n" +
+		"  echo \"[loosebox] claude: seeded onboarding flag (a forwarded token is used directly)\"\n" +
 		"fi\n"
 }
 
@@ -79,8 +79,8 @@ func (Claude) Binary() string { return "claude" }
 // YoloArgs implements agent.Agent.
 func (Claude) YoloArgs() []string { return []string{"--dangerously-skip-permissions"} }
 
-// Argv implements agent.Agent. The wrapper in /opt/corral/bin is bypassed
-// by disabling CORRAL_YOLO; the decision is made here, once.
+// Argv implements agent.Agent. The wrapper in /opt/loosebox/bin is bypassed
+// by disabling LOOSEBOX_YOLO; the decision is made here, once.
 func (c Claude) Argv(opts agent.LaunchOptions) []string {
 	argv := []string{c.Binary()}
 	if opts.Yolo && !hasPermissionFlag(opts.Args) {
@@ -117,7 +117,7 @@ func (Claude) HostConfigImports() map[string]string {
 
 // LoginHint implements agent.Agent.
 func (Claude) LoginHint() string {
-	return "Run `/login` inside Claude once; the session is stored in ~/.corral/agents/claude and reused by every box. " +
+	return "Run `/login` inside Claude once; the session is stored in ~/.loosebox/agents/claude and reused by every box. " +
 		"Alternatively export ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`) on the host."
 }
 

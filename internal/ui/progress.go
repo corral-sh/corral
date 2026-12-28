@@ -18,8 +18,8 @@ import (
 // the last few log lines the work reports. When stdout is not a TTY the lines
 // are printed plainly instead.
 func RunWithProgress(ctx context.Context, title string, work func(report func(string)) error) error {
-	verbose := os.Getenv("CORRAL_VERBOSE") == "1"
-	if !IsTTY() || os.Getenv("CORRAL_PLAIN") == "1" {
+	verbose := os.Getenv("LOOSEBOX_VERBOSE") == "1"
+	if !IsTTY() || os.Getenv("LOOSEBOX_PLAIN") == "1" {
 		Step(os.Stderr, "%s", title)
 		start := time.Now()
 		seen := map[string]bool{}
@@ -191,10 +191,10 @@ func Confirm(w io.Writer, question string, def bool) bool {
 func Milestone(line string) (string, bool) {
 	l := strings.ToLower(line)
 	switch {
-	case strings.Contains(l, "[corral]"):
+	case strings.Contains(l, "[loosebox]"):
 		// Our own provisioning scripts announce themselves.
-		i := strings.Index(l, "[corral]")
-		msg := strings.TrimSpace(line[i+len("[corral]"):])
+		i := strings.Index(l, "[loosebox]")
+		msg := strings.TrimSpace(line[i+len("[loosebox]"):])
 		return "provisioning: " + Truncate(msg, 60), true
 	case strings.Contains(l, "cloning golden"):
 		return "cloning the golden image", true

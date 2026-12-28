@@ -9,10 +9,10 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/config"
-	guestpkg "github.com/corral-sh/corral/internal/guest"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/config"
+	guestpkg "github.com/loosebox/loosebox/internal/guest"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // boxPreflight answers the question `doctor` on the host cannot: do the things
@@ -45,7 +45,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 	for _, a := range b.Agents() {
 		if v := a.VersionArgv(); len(v) > 0 {
 			o, ok := guest(strings.Join(v, " ") + " 2>&1")
-			out = append(out, check{"agent " + a.Name(), ok, firstLine(o), "corral rebuild " + b.Name})
+			out = append(out, check{"agent " + a.Name(), ok, firstLine(o), "loosebox rebuild " + b.Name})
 		}
 	}
 	// Toolchains.
@@ -63,18 +63,18 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 			}
 			detail += "  (pinned " + version + ")"
 		}
-		out = append(out, check{"toolchain " + tc, ok, detail, "corral rebuild " + b.Name})
+		out = append(out, check{"toolchain " + tc, ok, detail, "loosebox rebuild " + b.Name})
 	}
 	// In-guest controls that this configuration expects. A unit without its
 	// .conf was never configured for this box and is not a check at all —
 	// only a configured unit that is not active is a failure.
 	for _, unit := range []string{"git-shadow", "boxdirs", "hide", "offline", "broker"} {
-		o, _ := guest("if [ -f /etc/corral/" + unit + ".conf ]; then systemctl is-active corral-" + unit + ".service 2>&1; else echo n/a; fi")
+		o, _ := guest("if [ -f /etc/loosebox/" + unit + ".conf ]; then systemctl is-active loosebox-" + unit + ".service 2>&1; else echo n/a; fi")
 		state := lastLine(o)
 		if state == "n/a" || state == "" {
 			continue
 		}
-		out = append(out, check{"control " + unit, state == "active", state, "corral shell, then journalctl -u corral-" + unit})
+		out = append(out, check{"control " + unit, state == "active", state, "loosebox shell, then journalctl -u loosebox-" + unit})
 	}
 	// A locked-down box leaves the user no path to root — no sudo, no
 	// root-equivalent group (the docker daemon mounts / into any container).
@@ -89,7 +89,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 		if held != "" {
 			detail = "box user still holds: " + held
 		}
-		out = append(out, check{"control privileges", held == "", detail, "corral rebuild " + b.Name})
+		out = append(out, check{"control privileges", held == "", detail, "loosebox rebuild " + b.Name})
 	}
 	// api_brokers: the route must answer from inside the box. A 403
 	// from the broker itself ("api-denied") still proves the path works.
@@ -100,13 +100,13 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 		if !ok {
 			detail = "broker not reachable from the box"
 		}
-		out = append(out, check{"api " + ab.Name, ok, detail, "corral restart " + b.Name + " (starts the broker on the host; `corral egress " + b.Name + "` shows its log)"})
+		out = append(out, check{"api " + ab.Name, ok, detail, "loosebox restart " + b.Name + " (starts the broker on the host; `loosebox egress " + b.Name + "` shows its log)"})
 	}
 	// Network: git hosts and egress entries, through whatever the box has.
 	switch b.Cfg.Network {
 	case config.NetworkOffline:
 		_, reached := guest("curl -s -o /dev/null --max-time 8 https://1.1.1.1/")
-		out = append(out, check{"offline: egress rejected", !reached, "network = offline", "corral rebuild (the nftables unit did not apply)"})
+		out = append(out, check{"offline: egress rejected", !reached, "network = offline", "loosebox rebuild (the nftables unit did not apply)"})
 	default:
 		seen := map[string]bool{}
 		try := func(label, host string) {
@@ -128,9 +128,9 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 			if !ok {
 				detail = "unreachable from the box"
 			}
-			fix := "check `corral egress " + b.Name + "` and your network"
+			fix := "check `loosebox egress " + b.Name + "` and your network"
 			if b.Cfg.Network == config.NetworkBroker {
-				fix = "add it to `egress` in ~/.corral/projects/" + b.Name + ".toml, then corral restart " + b.Name
+				fix = "add it to `egress` in ~/.loosebox/projects/" + b.Name + ".toml, then loosebox restart " + b.Name
 			}
 			out = append(out, check{label + " " + host, ok, detail, fix})
 		}
@@ -203,7 +203,7 @@ func boxPreflight(ctx context.Context, b *box.Box, hostEnv map[string]string) []
 	// Provision scripts of this boot.
 	if len(b.Cfg.Provision) > 0 {
 		fails, err := b.ProvisionFailures(ctx)
-		out = append(out, check{"provision scripts", err == nil && len(fails) == 0, strings.Join(fails, "; "), "corral logs " + b.Name})
+		out = append(out, check{"provision scripts", err == nil && len(fails) == 0, strings.Join(fails, "; "), "loosebox logs " + b.Name})
 	}
 	return out
 }

@@ -9,13 +9,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/guest"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/guest"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
-// Exit codes of Corral's own outcomes. The agent's exit status passes
+// Exit codes of Loosebox's own outcomes. The agent's exit status passes
 // through unchanged; these are sysexits(3) values (and GNU timeout's 124) that
 // agents do not use, so an unattended caller can tell a task failure from
 // "requeue" without parsing output. Documented in docs/FEATURES.md.
@@ -118,15 +118,15 @@ func admit(ctx context.Context, b *box.Box) error {
 		return nil
 	}
 	sort.Strings(names)
-	hint := "corral gc"
+	hint := "loosebox gc"
 	if len(names) > 0 {
-		hint = "corral stop " + strings.Join(names, " ") + "  (or corral gc)"
+		hint = "loosebox stop " + strings.Join(names, " ") + "  (or loosebox gc)"
 	}
 	return &exitError{code: ExitAdmissionRefused, outcome: OutcomeAdmissionRefused,
 		msg: fmt.Sprintf("not starting %s: %s — free memory first: %s", b.Name, reason, hint)}
 }
 
-// killSession ends every guest process that carries CORRAL_SESSION=id:
+// killSession ends every guest process that carries LOOSEBOX_SESSION=id:
 // SIGTERM, a grace period, then SIGKILL. Killing ssh on the host is not
 // enough when the session has no pty (no local TTY — launchd), because
 // nothing then hangs up the remote command.
@@ -134,7 +134,7 @@ func killSession(ctx context.Context, b *box.Box, id string) {
 	if id == "" {
 		return
 	}
-	script := `id=` + guest.ShellQuote("CORRAL_SESSION="+id) + `
+	script := `id=` + guest.ShellQuote("LOOSEBOX_SESSION="+id) + `
 victims() { for p in /proc/[0-9]*; do tr '\0' '\n' <"$p/environ" 2>/dev/null | grep -qxF "$id" && echo "${p#/proc/}"; done; }
 v=$(victims); [ -n "$v" ] && kill -TERM $v 2>/dev/null
 for _ in 1 2 3 4 5 6 7 8 9 10; do v=$(victims); [ -z "$v" ] && exit 0; sleep 0.5; done

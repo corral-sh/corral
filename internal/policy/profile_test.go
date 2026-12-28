@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 func loosest() *config.Config {

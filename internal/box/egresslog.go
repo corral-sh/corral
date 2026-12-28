@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
-// The per-box egress log: ~/.corral/logs/egress-<box>.jsonl, one
+// The per-box egress log: ~/.loosebox/logs/egress-<box>.jsonl, one
 // line per connection the box *attempted* through its broker — allowed or
 // denied — plus every api_brokers call and a marker at each session start and
 // end so the file can be sliced per run. The audit log (sessions.jsonl) keeps

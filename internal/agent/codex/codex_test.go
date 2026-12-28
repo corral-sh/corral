@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/agent"
+	"github.com/loosebox/loosebox/internal/agent"
 )
 
 func TestRegistered(t *testing.T) {
@@ -58,7 +58,7 @@ func TestNoCredentialsImported(t *testing.T) {
 }
 
 func TestGuestEnvRelocatesState(t *testing.T) {
-	if env := (Codex{}).GuestEnv("/corral/agents/codex"); env["CODEX_HOME"] != "/corral/agents/codex" {
+	if env := (Codex{}).GuestEnv("/loosebox/agents/codex"); env["CODEX_HOME"] != "/loosebox/agents/codex" {
 		t.Errorf("%v", env)
 	}
 }

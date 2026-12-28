@@ -1,10 +1,10 @@
-// Package paths centralises every host-side location Corral uses.
+// Package paths centralises every host-side location Loosebox uses.
 //
-// Layout (all under $CORRAL_HOME, default ~/.corral):
+// Layout (all under $LOOSEBOX_HOME, default ~/.loosebox):
 //
 //	config.toml        global user configuration
 //	lima/              LIMA_HOME — one sub-directory per box (VM disks, ssh keys)
-//	boxes/<name>.json  Corral metadata for a box (project path, agents, template hash)
+//	boxes/<name>.json  Loosebox metadata for a box (project path, agents, template hash)
 //	agents/<agent>/    persistent agent state shared by every box (e.g. Claude login)
 //	logs/sessions.jsonl audit log of every launch
 //
@@ -20,8 +20,8 @@ import (
 )
 
 const (
-	envHome = "CORRAL_HOME"
-	dirName = ".corral"
+	envHome = "LOOSEBOX_HOME"
+	dirName = ".loosebox"
 
 	// maxSocketPath is the macOS UNIX_PATH_MAX. Lima appends
 	// "/<name>/ssh.sock.<16 chars>" to LIMA_HOME, and we leave headroom.
@@ -29,7 +29,7 @@ const (
 	socketSuffix  = len("/ssh.sock.1234567890123456")
 )
 
-// Home returns the Corral home directory, creating it if needed.
+// Home returns the Loosebox home directory, creating it if needed.
 func Home() (string, error) {
 	if h := os.Getenv(envHome); h != "" {
 		return ensure(h)
@@ -60,7 +60,7 @@ func ReposDir() (string, error) {
 	return ensure(filepath.Join(h, "repos"))
 }
 
-// LimaInstallDir is where Corral installs Lima itself when Homebrew is not
+// LimaInstallDir is where Loosebox installs Lima itself when Homebrew is not
 // used (lima.InstallRelease); lima.New looks there after PATH.
 func LimaInstallDir() (string, error) {
 	h, err := Home()
@@ -118,7 +118,7 @@ func GlobalConfigFile() (string, error) {
 }
 
 // ProjectConfigFile is the user-owned per-project config,
-// ~/.corral/projects/<box>.toml. It lives outside the repository, so it is
+// ~/.loosebox/projects/<box>.toml. It lives outside the repository, so it is
 // trusted like the global file: this is where per-project privilege
 // (ssh_agent, mounts, git_tokens) belongs.
 func ProjectConfigFile(box string) (string, error) {
@@ -138,7 +138,7 @@ func MaxBoxNameLen() (int, error) {
 	}
 	n := maxSocketPath - len(lh) - 1 - socketSuffix
 	if n < 8 {
-		return 0, fmt.Errorf("CORRAL_HOME %q is too deep: Lima needs the socket path %s/<box>/ssh.sock.* to be shorter than %d bytes. Set CORRAL_HOME to a shorter path", lh, lh, maxSocketPath)
+		return 0, fmt.Errorf("LOOSEBOX_HOME %q is too deep: Lima needs the socket path %s/<box>/ssh.sock.* to be shorter than %d bytes. Set LOOSEBOX_HOME to a shorter path", lh, lh, maxSocketPath)
 	}
 	return n, nil
 }

@@ -1,6 +1,6 @@
 # Architecture
 
-Corral is a Go CLI that turns a project directory into a Lima VM with an AI coding agent
+Loosebox is a Go CLI that turns a project directory into a Lima VM with an AI coding agent
 inside, and keeps everything that decides *what the box may reach* on the host side of the
 boundary.
 
@@ -8,7 +8,7 @@ boundary.
 flowchart TB
     subgraph host["host (macOS: vz + virtiofs · Linux: QEMU/KVM + 9p)"]
         direction LR
-        subgraph cli["corral (Go)"]
+        subgraph cli["loosebox (Go)"]
             direction TB
             c_cli["cli — commands, TUI<br/>the only package that prints"]
             c_policy["policy — trust class per key,<br/>path confinement, profiles"]
@@ -24,7 +24,7 @@ flowchart TB
             c_box --> c_agent
             c_cli --> c_broker
         end
-        subgraph fs["~/.corral (LIMA_HOME inside)"]
+        subgraph fs["~/.loosebox (LIMA_HOME inside)"]
             direction TB
             f_lima["lima/&lt;box&gt;/ disks · ssh key · ssh.config"]
             f_boxes["boxes/&lt;box&gt;.json + .lima.yaml (template hash)"]
@@ -36,21 +36,21 @@ flowchart TB
     subgraph vm["Lima VM · vz · Ubuntu 24.04 · one per project"]
         direction TB
         v_mount["/Users/you/Code/project — virtiofs rw<br/>(absent in source = clone)"]
-        v_state["/corral/agents/claude — virtiofs rw<br/>(shared) · box disk (seeded/isolated)"]
-        v_local["/corral/local/&lt;dir&gt; — box_dirs over the mount"]
+        v_state["/loosebox/agents/claude — virtiofs rw<br/>(shared) · box disk (seeded/isolated)"]
+        v_local["/loosebox/local/&lt;dir&gt; — box_dirs over the mount"]
         v_units["systemd units re-applied per session:<br/>git-shadow · boxdirs · hide · broker/offline"]
-        v_launch["/opt/corral/bin/corral-launch<br/>CORRAL_FWD_* → env · cd · exec login shell"]
+        v_launch["/opt/loosebox/bin/loosebox-launch<br/>LOOSEBOX_FWD_* → env · cd · exec login shell"]
         v_agent["claude (wrapper adds skip-prompts flags)<br/>same user & uid as on the host"]
         v_launch --> v_units --> v_agent
     end
-    c_lima -- "limactl create/clone/start · ssh SendEnv CORRAL_FWD_* CORRAL_GIT_*" --> v_launch
+    c_lima -- "limactl create/clone/start · ssh SendEnv LOOSEBOX_FWD_* LOOSEBOX_GIT_*" --> v_launch
     c_box -. "renders" .-> f_boxes
     v_agent -- "HTTPS_PROXY → 192.168.5.2:port" --> c_broker --> net(("allowed hosts"))
 ```
 
 **Trust boundary.** Everything above the VM line decides; everything inside enforces what it was
-told and can be inspected (`corral egress`, `doctor <box>`, `audit`). A repository's own
-`.corral.toml` passes through `policy` first: it may add toolchains, packages, `hide`, `box_dirs`,
+told and can be inspected (`loosebox egress`, `doctor <box>`, `audit`). A repository's own
+`.loosebox.toml` passes through `policy` first: it may add toolchains, packages, `hide`, `box_dirs`,
 tighten `network`/`agent_state`/`profile`, but never mount, forward or name a secret — those keys are
 refused in that file.
 
@@ -58,15 +58,15 @@ refused in that file.
 
 | Package | Responsibility |
 |---|---|
-| `cmd/corral` | `main`; imports agent packages for registration. |
+| `cmd/loosebox` | `main`; imports agent packages for registration. |
 | `internal/cli` | Cobra commands, launch flow, dashboard glue, doctor, setup. Only package that prints. |
 | `internal/config` | TOML schema, merge (flags > project > global > defaults), shape validation. |
-| `internal/policy` | **What configuration we will act on.** Trust class per key (a repository's `.corral.toml` can shape the guest but never widen host access), path confinement for `provision` / `hide` / `box_dirs`, refused project paths and mounts, profiles as floors. `policy.Load` is how every command loads config. |
+| `internal/policy` | **What configuration we will act on.** Trust class per key (a repository's `.loosebox.toml` can shape the guest but never widen host access), path confinement for `provision` / `hide` / `box_dirs`, refused project paths and mounts, profiles as floors. `policy.Load` is how every command loads config. |
 | `internal/box` | Project → box name, metadata, **template rendering**, launch environment, audit log. The only place that knows the shape of a Lima template. |
 | `internal/lima` | Typed wrapper around `limactl` and per-instance `ssh -F`. No policy. |
 | `internal/broker` | The egress allow-list proxy for `network = "broker"`: CONNECT/forward, no TLS termination, loopback only, deterministic per-box port. `box/broker.go` owns its lifecycle on the host (child process, PID in metadata). |
 | `internal/agent` | `Agent` interface + registry. `internal/agent/claude` is the first implementation. |
-| `internal/guest` | Embedded shell scripts that run inside the VM (base, toolchains, the systemd units for git-shadow / hide / box_dirs / offline / broker) and the generated wrappers: every provision script gets the `CORRAL_USER` header, repository scripts are wrapped so a failure is recorded. |
+| `internal/guest` | Embedded shell scripts that run inside the VM (base, toolchains, the systemd units for git-shadow / hide / box_dirs / offline / broker) and the generated wrappers: every provision script gets the `LOOSEBOX_USER` header, repository scripts are wrapped so a failure is recorded. |
 | `internal/ui` | lipgloss styles, progress runner, Bubble Tea dashboard. |
 | `internal/paths` | Host directory layout; enforces the 104-byte socket-path limit. |
 
@@ -74,7 +74,7 @@ refused in that file.
 
 ```mermaid
 sequenceDiagram
-    participant CLI as corral
+    participant CLI as loosebox
     participant G as golden image
     participant B as box
     participant S as session
@@ -90,25 +90,25 @@ sequenceDiagram
         CLI->>B: snapshot (auto) · limactl start
     end
     CLI->>B: start egress broker child (network = broker)
-    CLI->>S: ssh SendEnv CORRAL_FWD_* — corral-launch: restart git-shadow/boxdirs/hide/offline/broker units (refuse if any fails) · clone repo (source = clone) · exec agent
+    CLI->>S: ssh SendEnv LOOSEBOX_FWD_* — loosebox-launch: restart git-shadow/boxdirs/hide/offline/broker units (refuse if any fails) · clone repo (source = clone) · exec agent
     S-->>CLI: exit code → audit · stop_on_exit / idle_stop
 ```
 
-1. `corral claude` resolves the project (`cwd` or `-C`), derives the default
+1. `loosebox claude` resolves the project (`cwd` or `-C`), derives the default
    box name `<slug-of-dirname>-<6 hex of sha256(abs path)>`, and loads config
    through `policy.Load`: defaults ← global ← project (restricted) ←
-   `~/.corral/projects/<name>.toml` (trusted) ← flags.
+   `~/.loosebox/projects/<name>.toml` (trusted) ← flags.
 2. `box.Render()` builds the Lima template: vz + virtiofs, resources, mounts
    (project — omitted in `source = "clone"`, where the launcher clones the
    repository into that path at session start from per-session env
-   `CORRAL_CLONE_URL/REF`, so the template never carries a branch —, agent
+   `LOOSEBOX_CLONE_URL/REF`, so the template never carries a branch —, agent
    state, extras), provisioning scripts (system base →
    toolchains → packages → user base → agents → wrappers/profile → state
    seeding → clone dir / git shadow / hide / `box_dirs` units → repository
    scripts, each wrapped so a non-zero exit is recorded → end-of-provisioning
    marker → offline/broker lockdown unit) and readiness probes. Every script
-   is prefixed with the provision environment header (`CORRAL_USER`,
-   `CORRAL_HOME`, `CORRAL_NETWORK`, `CORRAL_SOURCE`). Its sha256 is
+   is prefixed with the provision environment header (`LOOSEBOX_USER`,
+   `LOOSEBOX_HOME`, `LOOSEBOX_NETWORK`, `LOOSEBOX_SOURCE`). Its sha256 is
    the **template hash**.
 3. If the box does not exist it is built from a **golden image**: `render(golden)`
    produces the project-independent subset (base + toolchains + agents, no
@@ -120,20 +120,20 @@ sequenceDiagram
    project delta costs time. `golden = false` / `--no-golden` uses plain
    `limactl start --name <box> <yaml>`. Progress lines stream into the TUI;
    metadata is saved with the hash and the golden's name.
-4. If it exists but the hash differs, the user is warned (`corral rebuild`).
+4. If it exists but the hash differs, the user is warned (`loosebox rebuild`).
 5. `BuildLaunch()` assembles the environment: aliases (`env_from_host`, fail
    closed) → `keychain_env` (macOS Keychain when not exported, fail closed; refused on Linux) →
    explicit `env` → automatic passthrough (`forward_env` + the agent's own
    list) → terminal vars → git identity → git tokens → box identity vars.
    Only variable **names** go to the audit log. `doctor <box>` runs the
    same declarations as checks from inside the guest.
-6. The session runs as `ssh -F ~/.corral/lima/<box>/ssh.config -t
-   -o SendEnv=CORRAL_FWD_* -o SendEnv=CORRAL_GIT_* lima-<box> -- corral-launch <workdir>
+6. The session runs as `ssh -F ~/.loosebox/lima/<box>/ssh.config -t
+   -o SendEnv=LOOSEBOX_FWD_* -o SendEnv=LOOSEBOX_GIT_* lima-<box> -- loosebox-launch <workdir>
    <argv>`; the guest sshd's `AcceptEnv` allow-list admits exactly those
-   patterns and `corral-launch` strips the prefix, `cd`s, and `exec`s through a
-   login shell so `/etc/profile.d/corral.sh` (PATH, `CLAUDE_CONFIG_DIR`)
+   patterns and `loosebox-launch` strips the prefix, `cd`s, and `exec`s through a
+   login shell so `/etc/profile.d/loosebox.sh` (PATH, `CLAUDE_CONFIG_DIR`)
    applies.
-7. Before the agent runs, `corral-launch` restarts the guest units (git shadow,
+7. Before the agent runs, `loosebox-launch` restarts the guest units (git shadow,
    `box_dirs`, hide, offline/broker) and refuses the session if one cannot be
    applied — a silently missing control is what a hostile checkout hopes for.
 8. On exit the code is recorded; `stop_on_exit` optionally halts the VM, and
@@ -143,11 +143,11 @@ sequenceDiagram
 ## Adding an agent
 
 Implement `agent.Agent` in `internal/agent/<name>/`, call `agent.Register` in
-`init()`, and add the blank import in `cmd/corral/main.go`. That yields:
-the `corral <name>` command, provisioning into every new box, a wrapper
-in `/opt/corral/bin` that applies the agent's YOLO flags, a persistent
-state mount at `/corral/agents/<name>`, and inclusion in `agents`, `doctor` and
-the dashboard. Existing boxes need `corral rebuild` to receive a new agent
+`init()`, and add the blank import in `cmd/loosebox/main.go`. That yields:
+the `loosebox <name>` command, provisioning into every new box, a wrapper
+in `/opt/loosebox/bin` that applies the agent's YOLO flags, a persistent
+state mount at `/loosebox/agents/<name>`, and inclusion in `agents`, `doctor` and
+the dashboard. Existing boxes need `loosebox rebuild` to receive a new agent
 (the template hash changes, so they will show as drifted).
 
 ## Adding a VM driver / OS
@@ -190,7 +190,7 @@ to keeping credentials out of the box altogether.
 ### Options considered
 
 1. **Explicit HTTP(S) proxy on the host + in-guest funnel** *(chosen, tier 1)*.
-   `corral` runs a CONNECT/forward proxy per box on `127.0.0.1:<port>`;
+   `loosebox` runs a CONNECT/forward proxy per box on `127.0.0.1:<port>`;
    the guest gets `HTTP_PROXY`/`HTTPS_PROXY`/`NO_PROXY` (profile.d, apt, npm,
    pip, go, git-https, Claude Code all honour them) and an nftables ruleset
    that accepts only `192.168.5.2:<port>` (+ established), rejects everything
@@ -209,7 +209,7 @@ to keeping credentials out of the box altogether.
    outside the guest: `pf` passes only `<box ip> → 127.0.0.1:<port>` and blocks
    the rest. Needs `sudo` on the Mac once per box start and a stable IP (pin via
    DHCP reservation on the vmnet or read `limactl list --json` after boot).
-   Worth it for the unattended queue; not the default because Corral has
+   Worth it for the unattended queue; not the default because Loosebox has
    never needed root on the Mac and the failure modes (stale anchors after a
    crash) are ugly. Design keeps the same broker; only the funnel changes.
 4. **Lima `propagateProxyEnv` / hostResolver tricks**. Convenience only; no
@@ -226,14 +226,14 @@ to keeping credentials out of the box altogether.
   `full → broker → offline`). `egress = ["api.anthropic.com", "*.npmjs.org",
   "git.example.com"]` is **trusted-only** (a repository must not widen
   egress; it may *ask* — a project `egress` is a violation whose message tells
-  the user to copy the hosts into `~/.corral/projects/<box>.toml`). Each
+  the user to copy the hosts into `~/.loosebox/projects/<box>.toml`). Each
   profile carries a default list: `strict` moves from `offline` to `broker`
   with the agent API hosts and the `git_tokens` hosts, once shipped.
 * **Port.** Deterministic per box — `42000 + (hash(box) % 1000)`, recorded in
   metadata and rendered into the template as the funnel port, so the template
   hash is stable across restarts (a per-start random port would mark every
   box drifted). Collision → next free, persisted.
-* **Process.** A per-box `corral broker` child, started by whatever starts
+* **Process.** A per-box `loosebox broker` child, started by whatever starts
   the box (`launch`, `up`, `start`, `rebuild`), PID in the box metadata beside
   the session PIDs; the idle sweep, `stop`, `gc` and `delete` kill it; a
   session refuses to start if the port is not answering (fail closed, like the
@@ -245,7 +245,7 @@ to keeping credentials out of the box altogether.
   by default (`egress = ["host:port"]` to widen), 30 s idle, no caching.
   Loopback bind only. Denied → `403` to the client and an audit event
   `egress-denied {box, host}`. Every decision — allowed or denied — is also
-  appended to the box's **egress log** `~/.corral/logs/egress-<box>.jsonl`
+  appended to the box's **egress log** `~/.loosebox/logs/egress-<box>.jsonl`
   as `{time, box, kind: connect, host: "host:port", allowed}`; `api_brokers`
   calls land there too (`kind: api`, method, path, status) and the launcher
   writes a `kind: session` marker with the session id at each start and end,
@@ -258,13 +258,13 @@ to keeping credentials out of the box altogether.
   established, `ip daddr 192.168.5.2 tcp dport <port>`; rejects all else
   (DNS included; `systemd-resolved` is runtime-masked by the lockdown, since it
   spins at ~100% CPU on closed DNS, and the box's hostname goes into `/etc/hosts`).
-  `/etc/profile.d/corral.sh` and `/etc/environment` set
+  `/etc/profile.d/loosebox.sh` and `/etc/environment` set
   `HTTP_PROXY=HTTPS_PROXY=http://192.168.5.2:<port>`, `NO_PROXY=localhost,
   127.0.0.1,192.168.5.0/24`; apt gets `Acquire::http::Proxy`. Sudo removed,
-  scoped `systemctl restart corral-broker` kept. Provisioning still runs
+  scoped `systemctl restart loosebox-broker` kept. Provisioning still runs
   online first (installs), the lockdown follows the provisioning marker.
 * **UX.** Create summary and `info` show `network broker · N hosts`; the MOTD
-  says so; `corral audit` shows denials; `corral egress <box>` lists the
+  says so; `loosebox audit` shows denials; `loosebox egress <box>` lists the
   live allow-list, every destination attempted (deduplicated, denied first,
   with counts) and recent denials so a blocked install is diagnosable in one
   command; `--log` prints the egress log in order, `--since 24h` narrows,
@@ -278,7 +278,7 @@ to keeping credentials out of the box altogether.
 ### Status
 
 Tier 1 shipped (see `changelog/`): `network = "broker"`, `egress`, `internal/broker`, `scripts/broker.sh`,
-the per-box child process, `corral egress`. `--broker` flag, tier 2 (vzNAT + pf) and tier 3
+the per-box child process, `loosebox egress`. `--broker` flag, tier 2 (vzNAT + pf) and tier 3
 (credential-holding broker) are not built. Verified on a Mac: allowed host 200-class through the
 proxy, denied host 403 + `egress-denied` audit line, direct connect and DNS rejected by nft, sudo gone.
 

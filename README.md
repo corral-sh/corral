@@ -1,16 +1,16 @@
 <p align="center">
   <a href="https://corral-sh.github.io/corral/">
-    <img src="docs/assets/readme/hero.png" width="100%" alt="corral. Your agent, unleashed. Your machine, untouched. A sandbox for AI coding agents: one Linux VM per project, full speed, no permission prompts, and nothing else of your machine inside. Works with Claude Code (corral claude), Codex CLI (corral codex) and Antigravity CLI (corral agy).">
+    <img src="docs/assets/readme/hero.png" width="100%" alt="loosebox. Your agent, unleashed. Your machine, untouched. A sandbox for AI coding agents: one Linux VM per project, full speed, no permission prompts, and nothing else of your machine inside. Works with Claude Code (loosebox claude), Codex CLI (loosebox codex) and Antigravity CLI (loosebox agy).">
   </a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/corral-sh/corral/releases/latest"><img src="https://img.shields.io/github/v/release/corral-sh/corral?style=flat-square&labelColor=0A0D12&color=FFB224&label=release" alt="Latest release"></a>
-  <a href="https://github.com/corral-sh/corral/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/corral-sh/corral/ci.yml?branch=main&style=flat-square&labelColor=0A0D12&label=CI" alt="CI status"></a>
+  <a href="https://github.com/loosebox/loosebox/releases/latest"><img src="https://img.shields.io/github/v/release/loosebox/loosebox?style=flat-square&labelColor=0A0D12&color=FFB224&label=release" alt="Latest release"></a>
+  <a href="https://github.com/loosebox/loosebox/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/loosebox/loosebox/ci.yml?branch=main&style=flat-square&labelColor=0A0D12&label=CI" alt="CI status"></a>
   <a href="#install"><img src="https://img.shields.io/badge/macOS-13.5%2B-EEF1F5?style=flat-square&labelColor=0A0D12" alt="macOS 13.5 or newer"></a>
   <a href="#linux-experimental"><img src="https://img.shields.io/badge/Linux-KVM%20%C2%B7%20experimental-EEF1F5?style=flat-square&labelColor=0A0D12" alt="Linux with KVM, experimental"></a>
   <a href="#ci-gates-and-releases"><img src="https://img.shields.io/badge/releases-minisign%20signed-FFB224?style=flat-square&labelColor=0A0D12" alt="Releases signed with minisign"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/github/license/corral-sh/corral?style=flat-square&labelColor=0A0D12&color=2A323E" alt="Apache-2.0 licence"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/loosebox/loosebox?style=flat-square&labelColor=0A0D12&color=2A323E" alt="Apache-2.0 licence"></a>
 </p>
 
 <p align="center">
@@ -27,53 +27,53 @@
 Run AI coding agents (**Claude Code**, **Codex** and **Antigravity CLI**) at full speed inside a
 persistent VM of their own, one per project.
 
-Corral is built on [Lima](https://lima-vm.io): Apple's Virtualization framework on macOS, QEMU/KVM on Linux. It exists
+Loosebox is built on [Lima](https://lima-vm.io): Apple's Virtualization framework on macOS, QEMU/KVM on Linux. It exists
 because of a real supply-chain incident involving AI tooling. Each project gets its own Linux VM. The
 project directory is mounted at its real path and the agent gets `sudo` with no permission prompts.
 Your home directory, SSH keys, Keychain and other repositories are simply not there. Outbound traffic
 can be allow-listed on the host, and credentials can stay on the host entirely (`api_brokers`).
 
 <p align="center">
-  <img src="docs/assets/readme/demo.svg" width="720" alt="A terminal: cd ~/Code/my-app, then corral claude. The box is created from the golden image in 14 seconds, Claude Code starts with no permission prompts, and SSH keys, Keychain and other repositories are listed as not there.">
+  <img src="docs/assets/readme/demo.svg" width="720" alt="A terminal: cd ~/Code/my-app, then loosebox claude. The box is created from the golden image in 14 seconds, Claude Code starts with no permission prompts, and SSH keys, Keychain and other repositories are listed as not there.">
 </p>
 
 ```bash
-brew install corral-sh/tap/corral
+brew install loosebox/tap/loosebox
 cd ~/Code/my-project
-corral claude        # or: corral codex · corral agy
+loosebox claude        # or: loosebox codex · loosebox agy
 ```
 
 That is the whole workflow. The first box on a machine builds a **golden image** (Ubuntu, toolchains and
 agents; 2–4 minutes, once per toolchain set). Every further project is a copy-on-write clone of it and
-is ready in about **15 seconds**. A stopped box resumes in 10–25 seconds. `corral golden` lists the
+is ready in about **15 seconds**. A stopped box resumes in 10–25 seconds. `loosebox golden` lists the
 images; `--no-golden` builds a box from scratch.
 
 > [!NOTE]
 > **macOS 13.5+** (Apple Silicon and Intel) and **Linux with KVM** ([experimental](#linux-experimental),
 > x86_64 and arm64). Windows is on the roadmap via Lima's WSL2 driver. Comparing tools? See
-> [Corral vs the alternatives](#corral-vs-the-alternatives).
+> [Loosebox vs the alternatives](#loosebox-vs-the-alternatives).
 
 ## Why a VM per project
 
 <p align="center">
-  <img src="docs/assets/readme/boundary.png" width="100%" alt="Diagram of the boundary. On your machine, outside the fence: SSH keys, Keychain, other repositories and the rest of your home, none of them mounted. Inside the fence, a Lima VM per project, box my-app: your agent with sudo, no prompts and toolchains; the project at /Users/you/Code/my-app with the same path and uid; and an nftables funnel that lets traffic out only through the broker routes, with DNS closed and sudo removed, and secrets arriving over SSH, never on a command line. On the host, corral connects to the box over SSH, mounts the checkout (virtiofs on macOS, 9p on Linux), and runs api_brokers, which keep tokens on the host, and the egress broker, an allow-list that audits denials. Both reach the internet, allowed hosts only. Shown with network = broker; the default full gives ordinary outbound internet, and offline allows nothing but the host.">
+  <img src="docs/assets/readme/boundary.png" width="100%" alt="Diagram of the boundary. On your machine, outside the fence: SSH keys, Keychain, other repositories and the rest of your home, none of them mounted. Inside the fence, a Lima VM per project, box my-app: your agent with sudo, no prompts and toolchains; the project at /Users/you/Code/my-app with the same path and uid; and an nftables funnel that lets traffic out only through the broker routes, with DNS closed and sudo removed, and secrets arriving over SSH, never on a command line. On the host, loosebox connects to the box over SSH, mounts the checkout (virtiofs on macOS, 9p on Linux), and runs api_brokers, which keep tokens on the host, and the egress broker, an allow-list that audits denials. Both reach the internet, allowed hosts only. Shown with network = broker; the default full gives ordinary outbound internet, and offline allows nothing but the host.">
 </p>
 
 A container on a Mac runs inside Docker Desktop's single shared VM, which has `/Users` file-shared
-into it. Corral gives every project a **dedicated VM** instead, so a mistake or a malicious package
+into it. Loosebox gives every project a **dedicated VM** instead, so a mistake or a malicious package
 in one project lands in an empty Ubuntu: not in your home folder and not in your other projects.
 Inside, the agent can install, build, run and break things freely, because nothing of value is there.
 
 ## At a glance
 
 <p align="center">
-  <img src="docs/assets/readme/bench.png" width="100%" alt="Bar chart, Corral against the Yolobox/Docker setup it replaced. Overhead per agent invocation on a 40 s review task: 1.4 s against 6.4 s, 4.6 times less. Warm trivial command: 0.46 s against 5.2 s, 11 times faster. Disk footprint: about 6 GB against 38.5 GB of images, 6.4 times smaller. flutter build apk, arm64 box against Docker/amd64: 308 s against 572 s, 1.9 times faster.">
+  <img src="docs/assets/readme/bench.png" width="100%" alt="Bar chart, Loosebox against the Yolobox/Docker setup it replaced. Overhead per agent invocation on a 40 s review task: 1.4 s against 6.4 s, 4.6 times less. Warm trivial command: 0.46 s against 5.2 s, 11 times faster. Disk footprint: about 6 GB against 38.5 GB of images, 6.4 times smaller. flutter build apk, arm64 box against Docker/amd64: 308 s against 572 s, 1.9 times faster.">
 </p>
 
 Measured by testers on real repositories during private development: same task, interleaved runs.
-The container column is Yolobox/Docker, the setup Corral replaced.
+The container column is Yolobox/Docker, the setup Loosebox replaced.
 
-| | **Corral** | Yolobox / Docker |
+| | **Loosebox** | Yolobox / Docker |
 |---|---|---|
 | Second project on the machine | **18 s, +32 MB** | image reuse |
 | Isolation | **a VM per project**; an escape lands in an empty Ubuntu | a container in Docker's shared VM, which sees `/Users` |
@@ -96,7 +96,7 @@ A dedicated VM per project. Inside, the agent has <code>sudo</code> and no promp
 <td width="33%" valign="top">
 <img src="docs/assets/readme/icons/untrusted.svg" width="28" height="28" alt=""><br>
 <b>Untrusted repositories</b><br>
-A repo's <code>.corral.toml</code> can shape the guest, never widen host access. <code>source = "clone"</code> mounts nothing at all. <a href="#what-a-repository-may-set">→</a>
+A repo's <code>.loosebox.toml</code> can shape the guest, never widen host access. <code>source = "clone"</code> mounts nothing at all. <a href="#what-a-repository-may-set">→</a>
 </td>
 </tr>
 <tr>
@@ -125,7 +125,7 @@ node · go · python · docker · java · android · flutter, checksum-verified.
 <td valign="top">
 <img src="docs/assets/readme/icons/undo.svg" width="28" height="28" alt=""><br>
 <b>Undo</b><br>
-A copy-on-write snapshot at every session start; <code>corral undo</code> rolls the box back. <a href="#snapshots-and-undo">→</a>
+A copy-on-write snapshot at every session start; <code>loosebox undo</code> rolls the box back. <a href="#snapshots-and-undo">→</a>
 </td>
 <td valign="top">
 <img src="docs/assets/readme/icons/visibility.svg" width="28" height="28" alt=""><br>
@@ -147,7 +147,7 @@ A Mac mini running a queue: admission control, <code>run --timeout</code>, disti
 <td valign="top">
 <img src="docs/assets/readme/icons/docs.svg" width="28" height="28" alt=""><br>
 <b>Discoverable</b><br>
-<a href="docs/FEATURES.md"><code>docs/FEATURES.md</code></a> has every command, key and control on one line each. <code>corral docs</code> prints it; <code>llms.txt</code> is for your AI assistant.
+<a href="docs/FEATURES.md"><code>docs/FEATURES.md</code></a> has every command, key and control on one line each. <code>loosebox docs</code> prints it; <code>llms.txt</code> is for your AI assistant.
 </td>
 </tr>
 </table>
@@ -163,64 +163,60 @@ required: there are four ways in, and each one gives you Lima too.
 **Homebrew (recommended)**: one command.
 
 ```bash
-brew install corral-sh/tap/corral
+brew install loosebox/tap/loosebox
 ```
 
-Homebrew taps `corral-sh/tap`, trusts the formula automatically, pulls Lima as a dependency and
-builds `corral` from the tagged source: there is no opaque binary download. Upgrade with
-`brew upgrade corral-sh/tap/corral`.
-
-> [!IMPORTANT]
-> Use the fully qualified name. homebrew-core's `corral` is an unrelated Pony-language tool, and
-> Homebrew resolves the bare name to core.
+Homebrew taps `loosebox/tap`, trusts the formula automatically, pulls Lima as a dependency and
+builds `loosebox` from the tagged source: there is no opaque binary download. Upgrade with
+`brew upgrade loosebox/tap/loosebox`.
 
 If Homebrew refuses to load the formula (Homebrew 6 and newer require third-party taps to be trusted),
 take the explicit route:
 
 ```bash
-brew tap corral-sh/tap
-brew trust corral-sh/tap
-brew install corral-sh/tap/corral
+brew tap loosebox/tap
+brew trust loosebox/tap
+brew install loosebox/tap/loosebox
 ```
 
 **From a checkout** (to read or hack on it first):
 
 ```bash
-git clone https://github.com/corral-sh/corral.git
-corral/install.sh      # Lima/Go via brew if missing (no brew: Lima from its release; Go must be there)
+git clone https://github.com/loosebox/loosebox.git
+loosebox/install.sh      # Lima/Go via brew if missing (no brew: Lima from its release; Go must be there)
 ```
 
 **With Go** (1.26+):
 
 ```bash
-go install github.com/corral-sh/corral/cmd/corral@latest
-corral setup           # offers to install Lima if it is missing
+go install github.com/loosebox/loosebox/cmd/loosebox@latest
+loosebox setup           # offers to install Lima if it is missing
 ```
 
-**Release binary** (no Homebrew, no Go): every release carries `corral-darwin-arm64`, `-darwin-amd64`,
+**Release binary** (no Homebrew, no Go): every release carries `loosebox-darwin-arm64`, `-darwin-amd64`,
 `-linux-amd64` and `-linux-arm64`, with a `SHA256SUMS` signed by the release key.
 
 ```bash
 os=$(uname -s | tr 'A-Z' 'a-z'); arch=$(uname -m | sed 's/x86_64/amd64/; s/aarch64/arm64/')
-base=https://github.com/corral-sh/corral/releases/latest/download
-curl -fsSL -O "$base/corral-$os-$arch" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.minisig"
+base=https://github.com/loosebox/loosebox/releases/latest/download
+curl -fsSL -O "$base/loosebox-$os-$arch" -O "$base/SHA256SUMS" -O "$base/SHA256SUMS.minisig"
 minisign -Vm SHA256SUMS -P RWTnujZJtObBa60+7XYX6GdbScEP0Dux8CugsZ3ByKmnGU1Y3Cg08vXf   # the release key
-grep " corral-$os-$arch\$" SHA256SUMS | shasum -a 256 -c -
-mkdir -p ~/.local/bin && install -m 0755 "corral-$os-$arch" ~/.local/bin/corral
-corral setup           # offers to install Lima if it is missing
+grep " loosebox-$os-$arch\$" SHA256SUMS | shasum -a 256 -c -
+mkdir -p ~/.local/bin && install -m 0755 "loosebox-$os-$arch" ~/.local/bin/loosebox
+loosebox setup           # offers to install Lima if it is missing
 ```
 
 The signature check is the step that proves the binary is ours: the checksum alone only catches a
 corrupted download. `minisign` comes from your package manager (`apt install minisign`, …); the key is
 also in [`release/minisign.pub`](release/minisign.pub) and in every release's notes. Without
-Homebrew, `corral setup` downloads the Lima release Corral is tested with into
-`~/.corral/tools/lima` (checked against Lima's `SHA256SUMS`) and keeps it at that version.
-**`corral upgrade`** keeps the binary current: it verifies each new release with the same key, built
-into corral, before replacing itself (`corral upgrade --check` only looks).
+Homebrew, `loosebox setup` downloads the Lima release Loosebox is tested with into
+`~/.loosebox/tools/lima` (checked against Lima's `SHA256SUMS`) and keeps it at that version.
+**`loosebox upgrade`** keeps the binary current: it verifies each new release with the same key, built
+into loosebox, before replacing itself (`loosebox upgrade --check` only looks).
 
 ### Linux (experimental)
 
-Corral runs on Linux with the same commands and the same boundary. Boxes run on QEMU/KVM instead of
+Loosebox runs on Linux with the same commands and the same boundary. Boxes run on QEMU/KVM instead of
 Apple Virtualization, and CI boots real boxes on Linux for every pull request. It is marked
 experimental because it has had less time in daily use than the Mac path.
 
@@ -229,18 +225,18 @@ experimental because it has had less time in daily use than the Mac path.
   (`sudo usermod -aG kvm $USER`, then log in again).
 - **QEMU**: `sudo apt install qemu-system-x86 qemu-utils ovmf` (arm64: `qemu-system-arm qemu-utils
   qemu-efi-aarch64`), or `sudo dnf install qemu-kvm qemu-img edk2-ovmf` on Fedora.
-- **Corral and Lima**: `brew install corral-sh/tap/corral` with Homebrew on Linux. Or run
+- **Loosebox and Lima**: `brew install loosebox/tap/loosebox` with Homebrew on Linux. Or run
   `install.sh` from a checkout: without Homebrew it installs Lima from its GitHub release
-  (checksum-verified) into `~/.corral/tools/lima`, and builds Corral with your Go. Or take the
-  [release binary](#install) with no Homebrew and no Go: `corral setup` then fetches Lima.
+  (checksum-verified) into `~/.loosebox/tools/lima`, and builds Loosebox with your Go. Or take the
+  [release binary](#install) with no Homebrew and no Go: `loosebox setup` then fetches Lima.
 
-`corral doctor` checks all of it and names the fix. What differs from macOS:
+`loosebox doctor` checks all of it and names the fix. What differs from macOS:
 
 | | macOS | Linux |
 |---|---|---|
 | VM | Apple Virtualization (`vz`) | QEMU with KVM |
 | Project mount | virtiofs | 9p (no `virtiofsd` needed; measured as fast as virtiofs) |
-| Golden clones and snapshots | APFS clonefile | thin qcow2 overlays on a read-only base in `~/.corral/goldens/` |
+| Golden clones and snapshots | APFS clonefile | thin qcow2 overlays on a read-only base in `~/.loosebox/goldens/` |
 | `keychain_env` | macOS Keychain | refused with the remedy: export the variable or use `env_file` |
 | `rosetta` | Apple Silicon | refused (amd64 boxes need an amd64 host) |
 | Box memory (`list`, dashboard, `memory_reserve`) | `footprint(1)` of the VM process | resident memory of the QEMU process |
@@ -251,31 +247,31 @@ Both host mounts are slow for trees with many small files, and 9p a little more 
 Then:
 
 ```bash
-corral setup           # 1 minute: prerequisites + defaults (CPUs, RAM, toolchains…)
+loosebox setup           # 1 minute: prerequisites + defaults (CPUs, RAM, toolchains…)
 cd ~/Code/<project>
-corral claude          # builds the box, starts Claude Code inside it
-corral codex           # or Codex, or `corral agy` for Antigravity (see Agents below)
+loosebox claude          # builds the box, starts Claude Code inside it
+loosebox codex           # or Codex, or `loosebox agy` for Antigravity (see Agents below)
 ```
 
 Log in once inside the box: `/login` in Claude, `codex login --device-auth` for Codex, `agy` for
-Antigravity (it prints a URL; paste the code back). The login is stored in `~/.corral/agents/<agent>`
+Antigravity (it prints a URL; paste the code back). The login is stored in `~/.loosebox/agents/<agent>`
 and reused by every box (`agent_state = "shared"`). Or export the agent's API key on your machine and it
 is forwarded to that agent's sessions.
 
-**Upgrading later:** `corral upgrade` runs `brew upgrade`, or for a checkout install pulls and
+**Upgrading later:** `loosebox upgrade` runs `brew upgrade`, or for a checkout install pulls and
 rebuilds, or for a downloaded release binary replaces itself with the latest release after
-verifying its signature (`corral upgrade --check` only looks). A release that changes the Lima template (mounts, provisioning, resources; the changelog
-says so) leaves existing boxes showing *config changed* in `corral list`. Run `corral rebuild` once
+verifying its signature (`loosebox upgrade --check` only looks). A release that changes the Lima template (mounts, provisioning, resources; the changelog
+says so) leaves existing boxes showing *config changed* in `loosebox list`. Run `loosebox rebuild` once
 per box to pick it up.
 
 ## Agents
 
 | | **Claude Code** | **Codex CLI** | **Antigravity CLI** (Google) |
 |---|---|---|---|
-| Launch | `corral claude` | `corral codex` | `corral agy` (or `corral antigravity`) |
+| Launch | `loosebox claude` | `loosebox codex` | `loosebox agy` (or `loosebox antigravity`) |
 | Installed | by default | when `agents` (or `default_agent`) names it | when `agents` names `antigravity` |
 | Log in once | `/login` inside Claude | `codex login --device-auth` | `agy`, then paste the code back |
-| State | `~/.corral/agents/claude` | `~/.corral/agents/codex` | `~/.corral/agents/antigravity` |
+| State | `~/.loosebox/agents/claude` | `~/.loosebox/agents/codex` | `~/.loosebox/agents/antigravity` |
 
 <details>
 <summary><b>Full agent reference</b>: install source, forwarded variables, flags, broker hosts, imported config</summary>
@@ -288,7 +284,7 @@ per box to pick it up.
 | Host variables forwarded (to its own sessions only) | `ANTHROPIC_API_KEY`, `CLAUDE_CODE_OAUTH_TOKEN` | `OPENAI_API_KEY`, `CODEX_API_KEY` | none: sign-in only (API-key auth is not verified yet) |
 | Yolo (default) | `--dangerously-skip-permissions` | `--dangerously-bypass-approvals-and-sandbox` | `--dangerously-skip-permissions` |
 | `--ask` | Claude's own prompts | Codex's approval prompts, with `--sandbox danger-full-access`: Codex's Linux sandbox needs user namespaces that Ubuntu 24.04's AppArmor denies in the box, so the VM is the sandbox | Antigravity's own prompts; its `--sandbox` stays opt-in |
-| State (login, settings, history) | `~/.corral/agents/claude` (`CLAUDE_CONFIG_DIR`) | `~/.corral/agents/codex` (`CODEX_HOME`) | `~/.corral/agents/antigravity`; `~/.gemini` and `~/.config/antigravity` in the box are links into it (agy has no variable to relocate them) |
+| State (login, settings, history) | `~/.loosebox/agents/claude` (`CLAUDE_CONFIG_DIR`) | `~/.loosebox/agents/codex` (`CODEX_HOME`) | `~/.loosebox/agents/antigravity`; `~/.gemini` and `~/.config/antigravity` in the box are links into it (agy has no variable to relocate them) |
 | Broker hosts it adds | `api.anthropic.com`, `*.anthropic.com`, `platform.claude.com` | `api.openai.com`, `auth.openai.com`, `chatgpt.com` | `oauth2`, `www`, `daily-cloudcode-pa`, `cloudcode-pa`, `aicode`, `businessaicode` `.googleapis.com` |
 | `--import-config` copies | `~/.claude/{CLAUDE.md,settings.json,skills,agents,commands}` | `~/.codex/{config.toml,AGENTS.md,prompts,skills}` | `~/.gemini/{GEMINI.md,config/skills,config/workflows,antigravity-cli/settings.json}` |
 
@@ -297,23 +293,23 @@ per box to pick it up.
 Enable Codex for every box, or for one:
 
 ```toml
-# ~/.corral/config.toml (every box), or ~/.corral/projects/<box>.toml (one box)
-agents = ["codex"]                 # unioned with the default ["claude"]; then `corral rebuild <box>`
-# agents = ["antigravity"]         # Google's Antigravity CLI (`corral agy`)
+# ~/.loosebox/config.toml (every box), or ~/.loosebox/projects/<box>.toml (one box)
+agents = ["codex"]                 # unioned with the default ["claude"]; then `loosebox rebuild <box>`
+# agents = ["antigravity"]         # Google's Antigravity CLI (`loosebox agy`)
 
 # a Codex-only box:  agents = []  +  default_agent = "codex"
 ```
 
-A repository may put `agents` in its `.corral.toml` too, since it only installs a CLI in the guest.
+A repository may put `agents` in its `.loosebox.toml` too, since it only installs a CLI in the guest.
 But an agent **only the repository** enabled gets its own empty login in that box (your shared
-`~/.corral/agents/<agent>` is not mounted for it) and, in broker mode, none of its API hosts. The
+`~/.loosebox/agents/<agent>` is not mounted for it) and, in broker mode, none of its API hosts. The
 launcher says so and names the line for your own file. Launching an agent the box was not built with
-names the file to edit and the `rebuild` it takes. `corral agents` lists both and whether a login is
+names the file to edit and the `rebuild` it takes. `loosebox agents` lists both and whether a login is
 stored.
 
 Antigravity's self-update is turned off in the box (`AGY_CLI_DISABLE_AUTO_UPDATE=true`; a rebuild
 updates it). In broker mode its usage logging to `play.googleapis.com`, which has no opt-out, shows
-up as recurring denials in `corral egress`; the agent works without it. Adding an agent is a template
+up as recurring denials in `loosebox egress`; the agent works without it. Adding an agent is a template
 change for that box only: a Claude-only box renders exactly as before, so existing boxes are not
 drifted.
 
@@ -321,36 +317,36 @@ drifted.
 
 | Command | What it does |
 |---|---|
-| `corral claude` · `corral codex` · `corral agy` `[-- args]` | Start the agent in this project's box (`--ask` keeps the agent's own prompts) |
-| `corral` | **Dashboard**: every box, status, live CPU/RAM/disk. `enter` launches, `h` shell, `s` start/stop, `l` log pane, `x` delete |
-| `corral shell` | Interactive shell in the box |
-| `corral run <cmd>` | One command in the box, e.g. `corral run make test` |
-| `corral list [--json]` · `info` · `logs` | Status table (read-only; `--json` adds live guest metrics per running box) · details of one box · boot/provisioning log |
-| `corral stop [--all]` | Free the RAM; the next start takes ≈ 20 s |
-| `corral rebuild` | Apply config changes (resources, toolchains, mounts) |
-| `corral code` | Open the project *inside the box* in VS Code (`--editor cursor` / `jetbrains`) over SSH |
-| `corral egress` | Network mode, allow-list, every destination the box attempted (allowed/denied, with counts) and its API-broker calls; `--log` for the raw per-box record |
-| `corral snapshot create <tag>` | Snapshot the box disk (copy-on-write, instant); `restore` rolls back |
-| `corral undo` | Roll back to the snapshot taken at the last session start (`snapshot = "auto"`) |
-| `corral audit` | Who launched what, where, with which variables |
-| `corral doctor [box]` | Check the host. **With a box**: preflight from inside it (agent, toolchains, controls active, every `git_tokens` host and `egress` entry reachable, granted variables set, provision scripts OK); `--json`; `run --preflight` gates a session on it |
-| `corral agents import claude` (or `codex`) | Copy your `~/.claude` commands, skills, agents, settings and `CLAUDE.md` (or `~/.codex` config, `AGENTS.md`, prompts and skills) into the agent's box state, never credentials; every box sees them |
-| `corral gc` | Stop boxes idle longer than their `idle_stop` (also runs on launch and in the dashboard, never from `list`) |
-| `corral delete` | Remove the VM; the project and the login are kept |
+| `loosebox claude` · `loosebox codex` · `loosebox agy` `[-- args]` | Start the agent in this project's box (`--ask` keeps the agent's own prompts) |
+| `loosebox` | **Dashboard**: every box, status, live CPU/RAM/disk. `enter` launches, `h` shell, `s` start/stop, `l` log pane, `x` delete |
+| `loosebox shell` | Interactive shell in the box |
+| `loosebox run <cmd>` | One command in the box, e.g. `loosebox run make test` |
+| `loosebox list [--json]` · `info` · `logs` | Status table (read-only; `--json` adds live guest metrics per running box) · details of one box · boot/provisioning log |
+| `loosebox stop [--all]` | Free the RAM; the next start takes ≈ 20 s |
+| `loosebox rebuild` | Apply config changes (resources, toolchains, mounts) |
+| `loosebox code` | Open the project *inside the box* in VS Code (`--editor cursor` / `jetbrains`) over SSH |
+| `loosebox egress` | Network mode, allow-list, every destination the box attempted (allowed/denied, with counts) and its API-broker calls; `--log` for the raw per-box record |
+| `loosebox snapshot create <tag>` | Snapshot the box disk (copy-on-write, instant); `restore` rolls back |
+| `loosebox undo` | Roll back to the snapshot taken at the last session start (`snapshot = "auto"`) |
+| `loosebox audit` | Who launched what, where, with which variables |
+| `loosebox doctor [box]` | Check the host. **With a box**: preflight from inside it (agent, toolchains, controls active, every `git_tokens` host and `egress` entry reachable, granted variables set, provision scripts OK); `--json`; `run --preflight` gates a session on it |
+| `loosebox agents import claude` (or `codex`) | Copy your `~/.claude` commands, skills, agents, settings and `CLAUDE.md` (or `~/.codex` config, `AGENTS.md`, prompts and skills) into the agent's box state, never credentials; every box sees them |
+| `loosebox gc` | Stop boxes idle longer than their `idle_stop` (also runs on launch and in the dashboard, never from `list`) |
+| `loosebox delete` | Remove the VM; the project and the login are kept |
 
 The first run in a project asks before building its box (a wrong directory is a 3 GB accident):
-`--yes` skips the question and `--no-create` refuses instead. Non-interactive runs (`CORRAL_PLAIN=1`,
+`--yes` skips the question and `--no-create` refuses instead. Non-interactive runs (`LOOSEBOX_PLAIN=1`,
 no TTY) never ask. Every command accepts `-C <dir>` to act on another project and `--box <name>` to
-pick a box explicitly. Tab completion: `corral completion zsh`.
+pick a box explicitly. Tab completion: `loosebox completion zsh`.
 
 ## Configuration
 
 Three TOML files, resolved **flags › host per-project › project › global › defaults**. Lists
-(packages, env, mounts…) are unioned, so a project adds to the global set. `corral config` prints the
+(packages, env, mounts…) are unioned, so a project adds to the global set. `loosebox config` prints the
 resolved result and which files contributed. Changing anything that shapes the VM marks the box as
-*drifted* until you `corral rebuild`.
+*drifted* until you `loosebox rebuild`.
 
-**`~/.corral/config.toml`**, yours, written by `corral setup`:
+**`~/.loosebox/config.toml`**, yours, written by `loosebox setup`:
 
 ```toml
 default_agent  = "claude"
@@ -362,7 +358,7 @@ toolchains     = ["node"]            # node | go | python | docker | java | andr
 yolo           = true                # skip the agent's own permission prompts
 stop_on_exit   = false
 idle_stop      = "30m"               # stop a box with no session for 30m ("off" to keep RAM held)
-snapshot       = "auto"              # clone the box disk at each session start; `corral undo` rolls back
+snapshot       = "auto"              # clone the box disk at each session start; `loosebox undo` rolls back
 snapshots_keep = 3
 git_identity   = true                # forward user.name / user.email only
 git_tokens     = { "git.example.com" = "MY_TOKEN" }       # HTTPS pushes from the box (user oauth2)
@@ -370,8 +366,8 @@ git_tokens     = { "git.example.com" = "MY_TOKEN" }       # HTTPS pushes from th
 # git_tokens = { "git.example.com" = { token = "DEPLOY_TOKEN", user = "gitlab+deploy-token-1" } }
 ```
 
-**`<project>/.corral.toml`**, the repository's. Commit it so the team shares one box definition
-(`corral config init` writes a commented template):
+**`<project>/.loosebox.toml`**, the repository's. Commit it so the team shares one box definition
+(`loosebox config init` writes a commented template):
 
 ```toml
 toolchains       = ["node", "go", "docker"]
@@ -386,13 +382,13 @@ readonly_project = true                              # a project may tighten, ne
 profile          = "strict"                          # or one named bundle instead of the keys above
 ```
 
-**`~/.corral/projects/<box>.toml`**, yours, per project, outside the repo (`corral config init --host`
+**`~/.loosebox/projects/<box>.toml`**, yours, per project, outside the repo (`loosebox config init --host`
 writes a template). This is where per-project privilege goes, now that the repo file cannot grant it:
 `ssh_agent = true` for one project, an extra mount, a token for a second git host. It wins over the
-repo file and is keyed by the **effective box name**: `~/.corral/projects/<name>.toml` for a box named
+repo file and is keyed by the **effective box name**: `~/.loosebox/projects/<name>.toml` for a box named
 with `--box <name>` (or `name =`), otherwise the file of the name derived from the project path. So a
 runner that names its own boxes gets its per-box `readonly_project`, `mounts`, `egress` and
-`env_file` like everyone else. `corral config` shows which file applies.
+`env_file` like everyone else. `loosebox config` shows which file applies.
 
 ### What a repository may set
 
@@ -400,7 +396,7 @@ runner that names its own boxes gets its per-box `readonly_project`, `mounts`, `
 to sandbox, so it can only shape the guest. Keys that widen what the box reaches on your machine
 (`ssh_agent`, `mounts`, `git_tokens`, `forward_env`, `env_from_host`, `keychain_env`, `name`, and bare
 `"KEY"` entries in `env` that forward a host variable) are refused there and the box does not start;
-put them in `~/.corral/config.toml`. `yolo`, `readonly_project`, `agent_state`, `no_env_passthrough`,
+put them in `~/.loosebox/config.toml`. `yolo`, `readonly_project`, `agent_state`, `no_env_passthrough`,
 `protect_git_metadata` and `network` may only be made stricter by a project, and `cpus` / `memory` are
 capped against the host.
 
@@ -418,11 +414,11 @@ file or flag set them.
 | `"strict"` | `network = "broker"` + `agent_state = "isolated"`, `ssh_agent = false`, `no_env_passthrough = true`, `protect_git_metadata = true` |
 
 A project may raise the profile, never lower it; `--profile strict` raises it for one launch;
-`corral info` prints the effective profile.
+`loosebox info` prints the effective profile.
 
 `strict` means **no ambient environment**. `forward_env` and the agent's own credential variables
 (Claude's `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY`; Codex's `OPENAI_API_KEY`, `CODEX_API_KEY`)
-are *not* forwarded even when the host has them: `corral config` marks `forward_env` as suppressed and
+are *not* forwarded even when the host has them: `loosebox config` marks `forward_env` as suppressed and
 the launcher warns per dropped variable. The explicit paths still work under `strict` and are the
 intended ones: `keychain_env`, `env_from_host`, `env`, `env_file`, or `api_brokers` so the token never
 enters the box at all.
@@ -432,12 +428,12 @@ enters the box at all.
 | `network =` | Egress | Enforced |
 |---|---|---|
 | `"full"` (default) | outbound internet, like a container | — |
-| `"broker"` | **only the hosts in `egress`**, through an allow-list proxy `corral` runs on your machine (`127.0.0.1:<port>`, loopback only); everything else, DNS included, is rejected in the guest and `sudo` is removed | decision on the host (outside the boundary); funnel in the guest (nftables) |
+| `"broker"` | **only the hosts in `egress`**, through an allow-list proxy `loosebox` runs on your machine (`127.0.0.1:<port>`, loopback only); everything else, DNS included, is rejected in the guest and `sudo` is removed | decision on the host (outside the boundary); funnel in the guest (nftables) |
 | `"offline"` | nothing except the host itself | guest (nftables), `sudo` removed |
 
 A project may tighten `full → broker → offline`, never loosen. `egress` is **trusted-only**: a
 repository cannot add hosts. It may ask in its README, and you copy them into
-`~/.corral/projects/<box>.toml`:
+`~/.loosebox/projects/<box>.toml`:
 
 ```toml
 network = "broker"
@@ -447,7 +443,7 @@ egress  = ["registry.npmjs.org", "*.golang.org", "proxy.golang.org", "git.exampl
 On top of `egress`, each installed agent adds its own API and login hosts: Claude's
 `api.anthropic.com`, `*.anthropic.com` and `platform.claude.com` (the OAuth token refresh); Codex's
 `api.openai.com`, `auth.openai.com` and `chatgpt.com`; Antigravity's six `*.googleapis.com` hosts (see
-[Agents](#agents)). Hosts named in `git_tokens` are added automatically. `corral egress` prints the
+[Agents](#agents)). Hosts named in `git_tokens` are added automatically. `loosebox egress` prints the
 effective list.
 
 Entries are exact hosts or `*.suffix` (subdomains only), ports 80/443 unless `:port` is given; IP
@@ -457,9 +453,9 @@ is not carried; use `git_tokens` over https. The broker is a child process start
 stopped with it (no daemon); a session refuses to start if it is not answering.
 
 Every destination the box **attempts** through the broker, allowed or denied, is recorded by name in
-`~/.corral/logs/egress-<box>.jsonl`, with a marker per session, so "what did that run try to reach?"
-is answered after the fact. `corral egress` shows the destinations deduplicated with counts (denied
-first) and the fix for a blocked install; `corral egress <box> --log` prints the record in order,
+`~/.loosebox/logs/egress-<box>.jsonl`, with a marker per session, so "what did that run try to reach?"
+is answered after the fact. `loosebox egress` shows the destinations deduplicated with counts (denied
+first) and the fix for a blocked install; `loosebox egress <box> --log` prints the record in order,
 `--since 24h` narrows it, `--json` feeds a supervisor. The log outlives the box (`gc` removes it 14
 days after a delete). Provisioning (toolchains, packages, project scripts) still runs online on first
 boot; the lockdown follows it.
@@ -470,7 +466,7 @@ A reviewer inside a box needs an API, such as a code host or an issue tracker. H
 token is the broadest credential in the narrowest place. `api_brokers` puts the credential on the host instead:
 
 ```toml
-# ~/.corral/config.toml: trusted layers only; a repository cannot grant a credential
+# ~/.loosebox/config.toml: trusted layers only; a repository cannot grant a credential
 [[api_brokers]]
 name     = "review"
 upstream = "https://api.example.com"
@@ -490,18 +486,18 @@ user     = "me@example.com"
 allow    = ["GET /api/issues/*"]
 ```
 
-Inside the box the route is `$CORRAL_API_REVIEW` (`http://192.168.5.2:<port>/review`):
+Inside the box the route is `$LOOSEBOX_API_REVIEW` (`http://192.168.5.2:<port>/review`):
 
 ```bash
-curl -s "$CORRAL_API_REVIEW/v1/projects/42/changes/7/diff"    # 200, via the host
-curl -s -X DELETE "$CORRAL_API_REVIEW/v1/projects/42"         # 403 api-denied
+curl -s "$LOOSEBOX_API_REVIEW/v1/projects/42/changes/7/diff"    # 200, via the host
+curl -s -X DELETE "$LOOSEBOX_API_REVIEW/v1/projects/42"         # 403 api-denied
 ```
 
 The broker on the host matches method + path against `allow` (`*` one segment, `**` the rest), drops
 any credential the box sent, adds the real one and forwards over TLS. The token is never in the box's
 environment, files or process list; a compromised session can make exactly the listed calls and no
 other. Every call is audited (method, path, status, never a body) in the audit log and in the box's
-egress log, and `corral egress <box>` shows the routes, counts and recent denials. Works in
+egress log, and `loosebox egress <box>` shows the routes, counts and recent denials. Works in
 `network = "full"` and `"broker"` (the route uses the same gateway port the firewall already
 permits); `doctor <box>` probes each route. Not available in `offline`.
 
@@ -513,8 +509,8 @@ permits); `doctor <box>` probes each route. Not available in `offline`.
 | `"clone"` | **nothing from the host.** At session start the box clones the repository (origin + current branch of your checkout, or `--repo URL[@ref]` with no checkout at all) into the same path, using your `git_tokens` credential | only what the agent **pushes** | review/audit sessions, the unattended queue, untrusted repositories: there is nothing a hostile checkout can leave for your machine to run |
 
 ```bash
-corral claude --repo git@git.example.com:group/project.git@feature/x   # no checkout needed
-cd ~/Code/project && corral claude --dry-run    # with source = "clone" in config: shows what would be cloned
+loosebox claude --repo git@git.example.com:group/project.git@feature/x   # no checkout needed
+cd ~/Code/project && loosebox claude --dry-run    # with source = "clone" in config: shows what would be cloned
 ```
 
 Clone mode needs `git_tokens = { "<host>" = "<HOST_VAR>" }` for the origin host in your global config
@@ -523,9 +519,9 @@ Clone mode needs `git_tokens = { "<host>" = "<HOST_VAR>" }` for the origin host 
 mode and skipped. `source = "sync"` (copy in, reviewed diff, write back once) is planned.
 
 **Editing in clone mode:** there is no host checkout to edit, so attach an editor to the box.
-`corral code` opens the project in VS Code's Remote-SSH (`--editor cursor` likewise;
+`loosebox code` opens the project in VS Code's Remote-SSH (`--editor cursor` likewise;
 `--editor jetbrains` prints the Gateway settings). It connects to the ssh alias `lima-<box>`. Lima
-regenerates the box's `ssh.config` (and port) on every start, so Corral keeps `~/.corral/ssh/config`
+regenerates the box's `ssh.config` (and port) on every start, so Loosebox keeps `~/.loosebox/ssh/config`
 with one `Include` per box and, after asking once (or with `--yes`), adds a single `Include` of that
 file to `~/.ssh/config`. Nothing else in `~/.ssh` is touched, and the same alias works for
 `ssh lima-<box>` and in mount mode to inspect the guest.
@@ -543,10 +539,10 @@ measured `yarn install` at **1453 s on the mount against 50 s on the box disk** 
 box_dirs = ["node_modules", ".dart_tool", "build", ".gradle"]
 ```
 
-Each one is bind-mounted from the box's own disk (`/corral/local/<dir>`, owned by the box user) over
+Each one is bind-mounted from the box's own disk (`/loosebox/local/<dir>`, owned by the box user) over
 the project path before every session, so installs and builds run at disk speed and the rest of the
 checkout stays live on the host. The host sees the directory **empty**: run installs in the box, not on
-both sides. Contents survive reboots, not `corral rebuild`. Entries are confined to the project
+both sides. Contents survive reboots, not `loosebox rebuild`. Entries are confined to the project
 (relative, no `..`, never `.git`); a repository may set this key (it only shapes the guest). Not
 applied in clone mode, where everything is on the box disk already.
 
@@ -558,7 +554,7 @@ finished, nftables inside the box rejects every outbound connection except to th
 `disk`) are removed so the agent cannot lift the rule. This happens before any repository `provision`
 script runs, and again before every session. The box is fully provisioned first, so toolchains and
 the agent still install; anything else must be added via `packages` / `provision` and a
-`corral rebuild`. A project may set this but never unset it.
+`loosebox rebuild`. A project may set this but never unset it.
 
 ### Hidden paths
 
@@ -580,13 +576,13 @@ the host, or use `git config --global` for box-local ones.
 
 `rosetta = true` turns on Lima's Rosetta 2 integration (Apple Silicon Macs only; refused on Linux): amd64 ELF binaries and
 `docker run --platform linux/amd64` run near-native inside the arm64 box, without an emulated x86 VM.
-It needs a rebuild; `corral doctor` tells you if Rosetta is not installed on the Mac.
+It needs a rebuild; `loosebox doctor` tells you if Rosetta is not installed on the Mac.
 
 ## Agent state — where the login lives
 
 | `agent_state =` | The box sees | Trade-off |
 |---|---|---|
-| `"shared"` (default) | `~/.corral/agents/<agent>` mounted read-write | one login for every box; a compromised box can read **or overwrite** the login all the others use |
+| `"shared"` (default) | `~/.loosebox/agents/<agent>` mounted read-write | one login for every box; a compromised box can read **or overwrite** the login all the others use |
 | `"seeded"` | a read-only copy of that directory, copied onto the box's own disk at first boot | the box starts logged in but later refreshes stay local, so an overwrite cannot reach other boxes; the token copy is still readable inside. **One box per seed:** Claude Code's refresh token is single-use (measured). The first copy to refresh invalidates every other copy *including the host login*, so a second seeded box fails at the first token expiry with "OAuth session expired". Not a default for that reason |
 | `"isolated"` | nothing | log in once per box; nothing of your host login enters it |
 
@@ -598,7 +594,7 @@ until then `isolated` is the only mode that keeps the host login out entirely.
 ### Tokens from the Keychain or a file
 
 The token does not have to live in every shell. `keychain_env = ["CLAUDE_CODE_OAUTH_TOKEN"]` in
-`~/.corral/config.toml` reads it at launch from the macOS Keychain (a generic password whose
+`~/.loosebox/config.toml` reads it at launch from the macOS Keychain (a generic password whose
 *service* is the variable name) and forwards it over SSH like any other variable:
 
 ```bash
@@ -607,13 +603,13 @@ security add-generic-password -a "$USER" -s CLAUDE_CODE_OAUTH_TOKEN -w '<token>'
 
 An exported variable wins, and a missing item refuses to start. The Keychain is macOS-only: on Linux,
 `keychain_env` refuses with the remedy, which is to export the variable or use `env_file` (below). Trusted layers only: a repository
-cannot name a Keychain item. macOS asks once per binary whether `corral` may read the item. A failure
+cannot name a Keychain item. macOS asks once per binary whether `loosebox` may read the item. A failure
 names its cause: *no item* (add one), *cannot be unlocked here* (no GUI session; see `env_file` below)
-or *exists but this process may not read it* (add the item with `-A`, or `-T /path/to/corral`; do not
+or *exists but this process may not read it* (add the item with `-A`, or `-T /path/to/loosebox`; do not
 add a second item).
 
 On a host with no login session (a Mac mini running a queue under launchd) or a Linux host, there is no unlocked
-login keychain, so `keychain_env` has nothing to read. `env_file = "~/.corral/env"` (trusted layers only)
+login keychain, so `keychain_env` has nothing to read. `env_file = "~/.loosebox/env"` (trusted layers only)
 names a `KEY=value` file consulted after the exported environment and before the Keychain. It must be
 a regular file you own, mode 0600, under your home directory, or the launch refuses. Values never
 appear in logs: the audit records `NAME<-env_file`.
@@ -629,8 +625,8 @@ The box does not see `~/.claude` (that is the point), so a `/review-mr` command 
 
 | | How | When |
 |---|---|---|
-| **Import (copy)** | `corral agents import claude`, or `corral claude --import-config` once | the usual case: `~/.claude/{CLAUDE.md,settings.json,skills,agents,commands}` are copied into the agent's box state (`~/.corral/agents/claude`), which every box mounts. Credentials are never copied. Re-run after you change a command. |
-| **Mount (live)** | in `~/.corral/config.toml` or the per-project host file: `mounts = ["~/Code/team-skills/commands:/corral/agents/claude/commands:ro"]` | a shared team repository of skills that should update without re-importing. Read-only, trusted layers only: a repository cannot mount anything. |
+| **Import (copy)** | `loosebox agents import claude`, or `loosebox claude --import-config` once | the usual case: `~/.claude/{CLAUDE.md,settings.json,skills,agents,commands}` are copied into the agent's box state (`~/.loosebox/agents/claude`), which every box mounts. Credentials are never copied. Re-run after you change a command. |
+| **Mount (live)** | in `~/.loosebox/config.toml` or the per-project host file: `mounts = ["~/Code/team-skills/commands:/loosebox/agents/claude/commands:ro"]` | a shared team repository of skills that should update without re-importing. Read-only, trusted layers only: a repository cannot mount anything. |
 
 A copy is what a policy of *skills over MCPs* wants: nothing inside the box self-updates, and the
 audit log shows what was imported and when.
@@ -669,9 +665,9 @@ toolchains         = ["flutter", "android", "java"]
 toolchain_versions = { flutter = "3.44.2" }                      # or "3.44.2@<40-hex commit>" to verify the commit too
 ```
 
-`toolchain_versions` is merged per toolchain, later layers winning: a pin in `~/.corral/config.toml`
-is a default the repository's `.corral.toml` can override, and one in the trusted
-`~/.corral/projects/<box>.toml` overrides the repository. It is a reproducibility control, not a
+`toolchain_versions` is merged per toolchain, later layers winning: a pin in `~/.loosebox/config.toml`
+is a default the repository's `.loosebox.toml` can override, and one in the trusted
+`~/.loosebox/projects/<box>.toml` overrides the repository. It is a reproducibility control, not a
 containment one: code in the box can always fetch another runtime into the user's home.
 
 Each pinned release is its own golden image (the version is part of its identity), so two projects on
@@ -707,7 +703,7 @@ Anything else: `packages = [...]` (apt) or a `provision` script. The agent can a
 
 `provision = ["scripts/box-setup.sh"]` runs repository scripts at the end of provisioning (they re-run
 on every boot, so keep them idempotent). A script runs **as the box user**; add the line
-`# corral: system` to run it as root. That is allowed in `network = "full"` only, because in
+`# loosebox: system` to run it as root. That is allowed in `network = "full"` only, because in
 offline/broker mode a repository must not be able to pre-empt the in-guest controls. For the same
 reason a script there runs **without `sudo` or the `docker` group**: they are dropped before project
 scripts run, so install system packages with `packages = [...]` instead. Every script gets a generated
@@ -715,39 +711,39 @@ header, so these are always defined:
 
 | Variable | Value |
 |---|---|
-| `CORRAL_USER` / `CORRAL_HOME` | the box user and their home. They carry your **uid on the host**, so `uid 1000` and `SUDO_USER` are both wrong; `chown "$CORRAL_USER"` what you install |
-| `CORRAL_NETWORK` / `CORRAL_SOURCE` | `full` \| `broker` \| `offline`, `mount` \| `clone` |
+| `LOOSEBOX_USER` / `LOOSEBOX_HOME` | the box user and their home. They carry your **uid on the host**, so `uid 1000` and `SUDO_USER` are both wrong; `chown "$LOOSEBOX_USER"` what you install |
+| `LOOSEBOX_NETWORK` / `LOOSEBOX_SOURCE` | `full` \| `broker` \| `offline`, `mount` \| `clone` |
 
-A script that exits non-zero **fails the start**: `corral` reports
-`provision script scripts/box-setup.sh exited 1 — see corral logs <box>` instead of starting a session
-in a half-provisioned box. Fix the script and `corral rebuild`.
+A script that exits non-zero **fails the start**: `loosebox` reports
+`provision script scripts/box-setup.sh exited 1 — see loosebox logs <box>` instead of starting a session
+in a half-provisioned box. Fix the script and `loosebox rebuild`.
 
 ## Snapshots and undo
 
-`corral snapshot create <tag>` clones the box's VM disk (`disk` + NVRAM) copy-on-write: an APFS clone
+`loosebox snapshot create <tag>` clones the box's VM disk (`disk` + NVRAM) copy-on-write: an APFS clone
 on macOS; on Linux a copy of the box's thin qcow2 overlay (reflinked on btrfs/XFS). Either way it is
 fast and costs only the blocks the box changed. `snapshot = "auto"` takes one at
 every session start **when the box is stopped** (the normal case with `idle_stop`; a running box is
 skipped with a note, because stopping it would cost a boot) and keeps the last `snapshots_keep`.
-`corral undo [box]` stops the box and restores the newest (`--tag` for a manual one, `--start` to boot
+`loosebox undo [box]` stops the box and restores the newest (`--tag` for a manual one, `--start` to boot
 afterwards).
 
 > [!WARNING]
 > With `source = "mount"` the **project directory is not in the snapshot**: it lives on your machine, so
 > use git. With `source = "clone"` the repository is on the VM disk and is rolled back too.
 
-Lima's own `limactl snapshot` is unimplemented for the vz driver, which is why these are Corral's (the
+Lima's own `limactl snapshot` is unimplemented for the vz driver, which is why these are Loosebox's (the
 same on both hosts).
 
 ## Unattended host — a Mac mini running a queue
 
-Corral was built for a person at a keyboard; a queue that starts one box per task (automated MR
+Loosebox was built for a person at a keyboard; a queue that starts one box per task (automated MR
 review, `@bot` replies, an issue-driven task runner) needs *bounded, machine-readable outcomes*. What
 the runner uses, in the order it matters:
 
 ```toml
-# ~/.corral/config.toml on the runner (trusted layer; a repository can set none of these)
-env_file       = "~/.corral/env"     # KEY=value, chmod 0600: launchd has no login keychain to read
+# ~/.loosebox/config.toml on the runner (trusted layer; a repository can set none of these)
+env_file       = "~/.loosebox/env"     # KEY=value, chmod 0600: launchd has no login keychain to read
 max_running    = 2                   # admission: never start a third box
 memory_reserve = "8GiB"              # …and never start one the RAM cannot carry (measured footprints)
 timeout        = "45m"               # a hung agent cannot hold a 12 GiB box indefinitely
@@ -756,7 +752,7 @@ source         = "clone"             # nothing of the runner is mounted; the box
 ```
 
 ```bash
-CORRAL_PLAIN=1 corral -C "$checkout" run --preflight --result "$out/result.json" -- claude -p "$prompt"
+LOOSEBOX_PLAIN=1 loosebox -C "$checkout" run --preflight --result "$out/result.json" -- claude -p "$prompt"
 case $? in
   0)   ;;                       # the agent finished; its output is the result
   78)  echo "config refused";;  # --preflight failed: fix the grant, do not retry
@@ -772,39 +768,39 @@ the same record the audit log gets. The full table is in
 [`docs/FEATURES.md`](docs/FEATURES.md#exit-codes-and-outcomes).
 
 - **After a host reboot** every box is stopped and nothing needs restarting. `run` boots a stopped box
-  on demand (≈ 25 s); box disks, `box_dirs` and snapshots survive, and `corral gc` / `idle_stop` keep
+  on demand (≈ 25 s); box disks, `box_dirs` and snapshots survive, and `loosebox gc` / `idle_stop` keep
   doing their job.
-- **Polling:** a supervisor may poll `corral list --json` freely. `list` is **read-only** (it never
+- **Polling:** a supervisor may poll `loosebox list --json` freely. `list` is **read-only** (it never
   stops a box; the idle sweep runs on launch, in the dashboard and via `gc`), and for every running
   box the JSON carries live `Load`, `MemUsed`/`MemTotal`, `RootUsed`/`RootSize` and `Uptime` next to
   `HostMem` (the host's real cost); a failed probe fills `MetricsErr` instead of zeros. A box booting
   for a session is never idle, however long ago its previous session ended.
-- **Disk:** `corral upgrade` prunes golden images no box references; `doctor` warns under 20 GiB or
+- **Disk:** `loosebox upgrade` prunes golden images no box references; `doctor` warns under 20 GiB or
   10 % free and names what would free the most.
-- **Credentials:** the audit log (`~/.corral/logs/sessions.jsonl`, `corral audit`) records launches,
+- **Credentials:** the audit log (`~/.loosebox/logs/sessions.jsonl`, `loosebox audit`) records launches,
   refusals, outcomes and variable names, never values.
 
 Overhead under load, measured by a tester on a 12-core/32 GB Mac with three boxes busy (a Flutter
-build plus two Claude reviews): 4.2–4.7 s per `corral run` invocation against 1.4 s idle; load
+build plus two Claude reviews): 4.2–4.7 s per `loosebox run` invocation against 1.4 s idle; load
 5.4–7.4, swap stable, total VM footprint 12.4 GB against 24 GiB of caps. The headline figure is the
 idle one.
 
 ## How it works
 
 <p align="center">
-  <img src="docs/assets/readme/lifecycle.png" width="100%" alt="The eight steps behind corral claude. On your machine: 1, you type one command in any project folder; 2, resolve the config, defaults then global then the repo file (restricted) then your per-project file (trusted) then flags; 3, render the VM template, whose hash is the box's identity, so a change shows as drift until corral rebuild; 4, get the box: on the first run clone the golden image, ready in about 15 s, otherwise snapshot and start it in 10 to 25 s; 5, build the launch from environment, Keychain items and git tokens, with only names going to the audit log. Inside the box: 6, enter over SSH, secrets riding SendEnv, while the guest re-applies git shadow, box_dirs, hide and lockdown; 7, your agent runs at the project's real path with sudo and no permission prompts. Back on your machine: 8, the exit code comes back to you and idle_stop frees the RAM later.">
+  <img src="docs/assets/readme/lifecycle.png" width="100%" alt="The eight steps behind loosebox claude. On your machine: 1, you type one command in any project folder; 2, resolve the config, defaults then global then the repo file (restricted) then your per-project file (trusted) then flags; 3, render the VM template, whose hash is the box's identity, so a change shows as drift until loosebox rebuild; 4, get the box: on the first run clone the golden image, ready in about 15 s, otherwise snapshot and start it in 10 to 25 s; 5, build the launch from environment, Keychain items and git tokens, with only names going to the audit log. Inside the box: 6, enter over SSH, secrets riding SendEnv, while the guest re-applies git shadow, box_dirs, hide and lockdown; 7, your agent runs at the project's real path with sudo and no permission prompts. Back on your machine: 8, the exit code comes back to you and idle_stop frees the RAM later.">
 </p>
 
 The box name is `<dir-slug>-<6 hex of sha256(path)>` and its template lives at
-`~/.corral/boxes/<box>.lima.yaml`. Secrets ride inside the SSH channel (`SendEnv`/`AcceptEnv`), never
+`~/.loosebox/boxes/<box>.lima.yaml`. Secrets ride inside the SSH channel (`SendEnv`/`AcceptEnv`), never
 on a command line. Inside the box you are the same user with the same UID as on the host, at the same
 path, so git, file ownership and editor paths line up. Details are in
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) and the threat model in
 [`docs/SECURITY.md`](docs/SECURITY.md).
 
-## Corral vs the alternatives
+## Loosebox vs the alternatives
 
-Several good tools now sandbox AI coding agents. What Corral combines (and, as far as we can tell, no
+Several good tools now sandbox AI coding agents. What Loosebox combines (and, as far as we can tell, no
 other public tool does all four at once) is:
 
 1. a **persistent, dedicated VM per project**: not a container, not an ephemeral sandbox;
@@ -816,7 +812,7 @@ other public tool does all four at once) is:
 
 How the closest tools compare (surveyed 2026-08; corrections welcome):
 
-| | **Corral** | [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) | [matchlock](https://github.com/jingkaihe/matchlock) | [Bromure](https://github.com/rderaison/bromure) | [katspaugh/machine](https://github.com/katspaugh/machine) |
+| | **Loosebox** | [Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) | [matchlock](https://github.com/jingkaihe/matchlock) | [Bromure](https://github.com/rderaison/bromure) | [katspaugh/machine](https://github.com/katspaugh/machine) |
 |---|---|---|---|---|---|
 | **Isolation** | dedicated Lima VM per project | microVM per workspace | microVM (Firecracker/vz) | VM per workspace (GUI workbench) | Lima VM per project |
 | **Persists per project** | ✓ | ✓ named per directory; the project is bind-mounted from the host | ephemeral by default (`--rm=false` to keep) | ✓ workspaces persist | ✓ |
@@ -828,7 +824,7 @@ How the closest tools compare (surveyed 2026-08; corrections welcome):
 Each of these is good at what it aims for. Docker Sandboxes is the closest overall (its microVM +
 proxy + secret-injection design validates the model), Bromure stacks the most security controls at
 the boundary, matchlock is the lightest, and katspaugh/machine shares the per-project-Lima-VM
-architecture. Corral's bet is that for **daily work on long-lived repositories** the unit that
+architecture. Loosebox's bet is that for **daily work on long-lived repositories** the unit that
 matters is the project, so the VM, its toolchains, its egress policy and its lifecycle should all be
 keyed on the project, in one open-source CLI with no account and no third-party sandbox image (the
 guest is a digest-pinned Ubuntu cloud image plus checksum-verified toolchains; every script is in
@@ -842,17 +838,17 @@ mounting the host Docker socket into a sandbox undoes it entirely.
 On Linux there is a lighter option: native sandboxes built on bubblewrap, namespaces or Landlock
 confine an agent process with no VM at all. They share the host kernel, though, so a kernel bug is
 an escape, and an agent that wants `sudo`, Docker or a full distribution has to be given more of the
-host. Corral's box is a separate kernel and a complete machine (root, Docker, systemd) that keeps
+host. Loosebox's box is a separate kernel and a complete machine (root, Docker, systemd) that keeps
 none of yours.
 
-**Honest trade-off:** a VM per project costs boot time and RAM that a container does not. Corral
+**Honest trade-off:** a VM per project costs boot time and RAM that a container does not. Loosebox
 spends them to buy a real boundary.
 
 ## Roadmap
 
-Corral was developed privately through 0.6; **0.7 was the first public release**. Shipped since:
+Loosebox was developed privately through 0.6; **0.7 was the first public release**. Shipped since:
 golden images, `hide`, offline mode, Rosetta, configuration trust classes, `source = "clone"`, the
-egress broker and `profile = "strict"`, `corral code`, snapshots + `undo`, `agent_state`, `box_dirs`,
+egress broker and `profile = "strict"`, `loosebox code`, snapshots + `undo`, `agent_state`, `box_dirs`,
 java/android/flutter toolchains, `keychain_env`, `doctor <box>`, the unattended-host set (`env_file`,
 admission control, `run --timeout` / `--result`, exit codes, read-only `list --json`), `api_brokers`,
 the dashboard log pane, signed releases, Codex (0.9) and Antigravity CLI (0.10) agents, and Linux
@@ -865,16 +861,16 @@ Next:
 - [ ] `source = "sync"`: copy in, reviewed diff, write back once
 - [ ] the Apple `container` driver as macOS 26 adoption grows
 
-Work items are [GitHub issues](https://github.com/corral-sh/corral/issues).
+Work items are [GitHub issues](https://github.com/loosebox/loosebox/issues).
 
 ## Development
 
 ```bash
-make build && bin/corral doctor
+make build && bin/loosebox doctor
 make test lint
 make docs                                           # regenerate docs/FEATURES.md after a command/config change
-CORRAL_PLAIN=1 bin/corral run -- claude --version   # real VM end-to-end
-make e2e                                            # scripts/e2e.sh: throwaway boxes under a temp CORRAL_HOME;
+LOOSEBOX_PLAIN=1 bin/loosebox run -- claude --version   # real VM end-to-end
+make e2e                                            # scripts/e2e.sh: throwaway boxes under a temp LOOSEBOX_HOME;
                                                     # asserts mounts, hide, git shadow, broker, offline, snapshots
 ```
 
@@ -903,7 +899,7 @@ check green (enforced by a ruleset), so a work item is never closed by a broken 
 On `vX.Y.Z` tags, [`.github/workflows/release.yml`](.github/workflows/release.yml) re-runs the gates,
 builds, **signs `SHA256SUMS` with minisign** and publishes a GitHub release with `changelog/X.Y.Z.md`
 as the notes and the binaries attached. The signature is `SHA256SUMS.minisig`; the secret key lives
-only in the `CORRAL_MINISIGN_KEY` Actions secret, and the public key is
+only in the `CORRAL_MINISIGN_KEY` Actions secret (named before the rename), and the public key is
 [`release/minisign.pub`](release/minisign.pub), printed in every release's notes. A tag build without
 the key fails rather than releasing unsigned.
 
@@ -934,7 +930,7 @@ with `make security` (needs `brew install golangci-lint shellcheck gitleaks` and
   <a href="https://corral-sh.github.io/corral/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/assets/mark-dark.svg">
-      <img src="docs/assets/mark-light.svg" width="40" height="40" alt="Corral">
+      <img src="docs/assets/mark-light.svg" width="40" height="40" alt="Loosebox">
     </picture>
   </a><br>
   <sub><b>Let it run free. Safely.</b></sub>

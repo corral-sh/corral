@@ -1,6 +1,6 @@
 package policy
 
-import "github.com/corral-sh/corral/internal/config"
+import "github.com/loosebox/loosebox/internal/config"
 
 // Profile is a named bundle of guarantees. It is data, not code paths: each
 // field that is set is a floor the resolved configuration must meet, and

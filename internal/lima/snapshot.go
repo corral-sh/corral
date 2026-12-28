@@ -12,18 +12,18 @@ import (
 	"time"
 )
 
-// Snapshots are Corral's own: `limactl snapshot` is unimplemented for the
+// Snapshots are Loosebox's own: `limactl snapshot` is unimplemented for the
 // vz driver (verified on Lima 2.2: "level=fatal msg=unimplemented"). A vz
 // instance's state is two files in its directory — the raw sparse `disk` and
 // the `vz-efi` NVRAM — so a snapshot is a copy of both under
-// <instance>/corral-snapshots/<tag>/. On APFS the copy is a clonefile:
+// <instance>/loosebox-snapshots/<tag>/. On APFS the copy is a clonefile:
 // instant and copy-on-write, so it costs only the blocks that later diverge.
 // On Linux (qemu) `disk` is a qcow2 overlay on the golden's base (see
 // FreezeDisk), so the copy holds only what the box changed; btrfs and XFS
 // reflink it.
 // The instance must be stopped for create and apply; callers ensure that.
 
-const snapshotsDirName = "corral-snapshots"
+const snapshotsDirName = "loosebox-snapshots"
 
 var snapshotFiles = []string{"disk", "vz-efi"}
 
@@ -53,7 +53,7 @@ func (c *Client) SnapshotCreate(_ context.Context, name, tag string, p Progress)
 	}
 	dst := c.snapshotDir(name, tag)
 	if _, err := os.Stat(dst); err == nil {
-		return fmt.Errorf("snapshot %q already exists (corral snapshot delete %s %s)", tag, name, tag)
+		return fmt.Errorf("snapshot %q already exists (loosebox snapshot delete %s %s)", tag, name, tag)
 	}
 	inst := c.InstanceDir(name)
 	if _, err := os.Stat(filepath.Join(inst, "disk")); err != nil {
@@ -81,7 +81,7 @@ func (c *Client) SnapshotCreate(_ context.Context, name, tag string, p Progress)
 func (c *Client) SnapshotApply(_ context.Context, name, tag string, p Progress) error {
 	src := c.snapshotDir(name, tag)
 	if _, err := os.Stat(filepath.Join(src, "disk")); err != nil {
-		return fmt.Errorf("no snapshot %q for %s (corral snapshot list %s)", tag, name, name)
+		return fmt.Errorf("no snapshot %q for %s (loosebox snapshot list %s)", tag, name, name)
 	}
 	inst := c.InstanceDir(name)
 	for _, f := range snapshotFiles {

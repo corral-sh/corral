@@ -23,7 +23,7 @@ func TestGenerateSignVerify(t *testing.T) {
 	if strings.Count(strings.TrimSpace(string(key)), "\n") != 0 {
 		t.Error("secret key must be one line (a masked CI variable)")
 	}
-	if err := os.WriteFile(file, []byte("abc  corral-darwin-arm64\n"), 0o600); err != nil {
+	if err := os.WriteFile(file, []byte("abc  loosebox-darwin-arm64\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if err := signFile(file, pub, string(key), "0.0.0-test"); err != nil {

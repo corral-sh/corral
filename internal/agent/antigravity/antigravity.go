@@ -9,7 +9,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/agent"
+	"github.com/loosebox/loosebox/internal/agent"
 )
 
 // Antigravity is Google's Antigravity CLI.
@@ -38,10 +38,10 @@ func (Antigravity) ProvisionScript() string {
 set -euo pipefail
 bin="$HOME/.local/bin/agy"
 if [ -x "$bin" ]; then
-  echo "[corral] antigravity already installed: $("$bin" --version 2>/dev/null || true)"
+  echo "[loosebox] antigravity already installed: $("$bin" --version 2>/dev/null || true)"
   exit 0
 fi
-echo "[corral] installing Antigravity CLI from antigravity.google"
+echo "[loosebox] installing Antigravity CLI from antigravity.google"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 curl -fsSL -o "$tmp/install.sh" ` + installerURL + `
 bash "$tmp/install.sh"
@@ -81,7 +81,7 @@ ln -sfn "$state/%[2]s" "$HOME/%[1]s"
 }
 
 // GuestEnv turns off the background self-update: the box's agy is provisioned
-// by Corral (rebuild updates it), and in broker mode the updater's host would
+// by Loosebox (rebuild updates it), and in broker mode the updater's host would
 // only add denials to the egress log. Only the value "true" works — "1" is
 // ignored (measured on agy 1.5.16).
 func (Antigravity) GuestEnv(string) map[string]string {
@@ -146,7 +146,7 @@ func (Antigravity) HostConfigImports() map[string]string {
 
 // LoginHint implements agent.Agent.
 func (Antigravity) LoginHint() string {
-	return "Run `agy` inside the box once: open the URL it prints on your machine, sign in with Google and paste the code back; the login is stored in ~/.corral/agents/antigravity and reused by every box."
+	return "Run `agy` inside the box once: open the URL it prints on your machine, sign in with Google and paste the code back; the login is stored in ~/.loosebox/agents/antigravity and reused by every box."
 }
 
 // EgressHosts implements agent.Agent. Measured on agy 1.5.16 in a broker box
@@ -155,7 +155,7 @@ func (Antigravity) LoginHint() string {
 // aicode. cloudcode-pa and businessaicode are the production siblings the
 // binary selects by account tier; that login did not exercise them. Left out
 // on purpose: play.googleapis.com (usage logging, no opt-out found — it shows
-// as recurring denials in `corral egress`), lh3.googleusercontent.com (profile
+// as recurring denials in `loosebox egress`), lh3.googleusercontent.com (profile
 // picture) and www.gstatic.com; the agent works without them.
 func (Antigravity) EgressHosts() []string {
 	return []string{
@@ -166,7 +166,7 @@ func (Antigravity) EgressHosts() []string {
 }
 
 // tokenFile is where agy keeps its Google login when it runs over SSH (every
-// Corral session does): file-based storage instead of a keyring.
+// Loosebox session does): file-based storage instead of a keyring.
 const tokenFile = "gemini/antigravity-cli/antigravity-oauth-token"
 
 // LoggedIn implements agent.Agent.
@@ -175,7 +175,7 @@ func (Antigravity) LoggedIn(stateDir string, _ func(string) string) bool {
 	return err == nil
 }
 
-// Aliases implements agent.Aliaser: `corral agy`, the binary's own name.
+// Aliases implements agent.Aliaser: `loosebox agy`, the binary's own name.
 func (Antigravity) Aliases() []string { return []string{"agy"} }
 
 func shellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }

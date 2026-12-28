@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/agent"
+	"github.com/loosebox/loosebox/internal/agent"
 )
 
 func TestRegistered(t *testing.T) {
@@ -16,7 +16,7 @@ func TestRegistered(t *testing.T) {
 		t.Fatal("antigravity not registered")
 	}
 	if al, ok := a.(agent.Aliaser); !ok || strings.Join(al.Aliases(), ",") != "agy" {
-		t.Error("`corral agy` alias missing")
+		t.Error("`loosebox agy` alias missing")
 	}
 }
 

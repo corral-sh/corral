@@ -1,4 +1,4 @@
-// Package selfupdate upgrades a release-binary install of corral in place:
+// Package selfupdate upgrades a release-binary install of loosebox in place:
 // it fetches the latest GitHub release, verifies SHA256SUMS against the
 // minisign public key built into this binary, checks the binary's SHA-256
 // against it and only then replaces the running executable.
@@ -35,7 +35,7 @@ import (
 var publicKey []byte
 
 // Repo is the GitHub repository releases come from.
-const Repo = "corral-sh/corral"
+const Repo = "loosebox/loosebox"
 
 // maxDownload caps any single download (binaries are ~10 MB).
 const maxDownload = 200 << 20
@@ -113,7 +113,7 @@ func (c *Client) Latest(ctx context.Context) (Release, error) {
 }
 
 // AssetName is the release binary for a platform.
-func AssetName(goos, goarch string) string { return "corral-" + goos + "-" + goarch }
+func AssetName(goos, goarch string) string { return "loosebox-" + goos + "-" + goarch }
 
 // Download fetches the release binary for goos/goarch and returns it only
 // if SHA256SUMS carries a valid signature from the release key and lists
@@ -185,7 +185,7 @@ func sumFor(sums []byte, name string) (string, error) {
 // directory accepts the new binary.
 func CheckWritable(exe string) error {
 	dir := filepath.Dir(exe)
-	f, err := os.CreateTemp(dir, ".corral-upgrade-*")
+	f, err := os.CreateTemp(dir, ".loosebox-upgrade-*")
 	if err != nil {
 		if errors.Is(err, os.ErrPermission) {
 			return notWritable(dir)
@@ -198,7 +198,7 @@ func CheckWritable(exe string) error {
 }
 
 func notWritable(dir string) error {
-	return fmt.Errorf("cannot write to %s: re-run with permission to it (e.g. sudo corral upgrade), or move corral to a directory you own", dir)
+	return fmt.Errorf("cannot write to %s: re-run with permission to it (e.g. sudo loosebox upgrade), or move loosebox to a directory you own", dir)
 }
 
 // Replace installs bin over the executable at exe: written next to it,
@@ -206,7 +206,7 @@ func notWritable(dir string) error {
 // atomic swap on the same filesystem). On any failure exe is untouched.
 func Replace(ctx context.Context, exe string, bin []byte) error {
 	dir := filepath.Dir(exe)
-	tmp, err := os.CreateTemp(dir, ".corral-upgrade-*")
+	tmp, err := os.CreateTemp(dir, ".loosebox-upgrade-*")
 	if err != nil {
 		if errors.Is(err, os.ErrPermission) {
 			return notWritable(dir)

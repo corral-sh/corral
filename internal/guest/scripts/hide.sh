@@ -1,5 +1,5 @@
 #!/bin/bash
-# Corral: hide listed project paths inside the box (runs as root, once, at
+# Loosebox: hide listed project paths inside the box (runs as root, once, at
 # box creation; the unit it installs runs at every boot and before every session).
 #
 # virtiofs cannot exclude paths from a mount, so `hide = [".env", "secrets/"]`
@@ -9,21 +9,21 @@
 # not a boundary — root in the box can unmount it.
 set -euo pipefail
 
-install -d -m 0755 /etc/corral /corral/shadow
+install -d -m 0755 /etc/loosebox /loosebox/shadow
 
-cat >/opt/corral/bin/corral-hide <<'HIDE_EOF'
+cat >/opt/loosebox/bin/loosebox-hide <<'HIDE_EOF'
 #!/bin/bash
-# usage: corral-hide   (root; reads PROJECT and HIDE from /etc/corral/hide.conf)
+# usage: loosebox-hide   (root; reads PROJECT and HIDE from /etc/loosebox/hide.conf)
 set -euo pipefail
 # shellcheck disable=SC1091
-. /etc/corral/hide.conf
+. /etc/loosebox/hide.conf
 : "${PROJECT:?PROJECT missing from hide.conf}"
-SHADOW=/corral/shadow/hide
+SHADOW=/loosebox/shadow/hide
 
 deadline=$((SECONDS + 180))
 until mountpoint -q "$PROJECT"; do
   if ((SECONDS >= deadline)); then
-    echo "corral-hide: project mount $PROJECT not ready after 180s" >&2
+    echo "loosebox-hide: project mount $PROJECT not ready after 180s" >&2
     exit 1
   fi
   sleep 1
@@ -43,7 +43,7 @@ while IFS= read -r rel; do
     if ! mountpoint -q "$p"; then
       mount -t tmpfs -o "size=16m,mode=0755,uid=${owner%:*},gid=${owner#*:}" tmpfs "$p"
     fi
-    echo "corral-hide: hidden directory $rel"
+    echo "loosebox-hide: hidden directory $rel"
   elif [ -e "$p" ]; then
     key=$(printf '%s' "$p" | sha256sum | cut -c1-16)
     : >"$SHADOW/$key"
@@ -52,36 +52,36 @@ while IFS= read -r rel; do
     if ! mountpoint -q "$p"; then
       mount --bind "$SHADOW/$key" "$p"
     fi
-    echo "corral-hide: hidden file $rel"
+    echo "loosebox-hide: hidden file $rel"
   else
-    echo "corral-hide: $rel does not exist in the project; nothing to hide"
+    echo "loosebox-hide: $rel does not exist in the project; nothing to hide"
   fi
 done <<<"$HIDE"
 HIDE_EOF
-chmod 0755 /opt/corral/bin/corral-hide
+chmod 0755 /opt/loosebox/bin/loosebox-hide
 
-cat >/etc/systemd/system/corral-hide.service <<'EOF2'
+cat >/etc/systemd/system/loosebox-hide.service <<'EOF2'
 [Unit]
 # Restarted before every session; systemd's default 5-starts-per-10s limit would refuse the 6th.
 StartLimitIntervalSec=0
-Description=Corral: hide listed project paths in the project mount
+Description=Loosebox: hide listed project paths in the project mount
 After=network.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/corral/bin/corral-hide
+ExecStart=/opt/loosebox/bin/loosebox-hide
 
 [Install]
 WantedBy=multi-user.target
 EOF2
 
-cat >/etc/sudoers.d/corral-hide <<'EOF3'
-ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart corral-hide.service
+cat >/etc/sudoers.d/loosebox-hide <<'EOF3'
+ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart loosebox-hide.service
 EOF3
-chmod 0440 /etc/sudoers.d/corral-hide
+chmod 0440 /etc/sudoers.d/loosebox-hide
 
 systemctl daemon-reload
-systemctl enable corral-hide.service >/dev/null 2>&1
-systemctl restart corral-hide.service || echo "[corral] hide deferred to next boot (mount not ready during provisioning)"
-echo "[corral] hide installed"
+systemctl enable loosebox-hide.service >/dev/null 2>&1
+systemctl restart loosebox-hide.service || echo "[loosebox] hide deferred to next boot (mount not ready during provisioning)"
+echo "[loosebox] hide installed"

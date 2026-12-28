@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/policy"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/policy"
 )
 
 // The feature catalog. A new user — or the AI assistant they point at
-// the tool — should be able to enumerate everything Corral does without
+// the tool — should be able to enumerate everything Loosebox does without
 // reading the README end to end, and on a machine that has only the binary.
 // The catalog is *derived* from the code (command tree, config schema, trust
 // table, defaults, known toolchains) plus the one-line descriptions below, so
@@ -46,7 +46,7 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"idle_stop":            "Stop a box with no live session after this long (`30m`, `off`).",
 	"golden":               "Build the box by cloning the shared golden image (toolchains + agents) instead of from scratch.",
 	"source":               "`mount` (checkout mounted live at its real path) or `clone` (nothing mounted; the box clones the repo at session start).",
-	"snapshot":             "`auto` takes an APFS clone of the box disk at each session start from stopped; `corral undo` restores it.",
+	"snapshot":             "`auto` takes an APFS clone of the box disk at each session start from stopped; `loosebox undo` restores it.",
 	"snapshots_keep":       "How many auto snapshots to keep.",
 	"profile":              "Named security floor: `default`, `offline`, `strict` (broker + isolated login + no ssh agent + no passthrough + git shadow). Keys may tighten beyond it, never loosen.",
 	"forward_env":          "Host variables forwarded by name when set (over SSH SendEnv, never argv).",
@@ -61,11 +61,11 @@ var keyDocs = map[string]string{ //nolint:gosec // G101: documentation strings m
 	"toolchain_versions":   "`{ node = \"22.23.2\", go = \"1.25.14\", flutter = \"3.44.2\" }` (flutter also `\"3.44.2@<commit>\"`): pin a toolchain's release instead of the newest one; part of the golden image's identity, verified against the commit when given.",
 	"toolchains":           "Preinstalled toolchains (see Toolchains below); they define the golden image. Unioned across layers; an explicit `[]` drops the default node.",
 	"mounts":               "Extra host directories mounted into the box (`host:guest[:ro]`); home and credential directories are refused.",
-	"provision":            "Repository scripts run at the end of provisioning as the box user (`# corral: system` for root in full mode); a failure fails the start.",
+	"provision":            "Repository scripts run at the end of provisioning as the box user (`# loosebox: system` for root in full mode); a failure fails the start.",
 	"hide":                 "Project paths shown empty inside the box (`.env`, `secrets/`).",
 	"box_dirs":             "Project directories kept on the box disk and bind-mounted over the mount (`node_modules`, `build`): fast installs, empty on the host.",
-	"api_brokers":          "`[[api_brokers]] name, upstream, token, auth (header|bearer|basic), header/user, allow = [\"METHOD /path/**\"]`: a credential-holding proxy on the host — the box calls `$CORRAL_API_<NAME>/…`, the host adds the token and forwards only allow-listed method+path calls; every call audited.",
-	"egress":               "Allow-list for `network = \"broker\"`: exact hosts or `*.suffix`, `:port` to widen beyond 80/443; the API hosts of your enabled agents and the git_tokens hosts are added automatically (`corral egress` shows the result).",
+	"api_brokers":          "`[[api_brokers]] name, upstream, token, auth (header|bearer|basic), header/user, allow = [\"METHOD /path/**\"]`: a credential-holding proxy on the host — the box calls `$LOOSEBOX_API_<NAME>/…`, the host adds the token and forwards only allow-listed method+path calls; every call audited.",
+	"egress":               "Allow-list for `network = \"broker\"`: exact hosts or `*.suffix`, `:port` to widen beyond 80/443; the API hosts of your enabled agents and the git_tokens hosts are added automatically (`loosebox egress` shows the result).",
 	"git_tokens":           "`{ \"<host>\" = \"<HOST_VAR>\" }` or `{ \"<host>\" = { token = \"<HOST_VAR>\", user = \"gitlab+deploy-token-<id>\" } }`: HTTPS git credential for the box, offered only to that host; the variable may come from `keychain_env`.",
 }
 
@@ -100,8 +100,8 @@ type catalog struct {
 	ExitCodes []catalogItem    `json:"exit_codes"`
 }
 
-// exitCodeDocs is the outcome vocabulary of `corral run`: the agent's
-// own status passes through unchanged; Corral's own outcomes use sysexits(3)
+// exitCodeDocs is the outcome vocabulary of `loosebox run`: the agent's
+// own status passes through unchanged; Loosebox's own outcomes use sysexits(3)
 // values agents do not, so a queue can tell "task failed" from "requeue".
 var exitCodeDocs = []catalogItem{
 	{"0–255 (agent's)", "The command/agent finished; this is its own exit status (`outcome = \"exit\"`)."},
@@ -109,7 +109,7 @@ var exitCodeDocs = []catalogItem{
 	{"75", "`EX_TEMPFAIL` — admission refused: `max_running` reached or the memory budget (`memory_reserve`) would be exceeded. Requeue (`outcome = \"admission-refused\"`)."},
 	{"69", "`EX_UNAVAILABLE` — the box became unreachable during the session (SSH lost, instance gone, guest OOM-kill when detectable). Requeue and alert (`outcome = \"unreachable\"`)."},
 	{"124", "`--timeout` elapsed; the session was terminated (`outcome = \"timeout\"`)."},
-	{"1", "Any other Corral error (configuration refused by policy, Lima failure); the message names the next command."},
+	{"1", "Any other Loosebox error (configuration refused by policy, Lima failure); the message names the next command."},
 	{"run --result <file>", "Writes one JSON object per run — `box, agent, outcome, exit_code, reason, started, ended, duration, forwarded_env` — the same record the audit log gets."},
 }
 
@@ -118,21 +118,21 @@ var modeDocs = []catalogItem{
 	{"source = mount | clone", "Checkout mounted live at its real path · nothing mounted, the box clones the repository at session start with `git_tokens`."},
 	{"agent_state = shared | seeded | isolated", "One login for all boxes (host dir mounted) · copied in once · per box. Tighten-only."},
 	{"profile = default | offline | strict", "Named floors; `strict` = broker + isolated + no ssh agent + no env passthrough + git shadow."},
-	{"snapshot = off | auto", "APFS clone of the box disk at each session start; `corral undo` rolls back."},
+	{"snapshot = off | auto", "APFS clone of the box disk at each session start; `loosebox undo` rolls back."},
 	{"golden = true | false", "Clone the shared golden image (15 s) or build from scratch (2–4 min)."},
 	{"api_brokers", "Credential-holding API proxy on the host for REST APIs (code hosts, issue trackers): scoped by method+path, token never in the box, works in `full` and `broker` network modes (not `offline`)."},
 }
 
 var controlDocs = []catalogItem{
-	{"corral-broker", "nftables funnel: only the broker port on the host gateway; DNS closed; sudo removed. Re-applied before every session; a session refuses to start if it is not active."},
-	{"corral-offline", "nftables reject-all except the host; sudo removed. Same session gate."},
-	{"corral-git-shadow", "Guest-local `.git/config`, empty `.git/hooks` over the mount (`protect_git_metadata`)."},
-	{"corral-hide", "Empty box-owned file/tmpfs over each `hide` path."},
-	{"corral-boxdirs", "Box-disk directory bind-mounted over each `box_dirs` path."},
-	{"provision failure record", "A repository provision script that exits non-zero is recorded in `/corral/runtime/provision/`; corral refuses to start after create/start."},
-	{"egress broker (host)", "Per-box CONNECT/forward proxy on `127.0.0.1:<port>`, allow-list decided on the host; every attempted destination — allowed or denied — and every `api_brokers` call is recorded by name in the box's egress log (`corral egress`)."},
-	{"audit log", "`~/.corral/logs/sessions.jsonl`: launches, variable *names*, denials, snapshots, deletes (`corral audit`)."},
-	{"egress log", "`~/.corral/logs/egress-<box>.jsonl`: one line per connection the box attempted through its broker (host:port, allowed/denied), per `api_brokers` call (method, path, status) and per session start/end; kept 14 days after the box is deleted, rotated at 16 MiB (`corral egress --log`)."},
+	{"loosebox-broker", "nftables funnel: only the broker port on the host gateway; DNS closed; sudo removed. Re-applied before every session; a session refuses to start if it is not active."},
+	{"loosebox-offline", "nftables reject-all except the host; sudo removed. Same session gate."},
+	{"loosebox-git-shadow", "Guest-local `.git/config`, empty `.git/hooks` over the mount (`protect_git_metadata`)."},
+	{"loosebox-hide", "Empty box-owned file/tmpfs over each `hide` path."},
+	{"loosebox-boxdirs", "Box-disk directory bind-mounted over each `box_dirs` path."},
+	{"provision failure record", "A repository provision script that exits non-zero is recorded in `/loosebox/runtime/provision/`; loosebox refuses to start after create/start."},
+	{"egress broker (host)", "Per-box CONNECT/forward proxy on `127.0.0.1:<port>`, allow-list decided on the host; every attempted destination — allowed or denied — and every `api_brokers` call is recorded by name in the box's egress log (`loosebox egress`)."},
+	{"audit log", "`~/.loosebox/logs/sessions.jsonl`: launches, variable *names*, denials, snapshots, deletes (`loosebox audit`)."},
+	{"egress log", "`~/.loosebox/logs/egress-<box>.jsonl`: one line per connection the box attempted through its broker (host:port, allowed/denied), per `api_brokers` call (method, path, status) and per session start/end; kept 14 days after the box is deleted, rotated at 16 MiB (`loosebox egress --log`)."},
 }
 
 var toolchainDocs = map[string]string{
@@ -146,27 +146,27 @@ var toolchainDocs = map[string]string{
 }
 
 var guestEnvDocs = []catalogItem{
-	{"CORRAL=1", "Set in every shell inside a box (also `/etc/corral-release`)."},
-	{"CORRAL_NAME / CORRAL_PROJECT / CORRAL_VERSION / CORRAL_AGENT", "Session identity variables."},
-	{"CORRAL_NETWORK / CORRAL_SOURCE", "The box's network and source mode."},
-	{"CORRAL_YOLO", "1 when the agent wrapper adds its skip-prompts flags; 0 with `--ask`."},
-	{"CORRAL_USER / CORRAL_HOME", "In provision scripts: the box user (carries your uid on the host) and their home."},
+	{"LOOSEBOX=1", "Set in every shell inside a box (also `/etc/loosebox-release`)."},
+	{"LOOSEBOX_NAME / LOOSEBOX_PROJECT / LOOSEBOX_VERSION / LOOSEBOX_AGENT", "Session identity variables."},
+	{"LOOSEBOX_NETWORK / LOOSEBOX_SOURCE", "The box's network and source mode."},
+	{"LOOSEBOX_YOLO", "1 when the agent wrapper adds its skip-prompts flags; 0 with `--ask`."},
+	{"LOOSEBOX_USER / LOOSEBOX_HOME", "In provision scripts: the box user (carries your uid on the host) and their home."},
 	{"HTTP_PROXY / HTTPS_PROXY / NO_PROXY", "In broker mode: the allow-list proxy on the host gateway."},
-	{"CORRAL_API_<NAME>", "Base URL of an `api_brokers` route (`http://192.168.5.2:<port>/<name>`); the credential is added on the host, never present in the box."},
-	{"CLAUDE_CONFIG_DIR", "Claude Code state relocated to `/corral/agents/claude`; `DISABLE_AUTOUPDATER=1`."},
-	{"CODEX_HOME", "Codex CLI state (config, login, sessions) relocated to `/corral/agents/codex`."},
+	{"LOOSEBOX_API_<NAME>", "Base URL of an `api_brokers` route (`http://192.168.5.2:<port>/<name>`); the credential is added on the host, never present in the box."},
+	{"CLAUDE_CONFIG_DIR", "Claude Code state relocated to `/loosebox/agents/claude`; `DISABLE_AUTOUPDATER=1`."},
+	{"CODEX_HOME", "Codex CLI state (config, login, sessions) relocated to `/loosebox/agents/codex`."},
 }
 
 var layoutDocs = []catalogItem{
-	{"~/.corral/config.toml", "Global config (`corral setup`)."},
-	{"<project>/.corral.toml", "Repository config — can only shape the guest (see trust column)."},
-	{"~/.corral/projects/<box>.toml", "Your per-project trusted layer (egress, tokens, mounts)."},
-	{"~/.corral/lima/<box>/", "Lima instance: disks, per-box SSH key, ssh.config (LIMA_HOME)."},
-	{"~/.corral/boxes/<box>.json", "Metadata, rendered template and its hash (drift detection)."},
-	{"~/.corral/agents/<agent>/", "Shared agent login/state."},
-	{"~/.corral/snapshots/<box>/", "APFS-clone snapshots."},
-	{"~/.corral/ssh/config", "One `Include` per box for `corral code` / `ssh lima-<box>`."},
-	{"~/.corral/logs/", "`sessions.jsonl` (audit), `egress-<box>.jsonl` (per-box egress log), `broker-<box>.log` (broker child output)."},
+	{"~/.loosebox/config.toml", "Global config (`loosebox setup`)."},
+	{"<project>/.loosebox.toml", "Repository config — can only shape the guest (see trust column)."},
+	{"~/.loosebox/projects/<box>.toml", "Your per-project trusted layer (egress, tokens, mounts)."},
+	{"~/.loosebox/lima/<box>/", "Lima instance: disks, per-box SSH key, ssh.config (LIMA_HOME)."},
+	{"~/.loosebox/boxes/<box>.json", "Metadata, rendered template and its hash (drift detection)."},
+	{"~/.loosebox/agents/<agent>/", "Shared agent login/state."},
+	{"~/.loosebox/snapshots/<box>/", "APFS-clone snapshots."},
+	{"~/.loosebox/ssh/config", "One `Include` per box for `loosebox code` / `ssh lima-<box>`."},
+	{"~/.loosebox/logs/", "`sessions.jsonl` (audit), `egress-<box>.jsonl` (per-box egress log), `broker-<box>.log` (broker child output)."},
 }
 
 func buildCatalog(root *cobra.Command) catalog {
@@ -194,7 +194,7 @@ func buildCatalog(root *cobra.Command) catalog {
 			walk(prefix+sub.Name()+" ", sub)
 		}
 	}
-	walk("corral ", root)
+	walk("loosebox ", root)
 
 	defaults := reflect.ValueOf(config.Defaults())
 	ft := reflect.TypeOf(config.File{})
@@ -231,10 +231,10 @@ func buildCatalog(root *cobra.Command) catalog {
 }
 
 func renderCatalogMarkdown(w io.Writer, c catalog) {
-	fmt.Fprintln(w, "# Corral — feature catalog")
+	fmt.Fprintln(w, "# Loosebox — feature catalog")
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "One line per command, config key, mode and guest control. Generated from the code by `corral docs`")
-	fmt.Fprintln(w, "(`make docs` rewrites this file; a test fails when it is stale). `corral docs --json` prints the same")
+	fmt.Fprintln(w, "One line per command, config key, mode and guest control. Generated from the code by `loosebox docs`")
+	fmt.Fprintln(w, "(`make docs` rewrites this file; a test fails when it is stale). `loosebox docs --json` prints the same")
 	fmt.Fprintln(w, "catalog as JSON. Narrative and examples: [GUIDE](GUIDE.md) · threat model: [SECURITY.md](SECURITY.md) ·")
 	fmt.Fprintln(w, "design: [ARCHITECTURE.md](ARCHITECTURE.md) · measurements: [FEASIBILITY.md](FEASIBILITY.md).")
 	fmt.Fprintln(w)
@@ -250,8 +250,8 @@ func renderCatalogMarkdown(w io.Writer, c catalog) {
 		fmt.Fprintf(w, "| `%s` | %s | %s |\n", cmd.Command, cmd.Group, cell(cmd.Summary))
 	}
 	fmt.Fprintln(w)
-	fmt.Fprintln(w, "Every command takes `-C <dir>` (project) and `--box <name>`. Layers: defaults < `~/.corral/config.toml` <")
-	fmt.Fprintln(w, "`<project>/.corral.toml` (restricted) < `~/.corral/projects/<box>.toml` (trusted) < flags.")
+	fmt.Fprintln(w, "Every command takes `-C <dir>` (project) and `--box <name>`. Layers: defaults < `~/.loosebox/config.toml` <")
+	fmt.Fprintln(w, "`<project>/.loosebox.toml` (restricted) < `~/.loosebox/projects/<box>.toml` (trusted) < flags.")
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, "## Configuration keys")
 	fmt.Fprintln(w)
@@ -286,7 +286,7 @@ func renderCatalogMarkdown(w io.Writer, c catalog) {
 	section("Toolchains", "`toolchains = [...]`; every download is checksum-verified (node, go and flutter pinnable with `toolchain_versions`), no `curl | bash` except the agent vendor's own installer.", c.Toolchain)
 	section("Environment inside the box", "", c.GuestEnv)
 	section("Host layout", "", c.Layout)
-	section("Exit codes and outcomes", "`corral run` for queues and scripts: the agent's status passes through; Corral's own outcomes use sysexits(3) codes agents do not.", c.ExitCodes)
+	section("Exit codes and outcomes", "`loosebox run` for queues and scripts: the agent's status passes through; Loosebox's own outcomes use sysexits(3) codes agents do not.", c.ExitCodes)
 }
 
 func cell(s string) string { return strings.ReplaceAll(s, "|", "\\|") }
@@ -298,7 +298,7 @@ func newDocsCmd() *cobra.Command {
 		Short: "Print the feature catalog (every command, config key, mode, control) — for humans and AI assistants",
 		Long: `Prints docs/FEATURES.md as shipped in this binary: every command, configuration key (with type,
 default and trust class), mode, guest control, toolchain and environment variable, one line each.
-Point an AI assistant at ` + "`corral docs`" + ` (or ` + "`--json`" + `) to let it discover the tool without the repository.`,
+Point an AI assistant at ` + "`loosebox docs`" + ` (or ` + "`--json`" + `) to let it discover the tool without the repository.`,
 		GroupID: "insight",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {

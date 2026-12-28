@@ -15,7 +15,7 @@ release, so the decision can be re-checked later.
 
 ## 1. Requirements
 
-Corral was built after a real supply-chain incident involving AI tooling. The
+Loosebox was built after a real supply-chain incident involving AI tooling. The
 requirement is therefore not "stop the agent from making mistakes"
 (Yolobox's stated goal) but:
 
@@ -88,14 +88,14 @@ MacBook (Apple M-series, 10 cores, 24 GiB), macOS 15.7.7, Lima 2.2.0, Ubuntu 24.
 | … after `npm install typescript eslint webpack vite jest` (25 s) | 2.85 GiB (guest `used` 432 MiB + 1.1 GiB cache) |
 | … while the guest holds a 3 GiB allocation | 5.5 GiB |
 | … 15 s after the guest freed it | **5.5 GiB — unchanged.** The vz guest has no virtio-balloon device (`/sys/bus/virtio/drivers`: net, rng, serial, scsi, virtiofs, vsock), so freed guest memory is at best *partially* returned: a second machine measured 147 MB idle → 1904 MB with 2 GiB allocated → 790 MB twenty seconds after freeing it, and an idle box after a Flutter build at 485 MiB guest `used` / **6 039 MB** host `phys_footprint` with `phys_footprint_peak` equal to current. Plan concurrency by the **high-water mark**, not the idle figure: a box that ran one heavy build stays heavy until it stops, which is why the default is 4 GiB, `idle_stop` exists, and the dashboard shows the host footprint next to the guest figure (`footprint -p <vm pid>`; `ps rss` reads ~2× too high for a VM process). |
-| **Overhead under load** (12-core/32 GB Mac, three boxes busy: a Flutter build + two Claude reviews) | **4.2–4.7 s per `corral run` invocation** against 1.4 s idle; load 5.4–7.4, swap stable at 3.2 GB, total VM `phys_footprint` 12.4 GB against 24 GiB of caps. The 1.4 s headline is the best case (2026-08-28). |
+| **Overhead under load** (12-core/32 GB Mac, three boxes busy: a Flutter build + two Claude reviews) | **4.2–4.7 s per `loosebox run` invocation** against 1.4 s idle; load 5.4–7.4, swap stable at 3.2 GB, total VM `phys_footprint` 12.4 GB against 24 GiB of caps. The 1.4 s headline is the best case (2026-08-28). |
 | Shared image cache (once per Mac) | 2.5 GiB |
 | Project mount (virtiofs, rw) | Files created in the guest appear on the host with the host UID; symlinks and renames work both ways. |
 | Guest user | Same username and UID as the host user → git and file ownership "just work". |
 | Host SSH keys in the guest | None (`ssh.loadDotSSHPubKeys: false`; Lima generates a per-box key). |
 | Claude Code in guest | Installs from `claude.ai/install.sh` (Anthropic's official native installer); `CLAUDE_CONFIG_DIR` on a virtiofs mount works, so one login serves every box. |
 | Secret transport | SSH `SendEnv`/`AcceptEnv` — values never appear on a host or guest command line. Verified. |
-| Path-length constraint | Lima puts a UNIX socket at `$LIMA_HOME/<box>/ssh.sock.*`, which must be < 104 bytes. Corral therefore keeps state in `~/.corral` and caps box names. |
+| Path-length constraint | Lima puts a UNIX socket at `$LIMA_HOME/<box>/ssh.sock.*`, which must be < 104 bytes. Loosebox therefore keeps state in `~/.loosebox` and caps box names. |
 
 ## 5. What Lima gives us that Yolobox cannot
 
@@ -117,7 +117,7 @@ MacBook (Apple M-series, 10 cores, 24 GiB), macOS 15.7.7, Lima 2.2.0, Ubuntu 24.
 | Risk / limit | Impact | Mitigation in v0.1 | Later |
 |---|---|---|---|
 | RAM: a running box grows into its ceiling and vz never gives it back | 4 boxes ≈ 16 GiB at the 4 GiB default (measured 2026-08-26) | default lowered 8 → 4 GiB; `idle_stop` (30 m) stops unused boxes; `doctor` prints the box budget; a project may raise `memory` only up to half the host | Balloon/dynamic memory when Lima exposes it |
-| First build on a Mac is 2–4 min | Friction on first use | Golden image built once per toolchain set; every further project is a 15 s copy-on-write clone (`corral golden`) | Ship a prebuilt golden image |
+| First build on a Mac is 2–4 min | Friction on first use | Golden image built once per toolchain set; every further project is a 15 s copy-on-write clone (`loosebox golden`) | Ship a prebuilt golden image |
 | virtiofs is slower than a native disk for huge trees | Slower `go build`/`npm ci` on very large repos | Build caches live on the VM disk (`~/go`, `~/.npm`, `~/.cache`) | Optional per-project cache dir mounts |
 | Host→guest inotify events are not propagated | Watchers inside the box do not see edits made on the Mac | Agents poll; most tools re-read on demand | Lima `mountInotify` (experimental) behind a flag |
 | The guest can reach the host network (`host.lima.internal`) and the LAN | Same as Docker today; a hostile agent could hit local services | Documented; no host services are exposed by default | Egress allow-list via in-guest proxy + no-sudo profile |
@@ -125,11 +125,11 @@ MacBook (Apple M-series, 10 cores, 24 GiB), macOS 15.7.7, Lima 2.2.0, Ubuntu 24.
 | The project directory itself is writable | An agent can still damage the repo | git + `readonly_project` + snapshots; identical to Yolobox | — |
 | Lima is a dependency too | Breaking changes upstream | `minimumLimaVersion`; `doctor` reports a Lima other than the tested release; template hash detects drift | Track upstream releases and bump `TestedVersion` deliberately |
 | Resuming a stopped box is a boot (10–25 s measured), not a resume | Lima VM save/restore would make it ~13 s | Golden clones (15 s new box) and `idle_stop` keep boxes around; boot time is acceptable | Upstream `vz: implement auto save/restore` ([lima-vm/lima#2900](https://github.com/lima-vm/lima/pull/2900)) is an open **draft, idle since 2025-07**. Re-check it whenever the tested Lima release is bumped; if it lands, evaluate `stop --save` against virtiofs consistency first (a restored guest with a stale view of the mounted project is a data-loss risk) |
-| Configuration changes need a rebuild | cpus/memory/mounts are fixed at VM creation | Drift detection warns; `corral rebuild` | `limactl edit` for the subset Lima allows |
+| Configuration changes need a rebuild | cpus/memory/mounts are fixed at VM creation | Drift detection warns; `loosebox rebuild` | `limactl edit` for the subset Lima allows |
 
 ## 7. Decision
 
-Build **Corral** on Lima/vz, in Go, as a drop-in for `yolobox claude`, with
+Build **Loosebox** on Lima/vz, in Go, as a drop-in for `yolobox claude`, with
 the agent layer behind an interface so Codex/Gemini/OpenCode can be added
 without touching the VM code. Ship macOS first; Lima's qemu/WSL2 drivers are
 the path to Linux and Windows (Linux: see §8).
@@ -137,7 +137,7 @@ the path to Linux and Windows (Linux: see §8).
 ## 8. Linux hosts (2026-11, shipped experimental in 0.11)
 
 The decision above named Lima's qemu driver as the path to Linux, so a spike
-([#74](https://github.com/corral-sh/corral/issues/74)) tested it on GitHub's
+([#74](https://github.com/loosebox/loosebox/issues/74)) tested it on GitHub's
 `ubuntu-latest` (4 vCPU, 15 GiB; `/dev/kvm` usable after a udev rule), with
 Lima 2.3.0 and QEMU 10.2. Code needed: `vmType: qemu` plus a mount type, and
 letting `doctor` pass. Nothing else.
@@ -148,7 +148,7 @@ letting `doctor` pass. Nothing else.
 | `run -- true` on a running box | < 1 s |
 | warm start (stopped → running) | 20 s |
 | second box, cloned from the golden | 29 s (full copy; see below) |
-| `CORRAL_HOME` with a golden and two boxes | 6.2 GB (full copies) |
+| `LOOSEBOX_HOME` with a golden and two boxes | 6.2 GB (full copies) |
 
 | Host mount vs the box's own disk | 9p | virtiofs | box disk |
 |---|---|---|---|
@@ -163,7 +163,7 @@ What followed from it:
 - **9p, not virtiofs.** They are close, and virtiofs needs `virtiofsd` on the
   host for little gain. Both are far slower than the box disk on small files,
   so `box_dirs` and `source = "clone"` matter more on Linux.
-- **Copy-on-write goldens** ([#78](https://github.com/corral-sh/corral/issues/78)).
+- **Copy-on-write goldens** ([#78](https://github.com/loosebox/loosebox/issues/78)).
   `limactl clone` copies every file, and ext4 has no clonefile, so each box was
   a full copy. Now a built golden's disk becomes a read-only base, and boxes are
   thin qcow2 overlays on it. QEMU follows the backing chain, because Lima hands
@@ -171,7 +171,7 @@ What followed from it:
 - **e2e in CI.** The unmodified e2e passed 45 of 47 checks on the first run. One
   failure was the mount type the test hard-coded, the other a `pgrep` that
   matched its own shell under procps
-  ([#76](https://github.com/corral-sh/corral/issues/76)). Since 0.11 the full
+  ([#76](https://github.com/loosebox/loosebox/issues/76)). Since 0.11 the full
   suite runs on real boxes for every pull request.
 - **Against native Linux sandboxes** (bubblewrap, namespaces, Landlock): they
   are lighter, but they share the host kernel and give the agent a confined

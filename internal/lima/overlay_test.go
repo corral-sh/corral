@@ -62,11 +62,11 @@ func newInstance(t *testing.T, home, name, content string) string {
 func TestFreezeDisk(t *testing.T) {
 	home, bases := t.TempDir(), t.TempDir()
 	c := &Client{LimaHome: home}
-	disk := newInstance(t, home, "corral-golden-abc", "golden bytes")
+	disk := newInstance(t, home, "loosebox-golden-abc", "golden bytes")
 	images := map[string]diskInfo{disk: {Format: "qcow2"}}
 	fakeQemuImg(t, images, false)
 
-	ok, err := c.FreezeDisk(context.Background(), "corral-golden-abc", bases)
+	ok, err := c.FreezeDisk(context.Background(), "loosebox-golden-abc", bases)
 	if err != nil || !ok {
 		t.Fatalf("first freeze: %v %v", ok, err)
 	}
@@ -87,7 +87,7 @@ func TestFreezeDisk(t *testing.T) {
 		t.Errorf("DiskBacking = %q %v", b, err)
 	}
 
-	if ok, err := c.FreezeDisk(context.Background(), "corral-golden-abc", bases); err != nil || ok {
+	if ok, err := c.FreezeDisk(context.Background(), "loosebox-golden-abc", bases); err != nil || ok {
 		t.Errorf("an overlay must not be frozen again: %v %v", ok, err)
 	}
 	if ok, err := c.FreezeDisk(context.Background(), "missing", bases); err != nil || ok {
@@ -136,7 +136,7 @@ func TestSweepBases(t *testing.T) {
 	}
 	box := newInstance(t, home, "box-a", "")
 	plain := newInstance(t, home, "box-b", "")
-	snap := filepath.Join(home, "box-b", "corral-snapshots", "s1", "disk")
+	snap := filepath.Join(home, "box-b", "loosebox-snapshots", "s1", "disk")
 	_ = os.MkdirAll(filepath.Dir(snap), 0o700)
 	_ = os.WriteFile(snap, nil, 0o600)
 	images := map[string]diskInfo{

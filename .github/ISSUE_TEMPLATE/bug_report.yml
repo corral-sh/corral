@@ -25,9 +25,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: corral version
-      description: Output of `corral version`
-      placeholder: corral 0.7.0 (3e4a28e, …) darwin/arm64
+      label: loosebox version
+      description: Output of `loosebox version`
+      placeholder: loosebox 0.7.0 (3e4a28e, …) darwin/arm64
     validations:
       required: true
   - type: input
@@ -40,6 +40,6 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: corral doctor
-      description: Output of `corral doctor` (redact anything private). If one box misbehaves, add the relevant parts of `corral info` / `corral logs <box>`.
+      label: loosebox doctor
+      description: Output of `loosebox doctor` (redact anything private). If one box misbehaves, add the relevant parts of `loosebox info` / `loosebox logs <box>`.
       render: text

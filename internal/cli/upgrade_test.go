@@ -17,8 +17,8 @@ func TestBrewUpgradeUpdatesFirst(t *testing.T) {
 	if !slices.Equal(brewUpgradeSteps[0], []string{"brew", "update"}) {
 		t.Errorf("first step must be brew update, got %v", brewUpgradeSteps[0])
 	}
-	if !slices.Contains(brewUpgradeSteps[1], "corral-sh/tap/corral") {
-		t.Errorf("upgrade must name the fully qualified formula (bare corral is a different formula): %v", brewUpgradeSteps[1])
+	if !slices.Contains(brewUpgradeSteps[1], "loosebox/tap/loosebox") {
+		t.Errorf("upgrade must name the fully qualified formula: %v", brewUpgradeSteps[1])
 	}
 }
 
@@ -28,12 +28,12 @@ func TestInstallKind(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(home) })
-	t.Setenv("CORRAL_HOME", home)
+	t.Setenv("LOOSEBOX_HOME", home)
 
-	if k, _ := installKind("/opt/homebrew/Cellar/corral/0.11.0/bin/corral"); k != installBrew {
+	if k, _ := installKind("/opt/homebrew/Cellar/loosebox/0.11.0/bin/loosebox"); k != installBrew {
 		t.Errorf("a keg is a Homebrew install: %s", k)
 	}
-	if k, _ := installKind("/home/u/.local/bin/corral"); k != installBinary {
+	if k, _ := installKind("/home/u/.local/bin/loosebox"); k != installBinary {
 		t.Errorf("no install.json: a release binary, got %s", k)
 	}
 	src := t.TempDir()
@@ -41,10 +41,10 @@ func TestInstallKind(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(home, "install.json"), []byte(data), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if k, s := installKind("/usr/local/bin/corral"); k != installSource || s != src {
+	if k, s := installKind("/usr/local/bin/loosebox"); k != installSource || s != src {
 		t.Errorf("install.json names a checkout: %s %s", k, s)
 	}
-	if k, _ := installKind("/home/linuxbrew/.linuxbrew/Cellar/corral/0.11.0/bin/corral"); k != installBrew {
+	if k, _ := installKind("/home/linuxbrew/.linuxbrew/Cellar/loosebox/0.11.0/bin/loosebox"); k != installBrew {
 		t.Errorf("Homebrew on Linux has a Cellar too: %s", k)
 	}
 }

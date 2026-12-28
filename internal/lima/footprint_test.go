@@ -20,9 +20,9 @@ func TestParseFootprint(t *testing.T) {
 }
 
 func TestInstanceFromOpenFiles(t *testing.T) {
-	home := "/Users/x/.corral/lima"
-	out := "p42202\nn/dev/null\nn" + home + "/corral-ee07a8/vz-efi\nn" + home + "/corral-ee07a8/serialv.log\nn" + home + "/corral-ee07a8/disk\n"
-	if got := instanceFromOpenFiles(out, home); got != "corral-ee07a8" {
+	home := "/Users/x/.loosebox/lima"
+	out := "p42202\nn/dev/null\nn" + home + "/loosebox-ee07a8/vz-efi\nn" + home + "/loosebox-ee07a8/serialv.log\nn" + home + "/loosebox-ee07a8/disk\n"
+	if got := instanceFromOpenFiles(out, home); got != "loosebox-ee07a8" {
 		t.Errorf("got %q", got)
 	}
 	if got := instanceFromOpenFiles("n/Users/x/.lima/default/disk\n", home); got != "" {
@@ -31,8 +31,8 @@ func TestInstanceFromOpenFiles(t *testing.T) {
 }
 
 func TestInstanceFromQemuArgs(t *testing.T) {
-	home := "/home/u/.corral/lima"
-	args := []string{"/usr/bin/qemu-system-x86_64", "-m", "4096", "-drive", "file=/home/u/.corral/lima/my-app-3f9c2a/disk,if=virtio,discard=on", "-cdrom", "/home/u/.corral/lima/my-app-3f9c2a/cidata.iso"}
+	home := "/home/u/.loosebox/lima"
+	args := []string{"/usr/bin/qemu-system-x86_64", "-m", "4096", "-drive", "file=/home/u/.loosebox/lima/my-app-3f9c2a/disk,if=virtio,discard=on", "-cdrom", "/home/u/.loosebox/lima/my-app-3f9c2a/cidata.iso"}
 	if got := instanceFromQemuArgs(args, home+"/"); got != "my-app-3f9c2a" {
 		t.Errorf("got %q", got)
 	}

@@ -35,7 +35,7 @@ func ToolchainScript(name string) (string, bool) {
 // GitShadowScript builds the system-mode script that installs the git
 // metadata shadow (see scripts/git-shadow.sh) for the project mounted at
 // project. The path is the only per-box input; it is written to
-// /etc/corral/git-shadow.conf, which the launcher also uses to know the
+// /etc/loosebox/git-shadow.conf, which the launcher also uses to know the
 // shadow is expected.
 func GitShadowScript(project string) string {
 	return confScript("git-shadow", map[string]string{"PROJECT": project}) +
@@ -58,7 +58,7 @@ func BoxDirsScript(project string, dirs []string) string {
 
 // ProvisionFailureDir is where a wrapped repository provision script records
 // a non-zero exit (one file per script, cleared by base.sh at every boot).
-const ProvisionFailureDir = "/corral/runtime/provision"
+const ProvisionFailureDir = "/loosebox/runtime/provision"
 
 // RecordedProvisionScript wraps a repository's provision script so that a
 // failure is recorded instead of hidden: Lima runs provision scripts through
@@ -69,19 +69,19 @@ const ProvisionFailureDir = "/corral/runtime/provision"
 func RecordedProvisionScript(name, script string) string {
 	key := shellQuote(strings.NewReplacer("/", "_", " ", "_").Replace(name))
 	return "#!/bin/bash\n" +
-		"# Corral: repository provision script " + shellQuote(name) + " — exit status recorded, never hidden.\n" +
-		"__corral_body=$(mktemp)\n" +
-		"cat >\"$__corral_body\" <<'CORRAL_PROVISION_BODY_EOF'\n" + strings.TrimRight(script, "\n") + "\nCORRAL_PROVISION_BODY_EOF\n" +
-		"bash \"$__corral_body\"; __corral_rc=$?\n" +
-		"rm -f \"$__corral_body\"\n" +
-		"if [ \"$__corral_rc\" -ne 0 ]; then\n" +
-		"  echo \"provision script " + shellQuote(name) + " exited $__corral_rc\" >" + ProvisionFailureDir + "/" + key + ".failed\n" +
-		"  echo \"[corral] provision script " + shellQuote(name) + " FAILED (exit $__corral_rc)\" >&2\n" +
-		"  exit \"$__corral_rc\"\n" +
+		"# Loosebox: repository provision script " + shellQuote(name) + " — exit status recorded, never hidden.\n" +
+		"__loosebox_body=$(mktemp)\n" +
+		"cat >\"$__loosebox_body\" <<'LOOSEBOX_PROVISION_BODY_EOF'\n" + strings.TrimRight(script, "\n") + "\nLOOSEBOX_PROVISION_BODY_EOF\n" +
+		"bash \"$__loosebox_body\"; __loosebox_rc=$?\n" +
+		"rm -f \"$__loosebox_body\"\n" +
+		"if [ \"$__loosebox_rc\" -ne 0 ]; then\n" +
+		"  echo \"provision script " + shellQuote(name) + " exited $__loosebox_rc\" >" + ProvisionFailureDir + "/" + key + ".failed\n" +
+		"  echo \"[loosebox] provision script " + shellQuote(name) + " FAILED (exit $__loosebox_rc)\" >&2\n" +
+		"  exit \"$__loosebox_rc\"\n" +
 		"fi\n"
 }
 
-// confScript writes /etc/corral/<name>.conf as a file the guest units
+// confScript writes /etc/loosebox/<name>.conf as a file the guest units
 // `source`: each value is shell-quoted *in the file* (a quoted heredoc carries
 // it verbatim), so paths with spaces and multi-line lists survive.
 func confScript(name string, vars map[string]string) string {
@@ -91,12 +91,12 @@ func confScript(name string, vars map[string]string) string {
 	}
 	sortStrings(keys)
 	var sb strings.Builder
-	sb.WriteString("#!/bin/bash\nset -euo pipefail\ninstall -d -m 0755 /etc/corral\n")
-	fmt.Fprintf(&sb, "cat >/etc/corral/%s.conf <<'CORRAL_CONF_EOF'\n", name)
+	sb.WriteString("#!/bin/bash\nset -euo pipefail\ninstall -d -m 0755 /etc/loosebox\n")
+	fmt.Fprintf(&sb, "cat >/etc/loosebox/%s.conf <<'LOOSEBOX_CONF_EOF'\n", name)
 	for _, k := range keys {
 		fmt.Fprintf(&sb, "%s=%s\n", k, shellQuote(vars[k]))
 	}
-	sb.WriteString("CORRAL_CONF_EOF\n")
+	sb.WriteString("LOOSEBOX_CONF_EOF\n")
 	return sb.String()
 }
 
@@ -112,7 +112,7 @@ func OfflineScript() string {
 // login refreshed inside the box is never clobbered by a later boot.
 func SeedStateScript(seed, state string) string {
 	q, t := shellQuote(seed), shellQuote(state)
-	return "#!/bin/bash\nset -euo pipefail\nmkdir -p " + t + "\nif [ -d " + q + " ] && [ -z \"$(ls -A " + t + " 2>/dev/null)\" ]; then\n  cp -a " + q + "/. " + t + "/\n  chmod -R u+rwX " + t + "\n  echo \"[corral] seeded agent state from " + seed + "\"\nfi\n"
+	return "#!/bin/bash\nset -euo pipefail\nmkdir -p " + t + "\nif [ -d " + q + " ] && [ -z \"$(ls -A " + t + " 2>/dev/null)\" ]; then\n  cp -a " + q + "/. " + t + "/\n  chmod -R u+rwX " + t + "\n  echo \"[loosebox] seeded agent state from " + seed + "\"\nfi\n"
 }
 
 // BrokerScript builds the system-mode script that installs broker mode (see
@@ -128,7 +128,7 @@ func BrokerScript(port int) string {
 // The marker holds the kernel boot_id: provision scripts re-run on every
 // boot (and a golden clone inherits the previous marker), so only a stamp
 // from the current boot means "this boot's provisioning is done".
-const ProvisionedMarkerScript = "#!/bin/bash\nset -eu\nmkdir -p \"$HOME/.corral\" && cat /proc/sys/kernel/random/boot_id >\"$HOME/.corral/provisioned\"\n"
+const ProvisionedMarkerScript = "#!/bin/bash\nset -eu\nmkdir -p \"$HOME/.loosebox\" && cat /proc/sys/kernel/random/boot_id >\"$HOME/.loosebox/provisioned\"\n"
 
 // CloneDirScript creates the clone target for source = "clone", owned by the
 // box user, so the launcher's git clone can write there.
@@ -149,18 +149,18 @@ func PackagesScript(pkgs []string) string {
 	return fmt.Sprintf(`#!/bin/bash
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
-echo "[corral] installing project packages: %s"
+echo "[loosebox] installing project packages: %s"
 apt-get install -y --no-install-recommends %s
 `, strings.Join(pkgs, " "), strings.Join(quoted, " "))
 }
 
-// ProfileScript renders /etc/profile.d/corral.sh with static environment
+// ProfileScript renders /etc/profile.d/loosebox.sh with static environment
 // that every login shell in the box gets.
 func ProfileScript(env map[string]string) string {
 	var sb strings.Builder
-	sb.WriteString("# Generated by Corral — environment for every shell inside the box.\n")
-	sb.WriteString("export CORRAL=1\n")
-	sb.WriteString("export PATH=\"/opt/corral/bin:$HOME/.local/bin:$HOME/go/bin:/usr/local/go/bin:$PATH\"\n")
+	sb.WriteString("# Generated by Loosebox — environment for every shell inside the box.\n")
+	sb.WriteString("export LOOSEBOX=1\n")
+	sb.WriteString("export PATH=\"/opt/loosebox/bin:$HOME/.local/bin:$HOME/go/bin:/usr/local/go/bin:$PATH\"\n")
 	keys := make([]string, 0, len(env))
 	for k := range env {
 		keys = append(keys, k)
@@ -173,24 +173,24 @@ func ProfileScript(env map[string]string) string {
 }
 
 // WrapperScript renders a yolo-mode wrapper for an agent binary so that typing
-// the bare agent name in `corral shell` behaves the same as the shortcut.
+// the bare agent name in `loosebox shell` behaves the same as the shortcut.
 func WrapperScript(binary string, yoloArgs []string) string {
 	quoted := make([]string, len(yoloArgs))
 	for i, a := range yoloArgs {
 		quoted[i] = shellQuote(a)
 	}
 	return fmt.Sprintf(`#!/bin/bash
-# Corral wrapper for %[1]s: adds the agent's "skip prompts" flags when
-# CORRAL_YOLO=1 (the box is the safety boundary). Set CORRAL_YOLO=0 or run
-# corral with --ask to keep the agent's own permission prompts.
-WRAPPER_DIR=/opt/corral/bin
+# Loosebox wrapper for %[1]s: adds the agent's "skip prompts" flags when
+# LOOSEBOX_YOLO=1 (the box is the safety boundary). Set LOOSEBOX_YOLO=0 or run
+# loosebox with --ask to keep the agent's own permission prompts.
+WRAPPER_DIR=/opt/loosebox/bin
 CLEAN_PATH=$(printf '%%s' "$PATH" | tr ':' '\n' | grep -vx "$WRAPPER_DIR" | paste -sd: -)
 REAL_BIN=$(PATH="$CLEAN_PATH" command -v %[1]s 2>/dev/null || true)
 if [ -z "$REAL_BIN" ]; then
-  echo "corral: %[1]s is not installed in this box (run 'corral rebuild')" >&2
+  echo "loosebox: %[1]s is not installed in this box (run 'loosebox rebuild')" >&2
   exit 127
 fi
-if [ "${CORRAL_YOLO:-1}" = "1" ]; then
+if [ "${LOOSEBOX_YOLO:-1}" = "1" ]; then
   exec "$REAL_BIN" %[2]s "$@"
 fi
 exec "$REAL_BIN" "$@"
@@ -226,13 +226,13 @@ func sortStrings(s []string) {
 	}
 }
 
-// WithProvisionEnv prefixes a provision script with the Corral provision
+// WithProvisionEnv prefixes a provision script with the Loosebox provision
 // environment, inserted right after the shebang so `set -e` lines and the
 // script's own logic are untouched. Every script — built-in toolchain,
-// lockdown unit or a repository's `# corral: system` script — can then
-// rely on CORRAL_USER (the box user: Lima gives it the *host's* uid, so
-// neither uid 1000 nor SUDO_USER identifies it), CORRAL_HOME, and the
-// box's CORRAL_NETWORK / CORRAL_SOURCE.
+// lockdown unit or a repository's `# loosebox: system` script — can then
+// rely on LOOSEBOX_USER (the box user: Lima gives it the *host's* uid, so
+// neither uid 1000 nor SUDO_USER identifies it), LOOSEBOX_HOME, and the
+// box's LOOSEBOX_NETWORK / LOOSEBOX_SOURCE.
 func WithProvisionEnv(script string, env map[string]string) string {
 	keys := make([]string, 0, len(env))
 	for k := range env {
@@ -252,12 +252,12 @@ func WithProvisionEnv(script string, env map[string]string) string {
 	} else {
 		sb.WriteString("#!/bin/bash\n")
 	}
-	sb.WriteString("# --- Corral provision environment (generated; see README \"Provision scripts\") ---\n")
+	sb.WriteString("# --- Loosebox provision environment (generated; see README \"Provision scripts\") ---\n")
 	for _, k := range keys {
 		fmt.Fprintf(&sb, "export %s=%s\n", k, shellQuote(env[k]))
 	}
 	sb.WriteString(provisionUserSnippet)
-	sb.WriteString("# --- end of Corral provision environment ---\n")
+	sb.WriteString("# --- end of Loosebox provision environment ---\n")
 	sb.WriteString(rest)
 	return sb.String()
 }
@@ -269,17 +269,17 @@ func WithProvisionEnv(script string, env map[string]string) string {
 // directory on the box disk. Either way the result is verified against
 // passwd — a script that chowns to a non-existent user must fail here, not
 // three steps later.
-const provisionUserSnippet = `if [ -z "${CORRAL_USER:-}" ]; then
-  CORRAL_USER="{{.User}}"
-  if [ -z "$CORRAL_USER" ]; then
-    for __h in /home/*; do [ -d "$__h" ] && CORRAL_USER=$(stat -c %U "$__h") && break; done
+const provisionUserSnippet = `if [ -z "${LOOSEBOX_USER:-}" ]; then
+  LOOSEBOX_USER="{{.User}}"
+  if [ -z "$LOOSEBOX_USER" ]; then
+    for __h in /home/*; do [ -d "$__h" ] && LOOSEBOX_USER=$(stat -c %U "$__h") && break; done
   fi
 fi
-if ! __pw=$(getent passwd "${CORRAL_USER:-}"); then
-  echo "corral: cannot resolve the box user (CORRAL_USER='${CORRAL_USER:-}')" >&2
+if ! __pw=$(getent passwd "${LOOSEBOX_USER:-}"); then
+  echo "loosebox: cannot resolve the box user (LOOSEBOX_USER='${LOOSEBOX_USER:-}')" >&2
   exit 1
 fi
-CORRAL_HOME=$(printf '%s' "$__pw" | cut -d: -f6)
-export CORRAL_USER CORRAL_HOME
+LOOSEBOX_HOME=$(printf '%s' "$__pw" | cut -d: -f6)
+export LOOSEBOX_USER LOOSEBOX_HOME
 unset __h __pw
 `

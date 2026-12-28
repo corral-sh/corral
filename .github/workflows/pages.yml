@@ -1,6 +1,6 @@
 # Project site → GitHub Pages: the hand-authored static files in site/ are
-# published as they are (no build step). Links are relative, so the /corral/
-# base path of a project site works; 404.html uses absolute /corral/ paths.
+# published as they are (no build step). Links are relative, so the /loosebox/
+# base path of a project site works; 404.html uses absolute /loosebox/ paths.
 name: pages
 
 on:

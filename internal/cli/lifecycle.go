@@ -14,12 +14,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 func newStopCmd() *cobra.Command {
@@ -114,7 +114,7 @@ func newRebuildCmd() *cobra.Command {
 		GroupID: "box",
 		Long: `Rebuild applies configuration changes (cpus, memory, toolchains, packages,
 mounts) — those are fixed when the VM is created. The project directory and
-the agent login (in ~/.corral/agents) are untouched; anything installed ad
+the agent login (in ~/.loosebox/agents) are untouched; anything installed ad
 hoc inside the old box is lost.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -123,7 +123,7 @@ hoc inside the old box is lost.`,
 			if err != nil {
 				return err
 			}
-			if ok, err := confirmDestructive(yes, fmt.Sprintf("Rebuild %s? Everything installed inside the box since creation is lost.", b.Name), "corral rebuild "+b.Name); !ok {
+			if ok, err := confirmDestructive(yes, fmt.Sprintf("Rebuild %s? Everything installed inside the box since creation is lost.", b.Name), "loosebox rebuild "+b.Name); !ok {
 				return err
 			}
 			if err := ui.RunWithProgress(ctx, "Deleting "+b.Name, func(r func(string)) error { return b.Delete(ctx, r) }); err != nil {
@@ -156,7 +156,7 @@ func newDeleteCmd() *cobra.Command {
 					ui.Step(os.Stdout, "no boxes")
 					return nil
 				}
-				if ok, err := confirmDestructive(yes, fmt.Sprintf("Delete all %d boxes?", len(metas)), "corral delete --all"); !ok {
+				if ok, err := confirmDestructive(yes, fmt.Sprintf("Delete all %d boxes?", len(metas)), "loosebox delete --all"); !ok {
 					return err
 				}
 				for _, m := range metas {
@@ -177,7 +177,7 @@ func newDeleteCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if ok, err := confirmDestructive(yes, deleteQuestion(b.Name, b.Project), "corral delete "+b.Name); !ok {
+			if ok, err := confirmDestructive(yes, deleteQuestion(b.Name, b.Project), "loosebox delete "+b.Name); !ok {
 				return err
 			}
 			if err := ui.RunWithProgress(ctx, "Deleting "+b.Name, func(r func(string)) error { return b.Delete(ctx, r) }); err != nil {
@@ -202,7 +202,7 @@ func newListCmd() *cobra.Command {
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			// Read-only on purpose: a supervisor polls this; the idle
-			// sweep runs on launch, in the dashboard and via `corral gc`.
+			// sweep runs on launch, in the dashboard and via `loosebox gc`.
 			rows, err := collectRows(cmd.Context())
 			if err != nil {
 				return err
@@ -214,7 +214,7 @@ func newListCmd() *cobra.Command {
 				return printJSON(rows)
 			}
 			if len(rows) == 0 {
-				fmt.Println(ui.Subtle.Render("No boxes yet. cd into a project and run `corral claude`."))
+				fmt.Println(ui.Subtle.Render("No boxes yet. cd into a project and run `loosebox claude`."))
 				return nil
 			}
 			var table [][]string
@@ -230,7 +230,7 @@ func newListCmd() *cobra.Command {
 			}
 			fmt.Println(ui.Table([]string{"BOX", "STATUS", "PROJECT", "CPU", "MEM", "HOST DISK", "LAST USED", "STATE"}, table))
 			if n := goldenCount(); n > 0 {
-				fmt.Println(ui.Subtle.Render(fmt.Sprintf("  + %d golden image(s) — corral golden", n)))
+				fmt.Println(ui.Subtle.Render(fmt.Sprintf("  + %d golden image(s) — loosebox golden", n)))
 			}
 			return nil
 		},
@@ -343,7 +343,7 @@ func goldenCount() int {
 	return n
 }
 
-// collectRows merges Corral metadata with Lima state.
+// collectRows merges Loosebox metadata with Lima state.
 func collectRows(ctx context.Context) ([]ui.BoxRow, error) {
 	lh, err := paths.LimaHome()
 	if err != nil {
@@ -371,7 +371,7 @@ func collectRows(ctx context.Context) ([]ui.BoxRow, error) {
 	for _, m := range metas {
 		seen[m.Name] = true
 		if m.IsGolden() {
-			continue // corral golden
+			continue // loosebox golden
 		}
 		row := ui.BoxRow{Name: m.Name, Project: m.Project, LastUsed: m.LastUsed, Sessions: m.Sessions, Agents: m.Agents, CPUs: m.CPUs}
 		if since, ok := m.IdleSince(); ok {
@@ -541,10 +541,10 @@ func newInfoCmd() *cobra.Command {
 
 			ui.Section(os.Stdout, "Sessions")
 			if st == box.StateMissing && b.Meta == nil {
-				ui.KV(os.Stdout, "created", ui.Subtle.Render("not yet — the first launch here (`corral claude`, `corral run`) builds it with the configuration above"))
+				ui.KV(os.Stdout, "created", ui.Subtle.Render("not yet — the first launch here (`loosebox claude`, `loosebox run`) builds it with the configuration above"))
 			}
 			if b.Meta != nil {
-				ui.KV(os.Stdout, "created", b.Meta.CreatedAt.Format("2006-01-02 15:04")+ui.Subtle.Render("  corral "+b.Meta.CorralVersion+" · lima "+b.Meta.LimaVersion))
+				ui.KV(os.Stdout, "created", b.Meta.CreatedAt.Format("2006-01-02 15:04")+ui.Subtle.Render("  loosebox "+b.Meta.LooseboxVersion+" · lima "+b.Meta.LimaVersion))
 				ui.KV(os.Stdout, "sessions", fmt.Sprintf("%d · last %s", b.Meta.Sessions, ui.Ago(b.Meta.LastUsed)))
 				if since, ok := b.Meta.IdleSince(); ok && st == box.StateRunning {
 					ui.KV(os.Stdout, "idle", fmt.Sprintf("since %s · idle_stop %s", ui.Ago(since), idleStopString(b.Cfg.IdleStop)))
@@ -559,7 +559,7 @@ func newInfoCmd() *cobra.Command {
 			}
 			if drifted {
 				fmt.Println()
-				fmt.Println("  " + ui.Warn.Render("⚠ configuration changed since build — `corral rebuild` to apply"))
+				fmt.Println("  " + ui.Warn.Render("⚠ configuration changed since build — `loosebox rebuild` to apply"))
 			}
 			return nil
 		},
@@ -641,7 +641,7 @@ the repository lives on the VM disk, so they cover everything.
 A snapshot is an APFS copy-on-write clone of the disk: instant, and it only costs
 the blocks that later change. The box must be stopped to snapshot or restore.
 snapshot = "auto" takes one at each session start (when the box is stopped) and
-keeps the last snapshots_keep; corral undo restores the newest.`,
+keeps the last snapshots_keep; loosebox undo restores the newest.`,
 	}
 	withBox := func(use, short string, fn func(ctx context.Context, b *box.Box, tag string) error) *cobra.Command {
 		c := &cobra.Command{
@@ -728,11 +728,11 @@ keeps the last snapshots_keep; corral undo restores the newest.`,
 func agentStateLine(mode string) string {
 	switch mode {
 	case config.AgentStateSeeded:
-		return "seeded — copied from ~/.corral/agents at first boot, then private to this box"
+		return "seeded — copied from ~/.loosebox/agents at first boot, then private to this box"
 	case config.AgentStateIsolated:
 		return "isolated — private to this box (log in once here)"
 	default:
-		return "shared across boxes (~/.corral/agents, read-write)"
+		return "shared across boxes (~/.loosebox/agents, read-write)"
 	}
 }
 
@@ -757,7 +757,7 @@ repository is on the VM disk and is rolled back too. The box is stopped first.`,
 			if tag == "" {
 				sn, ok := b.Lima.LatestAutoSnapshot(b.Name)
 				if !ok {
-					return fmt.Errorf("no automatic snapshot for %s — set snapshot = \"auto\" (or corral snapshot create <tag> before a session), then undo --tag <tag>", b.Name)
+					return fmt.Errorf("no automatic snapshot for %s — set snapshot = \"auto\" (or loosebox snapshot create <tag> before a session), then undo --tag <tag>", b.Name)
 				}
 				tag = sn.Tag
 				ui.Step(os.Stdout, "newest automatic snapshot: %s (%s)", tag, ui.Ago(sn.Time))

@@ -164,15 +164,15 @@ func TestManaged(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(home) })
-	t.Setenv("CORRAL_HOME", home)
+	t.Setenv("LOOSEBOX_HOME", home)
 	m := ManagedLimactl()
 	if !strings.HasPrefix(m, home) {
-		t.Fatalf("managed limactl %s must live in the Corral home", m)
+		t.Fatalf("managed limactl %s must live in the Loosebox home", m)
 	}
 	_ = os.MkdirAll(filepath.Dir(m), 0o755) //nolint:gosec // test tree
 	_ = os.WriteFile(m, []byte("x"), 0o755) //nolint:gosec // test executable
 	if !(&Client{Bin: m}).Managed() {
-		t.Error("the Corral-installed limactl is managed")
+		t.Error("the Loosebox-installed limactl is managed")
 	}
 	if (&Client{Bin: "/opt/homebrew/bin/limactl"}).Managed() {
 		t.Error("a Homebrew limactl is never managed")

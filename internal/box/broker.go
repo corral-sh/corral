@@ -14,13 +14,13 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/corral-sh/corral/internal/broker"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/broker"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
 // Host-side lifecycle of a box's egress broker (network = "broker"): a child
-// `corral broker --box <name>` on the host, tracked by PID in the metadata
+// `loosebox broker --box <name>` on the host, tracked by PID in the metadata
 // like sessions are, started by whatever starts the box and stopped by
 // whatever stops it. Daemon-free, like idle_stop.
 
@@ -126,7 +126,7 @@ func BrokerLog(name string) (string, error) {
 }
 
 // StartBroker launches the broker child for b if none is alive, records its
-// PID and waits for the port to answer. exe is the corral binary.
+// PID and waits for the port to answer. exe is the loosebox binary.
 func (b *Box) StartBroker(ctx context.Context, exe string) error {
 	if b.Meta == nil {
 		return fmt.Errorf("no metadata for %s", b.Name)
@@ -189,7 +189,7 @@ func StopBroker(m *Meta) {
 	if pidAlive(m.BrokerPID) {
 		_ = syscall.Kill(m.BrokerPID, syscall.SIGTERM)
 		Audit(AuditEvent{Event: "broker-stop", Box: m.Name})
-		// Wait for it: `corral stop` returning while the broker is still
+		// Wait for it: `loosebox stop` returning while the broker is still
 		// exiting left a window in which the next start found the port busy
 		// and e2e saw a stray process. SIGKILL is the fallback, not the plan.
 		for i := 0; i < 40 && pidAlive(m.BrokerPID); i++ {

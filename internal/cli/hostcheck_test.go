@@ -62,7 +62,7 @@ func TestLinuxChecks(t *testing.T) {
 
 func TestBlocksLaunch(t *testing.T) {
 	for name, want := range map[string]bool{
-		"macOS ≥ 13.5": true, "Supported OS": true, "Lima installed": true, "Corral home": true,
+		"macOS ≥ 13.5": true, "Supported OS": true, "Lima installed": true, "Loosebox home": true,
 		"Linux (experimental)": false, "Tested Lima release": false, "Box budget": false, "ssh client": false,
 	} {
 		if blocksLaunch(name) != want {

@@ -10,5 +10,5 @@ func hostMemoryBytes() uint64 {
 	if err := unix.Sysinfo(&si); err != nil {
 		return 0
 	}
-	return si.Totalram * uint64(si.Unit) // Totalram is uint64 on the 64-bit hosts Corral ships for
+	return si.Totalram * uint64(si.Unit) // Totalram is uint64 on the 64-bit hosts Loosebox ships for
 }

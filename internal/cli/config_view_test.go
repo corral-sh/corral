@@ -5,11 +5,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/policy"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/policy"
 )
 
-// `corral config` must show every key the configuration schema has (regression test:
+// `loosebox config` must show every key the configuration schema has (regression test:
 // keychain_env and box_dirs were missing, so a refused box_dirs entry was
 // invisible). Deprecated aliases are the only exception.
 func TestResolvedViewShowsEveryKey(t *testing.T) {

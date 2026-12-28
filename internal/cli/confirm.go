@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // canPrompt is ui.CanPrompt; a variable so tests can take the terminal away.

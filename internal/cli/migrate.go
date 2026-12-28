@@ -2,6 +2,8 @@ package cli
 
 import (
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -11,6 +13,18 @@ import (
 	"github.com/loosebox/loosebox/internal/migrate"
 	"github.com/loosebox/loosebox/internal/ui"
 )
+
+// calledCorral reports whether this binary still has the old name, which is
+// how `corral upgrade` from 0.12 installs it, and where it is.
+func calledCorral(arg0 string) (string, bool) {
+	if filepath.Base(arg0) != "corral" {
+		return "", false
+	}
+	if p, err := exec.LookPath(arg0); err == nil {
+		return p, true
+	}
+	return arg0, true
+}
 
 // migrateFromCorral runs before every command that uses Loosebox's home. All
 // of its output goes to stderr: stdout may be JSON.
@@ -22,6 +36,9 @@ func migrateFromCorral(cmd *cobra.Command, _ []string) error {
 	switch top.Name() {
 	case "version", "docs", "help", "completion", "upgrade", "uninstall", "broker", cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
 		return nil
+	}
+	if exe, renamed := calledCorral(os.Args[0]); renamed {
+		ui.Warning(os.Stderr, "Corral is now Loosebox. This is the new version under the old name; rename it with: mv %s %s", exe, filepath.Join(filepath.Dir(exe), "loosebox"))
 	}
 	for _, old := range migrate.Env() {
 		ui.Warning(os.Stderr, "%s still works but is deprecated: use %s", old, strings.Replace(old, "CORRAL_", "LOOSEBOX_", 1))

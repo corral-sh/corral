@@ -8,6 +8,7 @@ versioning: [SemVer](https://semver.org). Unreleased work accumulates in
 | Version | Date | Highlights |
 |---|---|---|
 | [Unreleased](changelog/unreleased.md) | — | — |
+| [0.13.0](changelog/0.13.0.md) | 2026-12-28 | **Corral is now Loosebox**: new command, `~/.loosebox`, `.loosebox.toml`; settings and logins are copied on the first run. **Every box is built again** |
 | [0.12.1](changelog/0.12.1.md) | 2026-12-28 | Built with Go 1.26.12 (three `net/http` advisories, mainly in the egress broker); clearer `info`, `delete` and post-upgrade Lima messages |
 | [0.12.0](changelog/0.12.0.md) | 2026-11-30 | **Installs without Homebrew**: `corral upgrade` verifies and replaces a release binary; Corral installs Lima itself; `go install` reports its version |
 | [0.11.0](changelog/0.11.0.md) | 2026-11-30 | **Linux hosts (experimental)**: QEMU/KVM + 9p, copy-on-write goldens, Linux binaries and installer; CI boots real boxes on every PR; "Your machine, untouched." |

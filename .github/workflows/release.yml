@@ -59,7 +59,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           test -f "changelog/$VERSION.md" || { echo "missing changelog/$VERSION.md"; exit 1; }
           cat "changelog/$VERSION.md" > release-notes.md
-          printf '\n## Install\n\n```\nbrew install loosebox/tap/loosebox\n```\n\nIf Homebrew refuses to load the formula (tap trust), run `brew tap loosebox/tap && brew trust loosebox/tap` first.\n\nLinux (experimental): the same formula works with Homebrew on Linux, or download `loosebox-linux-<arch>` below. You also need KVM, QEMU and Lima; `loosebox doctor` checks them.\n' >> release-notes.md
+          printf '\n## Install\n\n```\nbrew install loosebox/tap/loosebox\n```\n\nIf Homebrew refuses to load the formula (tap trust), run `brew tap loosebox/tap && brew trust loosebox/tap` first.\n\nLinux (experimental): the same formula works with Homebrew on Linux, or download `loosebox-linux-<arch>` below. You also need KVM, QEMU and Lima; `loosebox doctor` checks them.\n\nThe `corral-*` files are the same binaries under the old name, so that `corral upgrade` from 0.12 works. Use the `loosebox-*` files.\n' >> release-notes.md
           printf '\n## Verify a downloaded binary\n\n```\nminisign -Vm SHA256SUMS -p minisign.pub && shasum -a 256 -c SHA256SUMS\n```\n\n`minisign.pub`:\n\n```\n' >> release-notes.md
           cat release/minisign.pub >> release-notes.md
           printf '```\n' >> release-notes.md
@@ -71,4 +71,5 @@ jobs:
             --title "Loosebox $GITHUB_REF_NAME" \
             --notes-file release-notes.md \
             dist/loosebox-darwin-arm64 dist/loosebox-darwin-amd64 dist/loosebox-linux-arm64 dist/loosebox-linux-amd64 \
+            dist/corral-darwin-arm64 dist/corral-darwin-amd64 dist/corral-linux-arm64 dist/corral-linux-amd64 \
             dist/SHA256SUMS dist/SHA256SUMS.minisig

@@ -1,4 +1,4 @@
-// Package cli wires the Corral commands together.
+// Package cli wires the Loosebox commands together.
 package cli
 
 import (
@@ -12,12 +12,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // Version is set at build time via -ldflags.
@@ -63,7 +63,7 @@ func Execute() int {
 
 // exitError carries a specific exit code out of a command. With no msg it
 // propagates the guest command's own status silently; with one it is an
-// Corral outcome (see outcome.go) and the message is printed.
+// Loosebox outcome (see outcome.go) and the message is printed.
 type exitError struct {
 	code    int
 	outcome string
@@ -79,9 +79,9 @@ func (e *exitError) Error() string {
 
 func newRoot() *cobra.Command {
 	root := &cobra.Command{
-		Use:   "corral",
-		Short: ui.Logo + " Corral — your agent, unleashed. Your machine, untouched.",
-		Long: ui.Logo + " " + ui.Title.Render("Corral") + `
+		Use:   "loosebox",
+		Short: ui.Logo + " Loosebox — your agent, unleashed. Your machine, untouched.",
+		Long: ui.Logo + " " + ui.Title.Render("Loosebox") + `
 
 Runs AI coding agents (Claude Code today, more later) inside a lightweight
 Linux VM built on Lima and Apple's Virtualization framework. Your project is
@@ -89,9 +89,9 @@ mounted at its real path; your home directory, SSH keys and Keychain are
 not. The agent can go full-send inside the box.
 
   cd ~/Code/my-project
-  corral claude              # first run builds the box (~3 min), later runs take 10–25 s
+  loosebox claude              # first run builds the box (~3 min), later runs take 10–25 s
 
-Run ` + ui.Code.Render("corral") + ` with no arguments for the dashboard.`,
+Run ` + ui.Code.Render("loosebox") + ` with no arguments for the dashboard.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		Args:          cobra.NoArgs,
@@ -157,7 +157,7 @@ func projectDir() (string, error) {
 // the flag overrides. boxName is the effective box name when the caller knows
 // it (--box, an existing box's metadata); "" means derive it from the project.
 // The host per-project file is keyed on that effective name: a box named
-// with --box reads ~/.corral/projects/<that name>.toml, everything else the
+// with --box reads ~/.loosebox/projects/<that name>.toml, everything else the
 // file of the derived name — so a trusted setting can never be skipped just
 // because the box was named explicitly.
 func loadConfig(project, boxName string) (*config.Config, error) {
@@ -211,7 +211,7 @@ func effectiveBoxName(project, explicit, globalPath string) string {
 	return ""
 }
 
-// hostProjectConfig returns ~/.corral/projects/<box>.toml for the effective
+// hostProjectConfig returns ~/.loosebox/projects/<box>.toml for the effective
 // box name; "" derives the name from the project path.
 func hostProjectConfig(project, boxName string) (string, error) {
 	if boxName == "" {
@@ -262,7 +262,7 @@ func openBox() (*box.Box, error) {
 func openBoxByName(name string) (*box.Box, error) {
 	m, err := box.LoadMeta(name)
 	if err != nil {
-		return nil, fmt.Errorf("unknown box %q (see `corral list`)", name)
+		return nil, fmt.Errorf("unknown box %q (see `loosebox list`)", name)
 	}
 	cfg, err := loadConfig(m.Project, name)
 	if err != nil {

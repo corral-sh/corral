@@ -15,12 +15,12 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // launchFlags are shared by agent shortcuts, shell and run.
@@ -46,7 +46,7 @@ func addLaunchFlags(cmd *cobra.Command, lf *launchFlags, isAgent bool) {
 	cmd.Flags().StringVar(&gf.profile, "profile", "", "raise the profile for this launch: offline | strict (never lower than config)")
 	cmd.Flags().BoolVar(&gf.offline, "offline", false, "network = \"offline\": reject egress inside the box and drop sudo (applies on create/rebuild)")
 	cmd.Flags().BoolVar(&lf.noStopOnExit, "keep-running", false, "leave the box running when the session ends (overrides config)")
-	cmd.Flags().BoolVar(&lf.preflight, "preflight", false, "run `corral doctor <box>` first and refuse to start if a declared grant does not work from inside the box (exit 78)")
+	cmd.Flags().BoolVar(&lf.preflight, "preflight", false, "run `loosebox doctor <box>` first and refuse to start if a declared grant does not work from inside the box (exit 78)")
 	cmd.Flags().StringVar(&lf.timeout, "timeout", "", "end the session after this long, e.g. 45m (SIGTERM, then SIGKILL after 10 s); exit 124. Default: config `timeout`")
 	cmd.Flags().StringVar(&lf.result, "result", "", "write a JSON record of the outcome (box, agent, outcome, exit_code, reason, duration, forwarded variable names) to this file")
 	addCreateFlags(cmd)
@@ -80,8 +80,8 @@ The first run in a project creates the box (downloads a digest-pinned Ubuntu
 image, installs toolchains and the agent). Later runs boot it in 10–25 seconds.
 Arguments after the agent name are passed through, e.g.
 
-  corral %s -- -p "summarise this repo"
-  corral %s --ask            # keep the agent's permission prompts
+  loosebox %s -- -p "summarise this repo"
+  loosebox %s --ask            # keep the agent's permission prompts
 
 Authentication: %s`, a.Name(), a.Name(), a.Name(), a.LoginHint()),
 		DisableFlagParsing: false,
@@ -101,7 +101,7 @@ Authentication: %s`, a.Name(), a.Name(), a.Name(), a.LoginHint()),
 // agentPassthroughArgs returns everything after the agent sub-command that is
 // not one of our own flags. A literal "--" ends our flag parsing explicitly.
 func agentPassthroughArgs(cmd *cobra.Command, argv []string) []string {
-	// CalledAs is the name the user typed: an alias (`corral agy`) is not
+	// CalledAs is the name the user typed: an alias (`loosebox agy`) is not
 	// cmd.Name(), and matching only the name dropped every agent argument.
 	called := cmd.CalledAs()
 	if called == "" {
@@ -111,7 +111,7 @@ func agentPassthroughArgs(cmd *cobra.Command, argv []string) []string {
 }
 
 // passthroughAfter returns the agent's arguments: what follows the command
-// word called in argv, minus Corral's own flags.
+// word called in argv, minus Loosebox's own flags.
 func passthroughAfter(cmd *cobra.Command, argv []string, called string) []string {
 	idx := -1
 	for i, a := range argv {
@@ -179,7 +179,7 @@ func newRunCmd() *cobra.Command {
 		Use:     "run <command> [args...]",
 		Short:   "Run a single command inside the project's box",
 		GroupID: "agents",
-		Example: "  corral run make test\n  corral run -- npm ci",
+		Example: "  loosebox run make test\n  loosebox run -- npm ci",
 		Args:    cobra.MinimumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return launch(cmd.Context(), nil, args, lf)
@@ -222,11 +222,11 @@ func checkProvision(ctx context.Context, b *box.Box) error {
 	if err != nil || len(fails) == 0 {
 		return nil //nolint:nilerr // a box we cannot query is reported by the next step, not here
 	}
-	return fmt.Errorf("%s — see `corral logs %s`; fix the script (it runs as the box user unless it contains `# corral: system`), then `corral rebuild`", strings.Join(fails, "; "), b.Name)
+	return fmt.Errorf("%s — see `loosebox logs %s`; fix the script (it runs as the box user unless it contains `# loosebox: system`), then `loosebox rebuild`", strings.Join(fails, "; "), b.Name)
 }
 
 // shouldConfirmCreate: a first run asks before building a box, unless the
-// caller said --yes or runs non-interactively (CORRAL_PLAIN=1 — scripts,
+// caller said --yes or runs non-interactively (LOOSEBOX_PLAIN=1 — scripts,
 // make e2e). Confirm itself is a no-op without a TTY.
 func shouldConfirmCreate(yes bool, plain string) bool {
 	return !yes && plain != "1"
@@ -304,7 +304,7 @@ func launch(ctx context.Context, a agent.Agent, argv []string, lf *launchFlags) 
 		}
 	}
 	if box.NeedsBroker(b.Cfg) && !box.BrokerReady(b.Name) {
-		return fmt.Errorf("egress broker for %s is not answering on %s; refusing to start a sealed session — run `corral start %s` (see `corral egress`)", b.Name, box.BrokerAddr(b.Name), b.Name)
+		return fmt.Errorf("egress broker for %s is not answering on %s; refusing to start a sealed session — run `loosebox start %s` (see `loosebox egress`)", b.Name, box.BrokerAddr(b.Name), b.Name)
 	}
 	// --timeout: the deadline cancels the SSH process — SIGTERM first so
 	// the guest side sees the session end, SIGKILL if it lingers.
@@ -330,7 +330,7 @@ func launch(ctx context.Context, a agent.Agent, argv []string, lf *launchFlags) 
 	box.Audit(box.AuditEvent{Event: "launch", Box: b.Name, Project: b.Project, Agent: agentName, Argv: spec.Argv, Yolo: &yolo, Forwarded: spec.Forwarded})
 	if box.NeedsBroker(b.Cfg) {
 		// Session markers let the per-box egress log be read per run.
-		box.LogEgress(box.EgressRecord{Box: b.Name, Kind: "session", Event: "start", Agent: agentName, Session: spec.Env["CORRAL_SESSION"]})
+		box.LogEgress(box.EgressRecord{Box: b.Name, Kind: "session", Event: "start", Agent: agentName, Session: spec.Env["LOOSEBOX_SESSION"]})
 	}
 	if ui.IsTTY() {
 		if a != nil {
@@ -362,7 +362,7 @@ func launch(ctx context.Context, a agent.Agent, argv []string, lf *launchFlags) 
 		timedOut = true
 		cancelRun()
 		runErr = <-done
-		killSession(ctx, b, spec.Env["CORRAL_SESSION"])
+		killSession(ctx, b, spec.Env["LOOSEBOX_SESSION"])
 	}
 	b.SessionEnd()
 	sessionOpen = false
@@ -383,7 +383,7 @@ func launch(ctx context.Context, a agent.Agent, argv []string, lf *launchFlags) 
 	dur := time.Since(start).Truncate(time.Second).String()
 	box.Audit(box.AuditEvent{Event: "exit", Box: b.Name, Agent: agentName, ExitCode: &code, Duration: dur, Outcome: outcome})
 	if box.NeedsBroker(b.Cfg) {
-		box.LogEgress(box.EgressRecord{Box: b.Name, Kind: "session", Event: "end", Agent: agentName, Session: spec.Env["CORRAL_SESSION"], ExitCode: &code})
+		box.LogEgress(box.EgressRecord{Box: b.Name, Kind: "session", Event: "end", Agent: agentName, Session: spec.Env["LOOSEBOX_SESSION"], ExitCode: &code})
 	}
 	writeResult(lf.result, runResult{Box: b.Name, Project: b.Project, Agent: agentName, Outcome: outcome, ExitCode: code, Reason: reason,
 		Started: start, Ended: time.Now(), Duration: dur, Forwarded: spec.Forwarded})
@@ -445,9 +445,9 @@ func ensureBroker(ctx context.Context, b *box.Box) error {
 	}
 	if err := b.StartBroker(ctx, exe); err != nil {
 		if b.Cfg.Network == config.NetworkBroker {
-			return fmt.Errorf("%w — the box is running but sealed: nothing leaves it until the broker is up (`corral egress` shows the state)", err)
+			return fmt.Errorf("%w — the box is running but sealed: nothing leaves it until the broker is up (`loosebox egress` shows the state)", err)
 		}
-		return fmt.Errorf("%w — the api_brokers routes are unavailable until it is (`corral egress` shows the state)", err)
+		return fmt.Errorf("%w — the api_brokers routes are unavailable until it is (`loosebox egress` shows the state)", err)
 	}
 	return nil
 }
@@ -476,7 +476,7 @@ func ensureVM(ctx context.Context, b *box.Box) error {
 			_ = b.RecoverMeta(ctx)
 		}
 		if drifted, _ := b.Drifted(); drifted {
-			ui.Warning(os.Stderr, "configuration changed since %s was built — run `corral rebuild` to apply (continuing with the existing box)", b.Name)
+			ui.Warning(os.Stderr, "configuration changed since %s was built — run `loosebox rebuild` to apply (continuing with the existing box)", b.Name)
 		}
 		if err := ui.RunWithProgress(ctx, "Starting "+b.Name, func(report func(string)) error {
 			return b.Lima.Start(ctx, b.Name, report)
@@ -489,14 +489,14 @@ func ensureVM(ctx context.Context, b *box.Box) error {
 			_ = b.RecoverMeta(ctx)
 		}
 		if drifted, _ := b.Drifted(); drifted {
-			ui.Warning(os.Stderr, "configuration changed since %s was built — run `corral rebuild` to apply", b.Name)
+			ui.Warning(os.Stderr, "configuration changed since %s was built — run `loosebox rebuild` to apply", b.Name)
 		}
 		return nil
 	}
 }
 
 // errNoCreate is returned when --no-create meets a project without a box.
-var errNoCreate = errors.New("no box for this project and --no-create was given; run `corral up` from the project directory (or -C <dir>) to create one")
+var errNoCreate = errors.New("no box for this project and --no-create was given; run `loosebox up` from the project directory (or -C <dir>) to create one")
 
 func createBox(ctx context.Context, b *box.Box) error {
 	if gf.noCreate {
@@ -568,21 +568,21 @@ func createBox(ctx context.Context, b *box.Box) error {
 			ui.KV(os.Stderr, "network", "offline — egress rejected in the box, sudo removed")
 		}
 		if b.Cfg.Network == config.NetworkBroker {
-			ui.KV(os.Stderr, "egress", fmt.Sprintf("%d allowed host(s) via the broker on %s — `corral egress` lists them", len(box.EgressHosts(b.Cfg)), box.BrokerAddr(b.Name)))
+			ui.KV(os.Stderr, "egress", fmt.Sprintf("%d allowed host(s) via the broker on %s — `loosebox egress` lists them", len(box.EgressHosts(b.Cfg)), box.BrokerAddr(b.Name)))
 		}
 		if b.Cfg.ProtectGitMetadata && !b.Cfg.ReadonlyProject {
 			ui.KV(os.Stderr, "git metadata", ".git/config and .git/hooks shadowed in the box")
 		}
 		fmt.Fprintln(os.Stderr, ui.Subtle.Render("  The first golden on this machine downloads the Ubuntu image (~600 MB) and provisions toolchains and agents (2–4 min); boxes cloned from it are ready in about 15 seconds."))
-		if shouldConfirmCreate(gf.yes, os.Getenv("CORRAL_PLAIN")) && !ui.Confirm(os.Stderr, "Create this box now?", true) {
-			return fmt.Errorf("box not created — wrong directory? run corral from the project, or `corral -C <dir> …`; `--yes` skips this question")
+		if shouldConfirmCreate(gf.yes, os.Getenv("LOOSEBOX_PLAIN")) && !ui.Confirm(os.Stderr, "Create this box now?", true) {
+			return fmt.Errorf("box not created — wrong directory? run loosebox from the project, or `loosebox -C <dir> …`; `--yes` skips this question")
 		}
 	}
 	err := ui.RunWithProgress(ctx, "Creating "+b.Name, func(report func(string)) error {
 		return b.Create(ctx, report)
 	})
 	if err != nil {
-		return fmt.Errorf("create box: %w\nInspect with `corral logs %s` or start over with `corral delete %s`", err, b.Name, b.Name)
+		return fmt.Errorf("create box: %w\nInspect with `loosebox logs %s` or start over with `loosebox delete %s`", err, b.Name, b.Name)
 	}
 	box.Audit(box.AuditEvent{Event: "create", Box: b.Name, Project: b.Project})
 	if a, ok := agent.Lookup(b.Cfg.DefaultAgent); ok {
@@ -603,15 +603,15 @@ func printDryRun(b *box.Box, a agent.Agent, spec *box.LaunchSpec) error {
 	if a != nil {
 		ui.KV(os.Stdout, "agent", a.Name())
 	}
-	if u := spec.Env["CORRAL_CLONE_URL"]; u != "" {
-		ui.KV(os.Stdout, "source", "clone "+u+"@"+spec.Env["CORRAL_CLONE_REF"]+ui.Subtle.Render("  (nothing mounted)"))
+	if u := spec.Env["LOOSEBOX_CLONE_URL"]; u != "" {
+		ui.KV(os.Stdout, "source", "clone "+u+"@"+spec.Env["LOOSEBOX_CLONE_REF"]+ui.Subtle.Render("  (nothing mounted)"))
 	}
 	ui.KV(os.Stdout, "network", networkLine(b))
 	ui.KV(os.Stdout, "command", strings.Join(spec.Argv, " "))
 	ui.KV(os.Stdout, "forwarded env", joinNames(spec.Forwarded)+ui.Subtle.Render("  (names only; values travel over SSH SendEnv)"))
 	var static []string
 	for k, v := range spec.Env {
-		if strings.HasPrefix(k, "CORRAL_") || strings.HasPrefix(k, "GIT_") {
+		if strings.HasPrefix(k, "LOOSEBOX_") || strings.HasPrefix(k, "GIT_") {
 			static = append(static, k+"="+v)
 		}
 	}
@@ -628,7 +628,7 @@ func networkLine(b *box.Box) string {
 	case config.NetworkOffline:
 		return "offline (egress rejected, sudo removed)"
 	case config.NetworkBroker:
-		return fmt.Sprintf("broker (egress only to %d allowed host(s) via %s, sudo removed — `corral egress`)", len(box.EgressHosts(b.Cfg)), box.BrokerAddr(b.Name))
+		return fmt.Sprintf("broker (egress only to %d allowed host(s) via %s, sudo removed — `loosebox egress`)", len(box.EgressHosts(b.Cfg)), box.BrokerAddr(b.Name))
 	default:
 		return "full (outbound internet)"
 	}
@@ -645,7 +645,7 @@ func autoSnapshot(ctx context.Context, b *box.Box) {
 	_, st, err := b.Status(ctx)
 	if err != nil || st != box.StateStopped {
 		if st == box.StateRunning && ui.IsTTY() {
-			ui.Step(os.Stderr, "snapshot = \"auto\": box already running, no snapshot this session (corral stop first to get one)")
+			ui.Step(os.Stderr, "snapshot = \"auto\": box already running, no snapshot this session (loosebox stop first to get one)")
 		}
 		return
 	}
@@ -656,9 +656,9 @@ func autoSnapshot(ctx context.Context, b *box.Box) {
 	}
 	box.Audit(box.AuditEvent{Event: "snapshot", Box: b.Name, Argv: []string{tag}})
 	if removed, err := b.Lima.PruneAutoSnapshots(b.Name, b.Cfg.SnapshotsKeep); err == nil && len(removed) > 0 {
-		ui.Step(os.Stderr, "snapshot %s taken · pruned %d older (keep %d) · corral undo rolls back", tag, len(removed), b.Cfg.SnapshotsKeep)
+		ui.Step(os.Stderr, "snapshot %s taken · pruned %d older (keep %d) · loosebox undo rolls back", tag, len(removed), b.Cfg.SnapshotsKeep)
 	} else {
-		ui.Step(os.Stderr, "snapshot %s taken · corral undo rolls back", tag)
+		ui.Step(os.Stderr, "snapshot %s taken · loosebox undo rolls back", tag)
 	}
 }
 

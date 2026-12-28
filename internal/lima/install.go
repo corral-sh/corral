@@ -18,7 +18,7 @@ import (
 	"time"
 )
 
-// Lima without Homebrew (#101): Corral downloads the Lima release it is
+// Lima without Homebrew (#101): Loosebox downloads the Lima release it is
 // tested with, checks the tarball against that release's SHA256SUMS and
 // unpacks it into a directory it owns (paths.LimaInstallDir). New finds it
 // there; LimaAutoUpdate keeps it at TestedVersion.

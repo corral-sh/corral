@@ -3,4 +3,4 @@
 *.test
 *.out
 .DS_Store
-/.corral.toml.local
+/.loosebox.toml.local

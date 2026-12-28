@@ -1,7 +1,7 @@
-// Package config loads and merges Corral configuration.
+// Package config loads and merges Loosebox configuration.
 //
-// Precedence (highest wins): CLI flags > project .corral.toml > global
-// ~/.corral/config.toml > built-in defaults. Scalar keys are overridden;
+// Precedence (highest wins): CLI flags > project .loosebox.toml > global
+// ~/.loosebox/config.toml > built-in defaults. Scalar keys are overridden;
 // list keys (packages, env, mounts, …) are unioned so a project can add to the
 // global set without repeating it.
 //
@@ -27,8 +27,8 @@ import (
 )
 
 // ProjectFileName is the per-project configuration file, looked up in the
-// project root (the directory Corral is launched from).
-const ProjectFileName = ".corral.toml"
+// project root (the directory Loosebox is launched from).
+const ProjectFileName = ".loosebox.toml"
 
 // File mirrors the TOML schema. Pointer fields distinguish "unset" from the
 // zero value so that layers can be merged.
@@ -210,7 +210,7 @@ type Config struct {
 	GitTokens          map[string]GitToken
 	APIBrokers         []APIBroker
 
-	// Sources records which files contributed, for `corral config`.
+	// Sources records which files contributed, for `loosebox config`.
 	Sources []string
 }
 
@@ -255,14 +255,14 @@ func NetworkRank(n string) int {
 
 // Snapshot modes. Auto takes a copy-on-write snapshot of the box disk at
 // session start when the box is stopped (the normal case with idle_stop),
-// keeping the last SnapshotsKeep; `corral undo` restores the newest.
+// keeping the last SnapshotsKeep; `loosebox undo` restores the newest.
 const (
 	SnapshotOff  = "off"
 	SnapshotAuto = "auto"
 )
 
 // Agent state modes: where an agent's login/settings live for a box.
-// Shared mounts ~/.corral/agents/<agent> read-write into the box (one
+// Shared mounts ~/.loosebox/agents/<agent> read-write into the box (one
 // login for all boxes; any box can read or overwrite it). Seeded copies that
 // directory into the box's own disk at first boot, then the box is on its own
 // (an overwrite stays local; the token copy is still readable). Isolated
@@ -325,7 +325,7 @@ func ProfileRank(p string) int {
 	return -1
 }
 
-// KnownToolchains lists the guest toolchains Corral knows how to install.
+// KnownToolchains lists the guest toolchains Loosebox knows how to install.
 var KnownToolchains = []string{"node", "go", "python", "docker", "java", "android", "flutter"}
 
 // VersionedToolchains are the toolchains whose version `toolchain_versions`
@@ -676,7 +676,7 @@ func Resolve(f File) (*Config, error) {
 	}
 	for _, a := range c.Agents {
 		if !agentNameRe.MatchString(a) {
-			return nil, fmt.Errorf("agents entry %q is not an agent name (see `corral agents`)", a)
+			return nil, fmt.Errorf("agents entry %q is not an agent name (see `loosebox agents`)", a)
 		}
 	}
 	for _, e := range c.Egress {
@@ -904,8 +904,8 @@ func WriteGlobal(path string, f File) error {
 		return err
 	}
 	var sb strings.Builder
-	sb.WriteString("# Corral global configuration — see `corral config --help`.\n")
-	sb.WriteString("# Project overrides live in .corral.toml at the project root.\n\n")
+	sb.WriteString("# Loosebox global configuration — see `loosebox config --help`.\n")
+	sb.WriteString("# Project overrides live in .loosebox.toml at the project root.\n\n")
 	enc := toml.NewEncoder(&sb)
 	if err := enc.Encode(f); err != nil {
 		return fmt.Errorf("encode config: %w", err)

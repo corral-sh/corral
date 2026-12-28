@@ -11,8 +11,8 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
 // A golden box is a Lima instance provisioned with only the expensive,
@@ -25,7 +25,7 @@ import (
 // (packages, project scripts, shadow units) instead of 2–4 minutes.
 //
 // Goldens are keyed by the hash of their own template, so a change to a base
-// or toolchain script yields a new golden and `corral golden prune`
+// or toolchain script yields a new golden and `loosebox golden prune`
 // removes the unreferenced old one.
 
 // GoldenPrefix names golden instances; they never have a project.
@@ -206,7 +206,7 @@ func (b *Box) saveGoldenMeta(ctx context.Context, name string) error {
 		Name: name, Golden: true, CreatedAt: now, LastUsed: now,
 		Agents: b.AgentNames(), Toolchains: b.Cfg.Toolchains,
 		CPUs: b.Cfg.CPUs, Memory: b.Cfg.Memory, Disk: b.Cfg.Disk,
-		CorralVersion: b.Version, LimaVersion: limaVer,
+		LooseboxVersion: b.Version, LimaVersion: limaVer,
 	})
 }
 

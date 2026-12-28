@@ -49,7 +49,7 @@ jobs:
           VERSION="$VERSION" COMMIT="$(git rev-parse --short HEAD)" make dist
       - name: Sign SHA256SUMS
         env:
-          CORRAL_MINISIGN_KEY: ${{ secrets.CORRAL_MINISIGN_KEY }}
+          LOOSEBOX_MINISIGN_KEY: ${{ secrets.CORRAL_MINISIGN_KEY }} # same key as before the rename
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           go run ./tools/sign -sign -pub release/minisign.pub -comment "$VERSION SHA256SUMS" dist/SHA256SUMS
@@ -59,7 +59,7 @@ jobs:
           VERSION="${GITHUB_REF_NAME#v}"
           test -f "changelog/$VERSION.md" || { echo "missing changelog/$VERSION.md"; exit 1; }
           cat "changelog/$VERSION.md" > release-notes.md
-          printf '\n## Install\n\n```\nbrew install corral-sh/tap/corral\n```\n\nIf Homebrew refuses to load the formula (tap trust), run `brew tap corral-sh/tap && brew trust corral-sh/tap` first.\n\nLinux (experimental): the same formula works with Homebrew on Linux, or download `corral-linux-<arch>` below. You also need KVM, QEMU and Lima; `corral doctor` checks them.\n' >> release-notes.md
+          printf '\n## Install\n\n```\nbrew install loosebox/tap/loosebox\n```\n\nIf Homebrew refuses to load the formula (tap trust), run `brew tap loosebox/tap && brew trust loosebox/tap` first.\n\nLinux (experimental): the same formula works with Homebrew on Linux, or download `loosebox-linux-<arch>` below. You also need KVM, QEMU and Lima; `loosebox doctor` checks them.\n' >> release-notes.md
           printf '\n## Verify a downloaded binary\n\n```\nminisign -Vm SHA256SUMS -p minisign.pub && shasum -a 256 -c SHA256SUMS\n```\n\n`minisign.pub`:\n\n```\n' >> release-notes.md
           cat release/minisign.pub >> release-notes.md
           printf '```\n' >> release-notes.md
@@ -68,7 +68,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            --title "Corral $GITHUB_REF_NAME" \
+            --title "Loosebox $GITHUB_REF_NAME" \
             --notes-file release-notes.md \
-            dist/corral-darwin-arm64 dist/corral-darwin-amd64 dist/corral-linux-arm64 dist/corral-linux-amd64 \
+            dist/loosebox-darwin-arm64 dist/loosebox-darwin-amd64 dist/loosebox-linux-arm64 dist/loosebox-linux-amd64 \
             dist/SHA256SUMS dist/SHA256SUMS.minisig

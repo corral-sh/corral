@@ -13,20 +13,21 @@ const Tagline = "Your agent, unleashed. Your machine, untouched."
 
 // Block letters (ANSI Shadow), composed per glyph so columns always line up.
 var glyphs = map[rune][6]string{
-	'C': {" ██████╗", "██╔════╝", "██║     ", "██║     ", "╚██████╗", " ╚═════╝"},
 	'O': {" ██████╗ ", "██╔═══██╗", "██║   ██║", "██║   ██║", "╚██████╔╝", " ╚═════╝ "},
-	'R': {"██████╗ ", "██╔══██╗", "██████╔╝", "██╔══██╗", "██║  ██║", "╚═╝  ╚═╝"},
-	'A': {" █████╗ ", "██╔══██╗", "███████║", "██╔══██║", "██║  ██║", "╚═╝  ╚═╝"},
 	'L': {"██╗     ", "██║     ", "██║     ", "██║     ", "███████╗", "╚══════╝"},
+	'S': {"███████╗", "██╔════╝", "███████╗", "╚════██║", "███████║", "╚══════╝"},
+	'E': {"███████╗", "██╔════╝", "█████╗  ", "██╔══╝  ", "███████╗", "╚══════╝"},
+	'B': {"██████╗ ", "██╔══██╗", "██████╔╝", "██╔══██╗", "██████╔╝", "╚═════╝ "},
+	'X': {"██╗  ██╗", "╚██╗██╔╝", " ╚███╔╝ ", " ██╔██╗ ", "██╔╝ ██╗", "╚═╝  ╚═╝"},
 }
 
 // BigBannerWidth is the visible width of the block-letter banner.
-const BigBannerWidth = 56
+const BigBannerWidth = 69
 
-// wordmark renders "CORRAL" in block letters, one string per row.
+// wordmark renders "LOOSEBOX" in block letters, one string per row.
 func wordmark() []string {
 	rows := make([]string, 6)
-	for _, r := range "CORRAL" {
+	for _, r := range "LOOSEBOX" {
 		g := glyphs[r]
 		for i := range rows {
 			rows[i] += g[i]
@@ -57,7 +58,7 @@ func BigBanner(subtitle string) string {
 // run, where, and under which boundary. rows are key/value pairs in order.
 func Greeting(w io.Writer, boxName string, rows [][2]string) {
 	var lines []string
-	lines = append(lines, Logo+" "+Title.Render("Corral")+"  "+Subtle.Render(Tagline))
+	lines = append(lines, Logo+" "+Title.Render("Loosebox")+"  "+Subtle.Render(Tagline))
 	lines = append(lines, "")
 	lines = append(lines, Key.Render("box       ")+Bold.Render(boxName))
 	for _, r := range rows {

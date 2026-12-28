@@ -7,10 +7,10 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/corral-sh/corral/internal/lima"
+	"github.com/loosebox/loosebox/internal/lima"
 )
 
-// Session is a live `corral` process attached to a box. Recorded in the
+// Session is a live `loosebox` process attached to a box. Recorded in the
 // metadata so that other invocations (and the idle sweep) can tell whether a
 // running box is in use without a daemon; liveness is checked by PID.
 type Session struct {

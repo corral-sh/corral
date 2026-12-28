@@ -13,7 +13,7 @@ import (
 )
 
 // BoxRow is one line in the dashboard, assembled by the CLI from Lima state
-// and Corral metadata.
+// and Loosebox metadata.
 type BoxRow struct {
 	Name     string
 	Project  string
@@ -478,7 +478,7 @@ func (m *dashModel) View() string {
 	if width >= BigBannerWidth {
 		sb.WriteString(BigBanner(subtitle))
 	} else {
-		fmt.Fprintf(&sb, "%s %s  %s\n", Logo, Title.Render("Corral"), Subtle.Render(subtitle))
+		fmt.Fprintf(&sb, "%s %s  %s\n", Logo, Title.Render("Loosebox"), Subtle.Render(subtitle))
 	}
 	sb.WriteString("\n")
 
@@ -613,12 +613,12 @@ func (m *dashModel) renderWelcome() string {
 	lines := []string{
 		Bold.Render("No boxes yet — three steps to the first one"),
 		"",
-		Title.Render("1") + "  " + "Check the host once           " + Code.Render("corral doctor"),
+		Title.Render("1") + "  " + "Check the host once           " + Code.Render("loosebox doctor"),
 		Title.Render("2") + "  " + "Go to a project               " + Code.Render("cd ~/Code/<project>"),
-		Title.Render("3") + "  " + "Start the agent in its box    " + Code.Render("corral "+agent),
+		Title.Render("3") + "  " + "Start the agent in its box    " + Code.Render("loosebox "+agent),
 		"",
 		Subtle.Render("The first box builds a golden image (2–4 min, once); every further project is ready in ~15 s."),
-		Subtle.Render("Commit a .corral.toml so the team shares one box definition: corral config init"),
+		Subtle.Render("Commit a .loosebox.toml so the team shares one box definition: loosebox config init"),
 	}
 	w := m.width
 	if w == 0 {
@@ -688,7 +688,7 @@ func (m *dashModel) renderDetail(r BoxRow) string {
 		body = strings.Join(append(left, right...), "\n")
 	}
 	if r.Drifted {
-		body += "\n" + Warn.Render("⚠ config changed since this box was built — run `corral rebuild` in the project to apply")
+		body += "\n" + Warn.Render("⚠ config changed since this box was built — run `loosebox rebuild` in the project to apply")
 	}
 	return Panel.Width(w - 4).Render(body)
 }
@@ -705,7 +705,7 @@ func PreviewDashboard(rows []BoxRow, width int, src DashboardSource) string {
 func (m *dashModel) renderLogs() string {
 	p := m.logs
 	var sb strings.Builder
-	title := Title.Render("Corral") + "  " + Subtle.Render("logs · ") + Bold.Render(p.box.Name) + "  " + StatusBadge(p.box.Status)
+	title := Title.Render("Loosebox") + "  " + Subtle.Render("logs · ") + Bold.Render(p.box.Name) + "  " + StatusBadge(p.box.Status)
 	if p.follow {
 		title += "  " + Ok.Render("● following")
 	}

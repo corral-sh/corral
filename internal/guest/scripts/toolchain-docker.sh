@@ -6,9 +6,9 @@ set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 apt-get install -y --no-install-recommends docker.io docker-compose-v2 docker-buildx
 systemctl enable --now docker
-# CORRAL_USER comes from the generated provision header; the box user has the
+# LOOSEBOX_USER comes from the generated provision header; the box user has the
 # host's uid, so neither uid 1000 nor SUDO_USER would find them. Fail loudly:
 # a box whose user needs sudo for every docker command is a broken toolchain.
-usermod -aG docker "$CORRAL_USER"
-id -nG "$CORRAL_USER" | tr ' ' '\n' | grep -qx docker
+usermod -aG docker "$LOOSEBOX_USER"
+id -nG "$LOOSEBOX_USER" | tr ' ' '\n' | grep -qx docker
 docker --version

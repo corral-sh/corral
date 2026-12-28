@@ -8,9 +8,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // editorCLIs maps --editor values to the host CLI that opens a Remote-SSH window.
@@ -28,10 +28,10 @@ so you edit exactly what the agent sees — the everyday workflow for
 source = "clone", and a way to inspect the guest in mount mode.
 
 The editor connects to the ssh_config alias lima-<box>. To make that alias
-visible to editors, corral keeps ~/.corral/ssh/config (one Include per
+visible to editors, loosebox keeps ~/.loosebox/ssh/config (one Include per
 box, pointing at Lima's live ssh.config) and, with your consent, adds a single
 Include of that file to ~/.ssh/config. Nothing else in ~/.ssh is touched.`,
-		Example: "  corral code\n  corral code --editor cursor\n  corral code --editor jetbrains   # prints the Gateway settings",
+		Example: "  loosebox code\n  loosebox code --editor cursor\n  loosebox code --editor jetbrains   # prints the Gateway settings",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			if _, ok := editorCLIs[editor]; !ok {
@@ -69,7 +69,7 @@ Include of that file to ~/.ssh/config. Nothing else in ~/.ssh is touched.`,
 	return cmd
 }
 
-// ensureSSHInclude refreshes ~/.corral/ssh/config for every known box and
+// ensureSSHInclude refreshes ~/.loosebox/ssh/config for every known box and
 // makes sure ~/.ssh/config includes it — asking first, because ~/.ssh is the
 // user's, not ours.
 func ensureSSHInclude(b *box.Box, yes bool) error {

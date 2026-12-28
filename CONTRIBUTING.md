@@ -1,6 +1,6 @@
-# Contributing to Corral
+# Contributing to Loosebox
 
-Thanks for taking an interest. Corral is a security tool, so the bar for
+Thanks for taking an interest. Loosebox is a security tool, so the bar for
 changes is "small, reviewed, and verified" rather than "fast".
 
 ## Getting set up
@@ -8,10 +8,10 @@ changes is "small, reviewed, and verified" rather than "fast".
 macOS 13.5+ with [Homebrew](https://brew.sh), or Linux with KVM and QEMU (see the README). Then:
 
 ```bash
-git clone https://github.com/corral-sh/corral.git
-cd corral
+git clone https://github.com/loosebox/loosebox.git
+cd loosebox
 ./install.sh          # installs Lima/Go if missing, builds, installs
-make build && bin/corral doctor
+make build && bin/loosebox doctor
 ```
 
 ## Before you open a PR
@@ -30,7 +30,7 @@ make docs             # regenerate docs/FEATURES.md after any command/config cha
 
 For changes that touch the Lima template, guest scripts, mounts or the broker,
 also run the end-to-end suite on your machine (it builds real throwaway VMs
-under a temp `CORRAL_HOME`, ~4 minutes). CI runs it on Linux for every pull
+under a temp `LOOSEBOX_HOME`, ~4 minutes). CI runs it on Linux for every pull
 request; a run on a Mac is what covers the macOS path (vz + virtiofs):
 
 ```bash
@@ -46,7 +46,7 @@ short version:
   path confinement, refused mounts. New restrictions go there, not in `box` or
   `cli`. Every new config key needs a trust class (a test enforces it).
 - **Secrets never appear on a command line or in a log.** Values travel via SSH
-  `SendEnv` (`CORRAL_FWD_*`); audit entries carry names only.
+  `SendEnv` (`LOOSEBOX_FWD_*`); audit entries carry names only.
 - **Guest scripts must be idempotent** and must not `curl | bash` (except the
   agent vendor's own installer); download and checksum-verify instead.
 - Anything that changes the rendered Lima template changes the template hash and

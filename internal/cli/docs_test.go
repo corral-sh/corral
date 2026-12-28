@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	_ "github.com/corral-sh/corral/internal/agent/antigravity"
-	_ "github.com/corral-sh/corral/internal/agent/claude" // the catalog lists agent commands; main.go does this import
-	_ "github.com/corral-sh/corral/internal/agent/codex"
-	"github.com/corral-sh/corral/internal/config"
+	_ "github.com/loosebox/loosebox/internal/agent/antigravity"
+	_ "github.com/loosebox/loosebox/internal/agent/claude" // the catalog lists agent commands; main.go does this import
+	_ "github.com/loosebox/loosebox/internal/agent/codex"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 // Adding a config key means describing it: the catalog is how a new user (or
@@ -45,7 +45,7 @@ func TestEveryConfigKeyDocumented(t *testing.T) {
 	}
 }
 
-// docs/FEATURES.md is the checked-in rendering of `corral docs`; `make docs`
+// docs/FEATURES.md is the checked-in rendering of `loosebox docs`; `make docs`
 // regenerates it. Stale = the catalog changed without the docs.
 func TestFeaturesCatalogUpToDate(t *testing.T) {
 	want, err := os.ReadFile(filepath.Join("..", "..", "docs", "FEATURES.md"))

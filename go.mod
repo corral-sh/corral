@@ -1,4 +1,4 @@
-module github.com/corral-sh/corral
+module github.com/loosebox/loosebox
 
 go 1.26.12
 

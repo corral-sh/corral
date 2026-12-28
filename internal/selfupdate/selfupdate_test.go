@@ -33,7 +33,7 @@ func newFake(t *testing.T, bin []byte) (*fakeGitHub, *httptest.Server) {
 	pubText, _ := pub.MarshalText()
 	name := AssetName("linux", "amd64")
 	h := sha256.Sum256(bin)
-	sums := []byte(hex.EncodeToString(h[:]) + "  " + name + "\n" + strings.Repeat("0", 64) + "  corral-darwin-arm64\n")
+	sums := []byte(hex.EncodeToString(h[:]) + "  " + name + "\n" + strings.Repeat("0", 64) + "  loosebox-darwin-arm64\n")
 	f := &fakeGitHub{pub: pubText, files: map[string][]byte{
 		name:                 bin,
 		"SHA256SUMS":         sums,
@@ -61,25 +61,25 @@ func newFake(t *testing.T, bin []byte) (*fakeGitHub, *httptest.Server) {
 }
 
 func (f *fakeGitHub) client(srv *httptest.Server) *Client {
-	return &Client{HTTP: srv.Client(), APIBase: srv.URL, UserAgent: "corral-test", PublicKey: f.pub}
+	return &Client{HTTP: srv.Client(), APIBase: srv.URL, UserAgent: "loosebox-test", PublicKey: f.pub}
 }
 
 func TestDownloadVerified(t *testing.T) {
-	f, srv := newFake(t, []byte("the new corral"))
+	f, srv := newFake(t, []byte("the new loosebox"))
 	c := f.client(srv)
 	r, err := c.Latest(context.Background())
 	if err != nil || r.Version() != "9.9.9" {
 		t.Fatalf("latest: %+v %v", r, err)
 	}
 	bin, err := c.Download(context.Background(), r, "linux", "amd64")
-	if err != nil || string(bin) != "the new corral" {
+	if err != nil || string(bin) != "the new loosebox" {
 		t.Fatalf("download: %q %v", bin, err)
 	}
 }
 
 func TestDownloadRefuses(t *testing.T) {
 	for name, tamper := range map[string]func(f *fakeGitHub){
-		"tampered binary":   func(f *fakeGitHub) { f.files["corral-linux-amd64"] = []byte("evil") },
+		"tampered binary":   func(f *fakeGitHub) { f.files["loosebox-linux-amd64"] = []byte("evil") },
 		"tampered sums":     func(f *fakeGitHub) { f.files["SHA256SUMS"] = append(f.files["SHA256SUMS"], '\n') },
 		"another key":       func(f *fakeGitHub) { p, _, _ := minisign.GenerateKey(rand.Reader); f.pub, _ = p.MarshalText() },
 		"missing signature": func(f *fakeGitHub) { delete(f.files, "SHA256SUMS.minisig") },
@@ -87,12 +87,12 @@ func TestDownloadRefuses(t *testing.T) {
 			// a validly signed SHA256SUMS that does not list our platform
 			pub, priv, _ := minisign.GenerateKey(rand.Reader)
 			f.pub, _ = pub.MarshalText()
-			sums := []byte(strings.Repeat("0", 64) + "  corral-darwin-arm64\n")
+			sums := []byte(strings.Repeat("0", 64) + "  loosebox-darwin-arm64\n")
 			f.files["SHA256SUMS"], f.files["SHA256SUMS.minisig"] = sums, minisign.Sign(priv, sums)
 		},
 	} {
 		t.Run(name, func(t *testing.T) {
-			f, srv := newFake(t, []byte("the new corral"))
+			f, srv := newFake(t, []byte("the new loosebox"))
 			tamper(f)
 			c := f.client(srv)
 			r, err := c.Latest(context.Background())
@@ -125,7 +125,7 @@ func TestReplace(t *testing.T) {
 		t.Skip("unix only")
 	}
 	dir := t.TempDir()
-	exe := filepath.Join(dir, "corral")
+	exe := filepath.Join(dir, "loosebox")
 	if err := os.WriteFile(exe, []byte("#!/bin/sh\necho old\n"), 0o755); err != nil { //nolint:gosec // test executable
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func TestReplace(t *testing.T) {
 		}
 		_ = os.Chmod(dir, 0o755) //nolint:gosec // restore for cleanup
 	}
-	if left, _ := filepath.Glob(filepath.Join(dir, ".corral-upgrade-*")); len(left) != 0 {
+	if left, _ := filepath.Glob(filepath.Join(dir, ".loosebox-upgrade-*")); len(left) != 0 {
 		t.Errorf("temp files left: %v", left)
 	}
 }

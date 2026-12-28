@@ -1,8 +1,8 @@
 // Package agent defines the extension point for AI coding agents.
 //
 // Adding support for a new agent means implementing Agent in a new sub-package,
-// registering it in init() and blank-importing it in cmd/corral — nothing
-// else in Corral needs to change. The CLI grows a `corral <name>`
+// registering it in init() and blank-importing it in cmd/loosebox — nothing
+// else in Loosebox needs to change. The CLI grows a `loosebox <name>`
 // shortcut; a box whose `agents` names it gains the agent's install script, a
 // persistent state directory and, in broker mode, the agent's API hosts.
 package agent
@@ -15,7 +15,7 @@ import (
 
 // GuestStateRoot is where agent state directories are mounted inside the box.
 // The state for agent X lives at GuestStateRoot/X.
-const GuestStateRoot = "/corral/agents"
+const GuestStateRoot = "/loosebox/agents"
 
 // LaunchOptions carries the per-run choices that influence the agent argv.
 type LaunchOptions struct {
@@ -24,7 +24,7 @@ type LaunchOptions struct {
 	Yolo bool
 	// Args are extra arguments the user passed after the agent name.
 	Args []string
-	// Interactive is false for `corral <agent> -p ...` style one-shots; the
+	// Interactive is false for `loosebox <agent> -p ...` style one-shots; the
 	// agent may use it to pick a non-interactive mode.
 	Interactive bool
 }
@@ -47,8 +47,8 @@ type Agent interface {
 	// may be forwarded when present on the host (e.g. ANTHROPIC_API_KEY).
 	ForwardEnv() []string
 	// Binary is the executable name inside the box (e.g. "claude"). A wrapper
-	// with the same name is installed in /opt/corral/bin so that typing it
-	// in `corral shell` applies YoloArgs when CORRAL_YOLO=1.
+	// with the same name is installed in /opt/loosebox/bin so that typing it
+	// in `loosebox shell` applies YoloArgs when LOOSEBOX_YOLO=1.
 	Binary() string
 	// YoloArgs are the flags that make the agent skip its own permission
 	// prompts. Empty when the agent has no such mode.
@@ -56,10 +56,10 @@ type Agent interface {
 	// Argv builds the command executed inside the box.
 	Argv(opts LaunchOptions) []string
 	// VersionArgv is a command that prints the installed version, used by
-	// `corral status`/doctor. Nil if unsupported.
+	// `loosebox status`/doctor. Nil if unsupported.
 	VersionArgv() []string
 	// HostConfigImports maps host files/dirs (relative to $HOME) to paths
-	// relative to the agent state dir that `corral <agent> --import-config`
+	// relative to the agent state dir that `loosebox <agent> --import-config`
 	// copies. Credentials must never be listed here.
 	HostConfigImports() map[string]string
 	// LoginHint tells the user how to authenticate inside the box.
@@ -70,7 +70,7 @@ type Agent interface {
 	EgressHosts() []string
 	// LoggedIn reports whether a login is stored in the host state dir, or a
 	// credential variable is exported (getenv is the host environment). A
-	// heuristic for `corral doctor`.
+	// heuristic for `loosebox doctor`.
 	LoggedIn(stateDir string, getenv func(string) string) bool
 }
 
@@ -85,7 +85,7 @@ type StateSeeder interface {
 }
 
 // Aliaser is an optional interface for agents whose CLI command has a
-// shorter name than the agent, e.g. `corral agy` for antigravity.
+// shorter name than the agent, e.g. `loosebox agy` for antigravity.
 type Aliaser interface {
 	Aliases() []string
 }

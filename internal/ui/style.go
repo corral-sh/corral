@@ -14,7 +14,7 @@ import (
 	"golang.org/x/term"
 )
 
-// Palette — amber for the corral, slate for structure, green/red for state.
+// Palette — amber for the loosebox, slate for structure, green/red for state.
 var (
 	Amber  = lipgloss.AdaptiveColor{Light: "#B45309", Dark: "#FFB224"} // dark: the site's ember
 	Gold   = lipgloss.AdaptiveColor{Light: "#92400E", Dark: "#FCD34D"}
@@ -46,7 +46,7 @@ const Logo = "✦"
 
 // Banner prints the product header.
 func Banner(w io.Writer, version string) {
-	fmt.Fprintf(w, "%s %s %s\n", Logo, Title.Render("Corral"), Subtle.Render("v"+version+" · "+Tagline))
+	fmt.Fprintf(w, "%s %s %s\n", Logo, Title.Render("Loosebox"), Subtle.Render("v"+version+" · "+Tagline))
 }
 
 // IsTTY reports whether stdout is a terminal.

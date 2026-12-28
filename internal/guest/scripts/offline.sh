@@ -1,22 +1,22 @@
 #!/bin/bash
-# Corral: network = "offline" (runs as root, once, at box creation; the unit
+# Loosebox: network = "offline" (runs as root, once, at box creation; the unit
 # it installs runs at every boot and before every session).
 #
 # Lima has no network-less VM — host→guest SSH rides the user-mode network — so
 # "offline" is enforced inside the guest: nftables rejects every outbound packet
 # except to the Lima gateway subnet (the Mac at host.lima.internal, DNS), and the
 # box user's blanket sudo grant is removed so the agent cannot undo it. The
-# scoped sudoers entries for `systemctl restart corral-*.service` stay: they
+# scoped sudoers entries for `systemctl restart loosebox-*.service` stay: they
 # are the launcher's only root need and each unit is idempotent.
 #
 # Lockdown waits for the end-of-provisioning marker so toolchains and agents can
 # still download during the first boot (and on `rebuild`, which recreates the VM).
 set -euo pipefail
 
-install -d -m 0755 /etc/corral
+install -d -m 0755 /etc/loosebox
 
-cat >/etc/corral/offline.nft <<'NFT_EOF'
-table inet corral_offline {
+cat >/etc/loosebox/offline.nft <<'NFT_EOF'
+table inet loosebox_offline {
   chain output {
     type filter hook output priority 0; policy drop;
     oifname "lo" accept
@@ -30,12 +30,12 @@ table inet corral_offline {
 }
 NFT_EOF
 
-cat >/opt/corral/bin/corral-offline <<'OFFLINE_EOF'
+cat >/opt/loosebox/bin/loosebox-offline <<'OFFLINE_EOF'
 #!/bin/bash
-# usage: corral-offline   (root; reads /etc/corral/offline.conf)
+# usage: loosebox-offline   (root; reads /etc/loosebox/offline.conf)
 set -euo pipefail
 # shellcheck disable=SC1091
-. /etc/corral/offline.conf
+. /etc/loosebox/offline.conf
 
 # Wait for this boot's provisioning to finish (the last user-mode step writes
 # the current boot_id), up to 15 minutes; a rebuild that hangs stays online
@@ -43,26 +43,26 @@ set -euo pipefail
 # not count.
 boot_id=$(cat /proc/sys/kernel/random/boot_id)
 deadline=$((SECONDS + 900))
-until grep -qsx "$boot_id" /home/*/.corral/provisioned; do
+until grep -qsx "$boot_id" /home/*/.loosebox/provisioned; do
   if ((SECONDS >= deadline)); then
-    echo "corral-offline: provisioning marker not seen after 900s; locking down anyway" >&2
+    echo "loosebox-offline: provisioning marker not seen after 900s; locking down anyway" >&2
     break
   fi
   sleep 3
 done
 
-nft delete table inet corral_offline 2>/dev/null || true
-nft -f /etc/corral/offline.nft
+nft delete table inet loosebox_offline 2>/dev/null || true
+nft -f /etc/loosebox/offline.nft
 
 # Remove the blanket sudo grant and the root-equivalent groups (docker);
-# keep the scoped corral-* restart entries. Installed by drop-privileges.sh.
-/opt/corral/bin/corral-drop-privileges
+# keep the scoped loosebox-* restart entries. Installed by drop-privileges.sh.
+/opt/loosebox/bin/loosebox-drop-privileges
 
-echo "corral-offline: egress rejected (except 192.168.5.0/24); sudo grant removed"
+echo "loosebox-offline: egress rejected (except 192.168.5.0/24); sudo grant removed"
 OFFLINE_EOF
-chmod 0755 /opt/corral/bin/corral-offline
+chmod 0755 /opt/loosebox/bin/loosebox-offline
 
-cat >/etc/systemd/system/corral-offline.service <<'EOF2'
+cat >/etc/systemd/system/loosebox-offline.service <<'EOF2'
 [Unit]
 # Restarted before every session; systemd's default 5-starts-per-10s limit would refuse the 6th.
 StartLimitIntervalSec=0
@@ -72,25 +72,25 @@ StartLimitIntervalSec=0
 # ordered after multi-user.target, and the boot deadlocks for the 900 s fallback.
 # cloud-init.target is ordered after both, so the marker is already there.
 After=network.target cloud-final.service
-Description=Corral: offline mode (reject egress, drop sudo)
+Description=Loosebox: offline mode (reject egress, drop sudo)
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/corral/bin/corral-offline
+ExecStart=/opt/loosebox/bin/loosebox-offline
 
 [Install]
 WantedBy=cloud-init.target
 EOF2
 
-cat >/etc/sudoers.d/corral-offline <<'EOF3'
-ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart corral-offline.service
+cat >/etc/sudoers.d/loosebox-offline <<'EOF3'
+ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart loosebox-offline.service
 EOF3
-chmod 0440 /etc/sudoers.d/corral-offline
+chmod 0440 /etc/sudoers.d/loosebox-offline
 
 systemctl daemon-reload
-systemctl disable corral-offline.service >/dev/null 2>&1 || true
-systemctl enable corral-offline.service >/dev/null 2>&1
+systemctl disable loosebox-offline.service >/dev/null 2>&1 || true
+systemctl enable loosebox-offline.service >/dev/null 2>&1
 # Start without waiting: on first boot this blocks until provisioning is done.
-systemctl start --no-block corral-offline.service
-echo "[corral] offline mode installed (applies once provisioning finishes)"
+systemctl start --no-block loosebox-offline.service
+echo "[loosebox] offline mode installed (applies once provisioning finishes)"

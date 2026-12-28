@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 func TestNormalizeGitURL(t *testing.T) {
@@ -20,7 +20,7 @@ func TestNormalizeGitURL(t *testing.T) {
 			t.Errorf("%s → %s %s %v; want %v", in, u, h, err, want)
 		}
 	}
-	for _, bad := range []string{"", "corral", "/local/path", "file:///x"} {
+	for _, bad := range []string{"", "loosebox", "/local/path", "file:///x"} {
 		if _, _, err := normalizeGitURL(bad); err == nil {
 			t.Errorf("%q should be refused", bad)
 		}
@@ -29,10 +29,10 @@ func TestNormalizeGitURL(t *testing.T) {
 
 func TestCloneSpecFromRepoFlag(t *testing.T) {
 	cases := map[string][2]string{
-		"https://github.com/corral-sh/corral.git@main": {"https://github.com/corral-sh/corral.git", "main"},
-		"https://github.com/corral-sh/corral.git":      {"https://github.com/corral-sh/corral.git", ""},
-		"https://code.example.org/g/p.git@v1.2.3":      {"https://code.example.org/g/p.git", "v1.2.3"},
-		"https://code.example.org/g/p.git":             {"https://code.example.org/g/p.git", ""},
+		"https://github.com/loosebox/loosebox.git@main": {"https://github.com/loosebox/loosebox.git", "main"},
+		"https://github.com/loosebox/loosebox.git":      {"https://github.com/loosebox/loosebox.git", ""},
+		"https://code.example.org/g/p.git@v1.2.3":       {"https://code.example.org/g/p.git", "v1.2.3"},
+		"https://code.example.org/g/p.git":              {"https://code.example.org/g/p.git", ""},
 	}
 	for in, want := range cases {
 		b := testBox(t, config.File{})
@@ -42,7 +42,7 @@ func TestCloneSpecFromRepoFlag(t *testing.T) {
 			t.Errorf("%s → %+v %v; want %v", in, cs, err, want)
 		}
 	}
-	for in, want := range map[string]string{"git@h:g/corral.git@main": "/work/corral", "https://h/g/p": "/work/p", "https://h/g/p.git@v1": "/work/p"} {
+	for in, want := range map[string]string{"git@h:g/loosebox.git@main": "/work/loosebox", "https://h/g/p": "/work/p", "https://h/g/p.git@v1": "/work/p"} {
 		b := testBox(t, config.File{})
 		b.Repo = in
 		if got := b.GuestPath(); got != want {
@@ -52,8 +52,8 @@ func TestCloneSpecFromRepoFlag(t *testing.T) {
 	if b := testBox(t, config.File{}); b.GuestPath() != b.Project {
 		t.Error("without --repo the guest path is the project path")
 	}
-	d := RepoProjectDir("/r", "https://github.com/corral-sh/corral.git@main")
-	if d != "/r/github-com-corral-sh-corral" {
+	d := RepoProjectDir("/r", "https://github.com/loosebox/loosebox.git@main")
+	if d != "/r/github-com-loosebox-loosebox" {
 		t.Errorf("repo dir %q", d)
 	}
 }
@@ -61,7 +61,7 @@ func TestCloneSpecFromRepoFlag(t *testing.T) {
 func TestCloneModeRenderAndLaunch(t *testing.T) {
 	clone := config.SourceClone
 	b := testBox(t, config.File{Source: &clone, Hide: []string{".env"}, GitTokens: map[string]config.GitToken{"github.com": {Token: "GL"}}})
-	b.Repo = "https://github.com/corral-sh/corral.git@main"
+	b.Repo = "https://github.com/loosebox/loosebox.git@main"
 	tpl, err := b.Render()
 	if err != nil {
 		t.Fatal(err)
@@ -73,9 +73,9 @@ func TestCloneModeRenderAndLaunch(t *testing.T) {
 	}
 	var dir, shadow, hide bool
 	for _, p := range tpl.Provision {
-		dir = dir || strings.Contains(p.Script, "install -d -m 0755 /work/corral")
-		shadow = shadow || strings.Contains(p.Script, "corral-git-shadow")
-		hide = hide || strings.Contains(p.Script, "corral-hide")
+		dir = dir || strings.Contains(p.Script, "install -d -m 0755 /work/loosebox")
+		shadow = shadow || strings.Contains(p.Script, "loosebox-git-shadow")
+		hide = hide || strings.Contains(p.Script, "loosebox-hide")
 	}
 	if !dir || shadow || hide {
 		t.Errorf("clone provisioning: dir=%v shadow=%v hide=%v", dir, shadow, hide)
@@ -84,14 +84,14 @@ func TestCloneModeRenderAndLaunch(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if spec.Env["CORRAL_SOURCE"] != "clone" || spec.Env["CORRAL_CLONE_URL"] != "https://github.com/corral-sh/corral.git" || spec.Env["CORRAL_CLONE_REF"] != "main" {
+	if spec.Env["LOOSEBOX_SOURCE"] != "clone" || spec.Env["LOOSEBOX_CLONE_URL"] != "https://github.com/loosebox/loosebox.git" || spec.Env["LOOSEBOX_CLONE_REF"] != "main" {
 		t.Errorf("clone env: %+v", spec.Env)
 	}
-	if spec.GitEnv["CORRAL_GIT_TOKEN_GITHUB_COM"] != "tok" {
+	if spec.GitEnv["LOOSEBOX_GIT_TOKEN_GITHUB_COM"] != "tok" {
 		t.Error("token for the clone host must travel")
 	}
-	if spec.Workdir != "/work/corral" || spec.Env["CORRAL_PROJECT"] != "/work/corral" {
-		t.Errorf("--repo workdir: %s %s", spec.Workdir, spec.Env["CORRAL_PROJECT"])
+	if spec.Workdir != "/work/loosebox" || spec.Env["LOOSEBOX_PROJECT"] != "/work/loosebox" {
+		t.Errorf("--repo workdir: %s %s", spec.Workdir, spec.Env["LOOSEBOX_PROJECT"])
 	}
 	nb := testBox(t, config.File{Source: &clone})
 	nb.Repo = "https://code.example.org/g/p.git"

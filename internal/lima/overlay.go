@@ -149,7 +149,7 @@ func (c *Client) SweepBases(ctx context.Context, dir string) ([]string, error) {
 		return nil, nil
 	}
 	var disks []string
-	for _, pattern := range []string{"*/disk", "*/corral-snapshots/*/disk"} {
+	for _, pattern := range []string{"*/disk", "*/loosebox-snapshots/*/disk"} {
 		m, err := filepath.Glob(filepath.Join(c.LimaHome, pattern))
 		if err != nil {
 			return nil, err

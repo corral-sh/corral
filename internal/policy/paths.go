@@ -6,12 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
 // ProjectPath refuses to sandbox directories whose exposure would defeat
-// the point (home, root, the Corral state itself).
+// the point (home, root, the Loosebox state itself).
 func ProjectPath(p string) error {
 	home, _ := os.UserHomeDir()
 	if p == "/" || p == home || p == filepath.Clean(home+"/") {
@@ -23,7 +23,7 @@ func ProjectPath(p string) error {
 		// nothing (see box.RepoProjectDir).
 		repos := filepath.Join(ebh, "repos") + string(os.PathSeparator)
 		if !strings.HasPrefix(p, repos) || strings.Contains(strings.TrimPrefix(p, repos), string(os.PathSeparator)) {
-			return fmt.Errorf("refusing to sandbox %s: it is Corral's own state directory", p)
+			return fmt.Errorf("refusing to sandbox %s: it is Loosebox's own state directory", p)
 		}
 	}
 	for _, bad := range []string{"/System", "/usr", "/bin", "/sbin", "/etc", "/private", "/Library"} {

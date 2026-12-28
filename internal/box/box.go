@@ -1,4 +1,4 @@
-// Package box is the heart of Corral: it maps a project directory to a Lima
+// Package box is the heart of Loosebox: it maps a project directory to a Lima
 // VM ("box"), renders the VM template from the resolved configuration, keeps
 // per-box metadata and builds the launch command for an agent.
 package box
@@ -23,16 +23,16 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/broker"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/guest"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/broker"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/guest"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
 )
 
-// Meta is what Corral remembers about a box, next to Lima's own state.
+// Meta is what Loosebox remembers about a box, next to Lima's own state.
 type Meta struct {
 	Name            string    `json:"name"`
 	Project         string    `json:"project"`
@@ -49,7 +49,7 @@ type Meta struct {
 	CPUs            int       `json:"cpus"`
 	Memory          string    `json:"memory"`
 	Disk            string    `json:"disk"`
-	CorralVersion   string    `json:"corral_version"`
+	LooseboxVersion string    `json:"loosebox_version"`
 	LimaVersion     string    `json:"lima_version"`
 	// Golden marks a golden image (see golden.go); GoldenFrom names the golden a
 	// box was cloned from ("" = built from scratch).
@@ -96,7 +96,7 @@ func NameFor(project, override string, maxLen int) (string, error) {
 	}
 	budget := maxLen - len(h) - 1
 	if budget < 3 {
-		return "", fmt.Errorf("box name budget too small (%d); shorten CORRAL_HOME", maxLen)
+		return "", fmt.Errorf("box name budget too small (%d); shorten LOOSEBOX_HOME", maxLen)
 	}
 	if budget > 16 {
 		budget = 16
@@ -146,7 +146,7 @@ func Open(project string, cfg *config.Config, version string) (*Box, error) {
 		return nil, err
 	}
 	if len(name) > maxLen {
-		return nil, fmt.Errorf("box name %q is longer than %d characters; shorten `name` or CORRAL_HOME", name, maxLen)
+		return nil, fmt.Errorf("box name %q is longer than %d characters; shorten `name` or LOOSEBOX_HOME", name, maxLen)
 	}
 	lh, err := paths.LimaHome()
 	if err != nil {
@@ -262,7 +262,7 @@ func AllMeta() ([]*Meta, error) {
 // ---------------------------------------------------------------------------
 
 // Template is the Lima YAML we generate. Field order matters only for humans
-// reading ~/.corral/lima/<box>/lima.yaml.
+// reading ~/.loosebox/lima/<box>/lima.yaml.
 type Template struct {
 	MinimumLimaVersion string      `yaml:"minimumLimaVersion"`
 	Base               []string    `yaml:"base"`
@@ -382,7 +382,7 @@ func AgentStateFor(cfg *config.Config, name string) string {
 func checkAgents(cfg *config.Config) error {
 	for _, n := range cfg.Agents {
 		if _, ok := agent.Lookup(n); !ok {
-			return fmt.Errorf("unknown agent %q in agents/default_agent (known: %s) — fix ~/.corral/config.toml or the project's .corral.toml", n, strings.Join(agent.Names(), ", "))
+			return fmt.Errorf("unknown agent %q in agents/default_agent (known: %s) — fix ~/.loosebox/config.toml or the project's .loosebox.toml", n, strings.Join(agent.Names(), ", "))
 		}
 	}
 	return nil
@@ -480,7 +480,7 @@ func (b *Box) render(golden bool) (*Template, error) {
 		// the template — and of the golden's identity.
 		if v, ok := cfg.ToolchainVersions[tc]; ok {
 			version, commit := config.SplitToolchainVersion(v)
-			prefix := "CORRAL_" + strings.ToUpper(tc)
+			prefix := "LOOSEBOX_" + strings.ToUpper(tc)
 			s = guest.WithProvisionEnv(s, map[string]string{prefix + "_VERSION": version, prefix + "_COMMIT": commit})
 		}
 		t.Provision = append(t.Provision, Provision{Mode: "system", Script: s})
@@ -490,29 +490,29 @@ func (b *Box) render(golden bool) (*Template, error) {
 	}
 	t.Provision = append(t.Provision, Provision{Mode: "user", Script: guest.Script("user-base")})
 
-	env := map[string]string{"CORRAL_NETWORK": cfg.Network, "CORRAL_SOURCE": cfg.Source}
+	env := map[string]string{"LOOSEBOX_NETWORK": cfg.Network, "LOOSEBOX_SOURCE": cfg.Source}
 	var wrappers strings.Builder
 	wrappers.WriteString("#!/bin/bash\nset -euo pipefail\n")
 	for _, a := range b.Agents() {
 		// The agent's own installer, followed by a marker the readiness probe
 		// waits for (probes run as root, so they cannot rely on the user's PATH).
 		script := strings.TrimRight(a.ProvisionScript(), "\n") +
-			fmt.Sprintf("\nmkdir -p \"$HOME/.corral\" && touch \"$HOME/.corral/%s.ready\"\n", a.Name())
+			fmt.Sprintf("\nmkdir -p \"$HOME/.loosebox\" && touch \"$HOME/.loosebox/%s.ready\"\n", a.Name())
 		t.Provision = append(t.Provision, Provision{Mode: "user", Script: script})
 		for k, v := range a.GuestEnv(agent.StateDir(a.Name())) {
 			env[k] = v
 		}
 		if AgentStateFor(cfg, a.Name()) != config.AgentStateShared {
 			// Per-box state lives on the VM disk instead of a host mount.
-			fmt.Fprintf(&wrappers, "install -d -m 0700 -o \"$CORRAL_USER\" %s\n", guest.ShellQuote(agent.StateDir(a.Name())))
+			fmt.Fprintf(&wrappers, "install -d -m 0700 -o \"$LOOSEBOX_USER\" %s\n", guest.ShellQuote(agent.StateDir(a.Name())))
 		}
 		if len(a.YoloArgs()) > 0 {
-			fmt.Fprintf(&wrappers, "cat > /opt/corral/bin/%s <<'CORRAL_WRAPPER_EOF'\n%sCORRAL_WRAPPER_EOF\nchmod 0755 /opt/corral/bin/%s\n",
+			fmt.Fprintf(&wrappers, "cat > /opt/loosebox/bin/%s <<'LOOSEBOX_WRAPPER_EOF'\n%sLOOSEBOX_WRAPPER_EOF\nchmod 0755 /opt/loosebox/bin/%s\n",
 				a.Binary(), guest.WrapperScript(a.Binary(), a.YoloArgs()), a.Binary())
 		}
 	}
-	wrappers.WriteString("cat > /etc/profile.d/corral.sh <<'CORRAL_PROFILE_EOF'\n" + guest.ProfileScript(env) + "CORRAL_PROFILE_EOF\n")
-	wrappers.WriteString("chmod 0644 /etc/profile.d/corral.sh\n")
+	wrappers.WriteString("cat > /etc/profile.d/loosebox.sh <<'LOOSEBOX_PROFILE_EOF'\n" + guest.ProfileScript(env) + "LOOSEBOX_PROFILE_EOF\n")
+	wrappers.WriteString("chmod 0644 /etc/profile.d/loosebox.sh\n")
 	if golden {
 		// Everything below is project-specific and re-runs on the clone's first boot.
 		b.appendProbes(t)
@@ -524,7 +524,7 @@ func (b *Box) render(golden bool) (*Template, error) {
 	t.Provision = append(t.Provision, Provision{Mode: "system", Script: wrappers.String()})
 	// State seeding runs after the wrappers step created the per-box state
 	// directory (isolated/seeded); before it, a user-mode mkdir under the
-	// root-owned /corral/agents failed and the seed was skipped on first boot.
+	// root-owned /loosebox/agents failed and the seed was skipped on first boot.
 	for _, a := range b.Agents() {
 		if AgentStateFor(cfg, a.Name()) == config.AgentStateSeeded {
 			t.Provision = append(t.Provision, Provision{Mode: "user", Script: guest.SeedStateScript(agent.SeedDir(a.Name()), agent.StateDir(a.Name()))})
@@ -596,7 +596,7 @@ func (b *Box) render(golden bool) (*Template, error) {
 		// Offline mode exists so the agent cannot undo in-guest controls; a
 		// repository script running as root during provisioning could pre-empt
 		// them, so project scripts are user-only there.
-		if strings.Contains(string(data), "# corral: system") && cfg.Network == config.NetworkFull {
+		if strings.Contains(string(data), "# loosebox: system") && cfg.Network == config.NetworkFull {
 			mode = "system"
 		}
 		t.Provision = append(t.Provision, Provision{Mode: mode, Script: guest.RecordedProvisionScript(p, string(data))})
@@ -619,13 +619,13 @@ func (b *Box) render(golden bool) (*Template, error) {
 }
 
 // withProvisionEnv gives every provision script the generated environment
-// header (CORRAL_USER, CORRAL_HOME, CORRAL_NETWORK, CORRAL_SOURCE).
+// header (LOOSEBOX_USER, LOOSEBOX_HOME, LOOSEBOX_NETWORK, LOOSEBOX_SOURCE).
 // Applied last so built-in scripts, lockdown units and repository scripts
 // all see the same variables.
 func withProvisionEnv(t *Template, cfg *config.Config) {
 	env := map[string]string{}
 	if cfg != nil {
-		env["CORRAL_NETWORK"], env["CORRAL_SOURCE"] = cfg.Network, cfg.Source
+		env["LOOSEBOX_NETWORK"], env["LOOSEBOX_SOURCE"] = cfg.Network, cfg.Source
 	}
 	for i := range t.Provision {
 		t.Provision[i].Script = guest.WithProvisionEnv(t.Provision[i].Script, env)
@@ -638,9 +638,9 @@ func (b *Box) appendProbes(t *Template) {
 			t.Probes = append(t.Probes, Probe{
 				Mode:        "readiness",
 				Description: a.Name() + " installed",
-				Script: fmt.Sprintf("#!/bin/bash\nset -eu\nif ! timeout 900s bash -c 'until ls /home/*/.corral/%s.ready >/dev/null 2>&1; do sleep 3; done'; then\n  echo >&2 \"%s did not become ready\"\n  exit 1\nfi\n",
+				Script: fmt.Sprintf("#!/bin/bash\nset -eu\nif ! timeout 900s bash -c 'until ls /home/*/.loosebox/%s.ready >/dev/null 2>&1; do sleep 3; done'; then\n  echo >&2 \"%s did not become ready\"\n  exit 1\nfi\n",
 					a.Name(), a.Name()),
-				Hint: a.Name() + " did not finish installing; check `corral logs`",
+				Hint: a.Name() + " did not finish installing; check `loosebox logs`",
 			})
 		}
 	}
@@ -745,7 +745,7 @@ func (b *Box) Create(ctx context.Context, progress lima.Progress) error {
 		CPUs:            b.Cfg.CPUs,
 		Memory:          b.Cfg.Memory,
 		Disk:            b.Cfg.Disk,
-		CorralVersion:   b.Version,
+		LooseboxVersion: b.Version,
 		LimaVersion:     limaVer,
 		GoldenFrom:      goldenFrom,
 		Repo:            b.Repo,
@@ -769,7 +769,7 @@ func (b *Box) RecoverMeta(ctx context.Context) error {
 		Agents: b.AgentNames(), Toolchains: b.Cfg.Toolchains, Packages: b.Cfg.Packages,
 		ReadonlyProject: b.Cfg.ReadonlyProject, SharedState: b.Cfg.SharedAgentState, AgentState: b.Cfg.AgentState,
 		TemplateHash: hash, CPUs: b.Cfg.CPUs, Memory: b.Cfg.Memory, Disk: b.Cfg.Disk,
-		CorralVersion: b.Version, LimaVersion: limaVer,
+		LooseboxVersion: b.Version, LimaVersion: limaVer,
 	}
 	b.adoptPendingSession()
 	return SaveMeta(b.Meta)
@@ -823,8 +823,8 @@ func (b *Box) Delete(ctx context.Context, progress lima.Progress) error {
 // LaunchSpec is everything needed to exec into the box.
 type LaunchSpec struct {
 	Argv    []string          // command inside the box
-	Env     map[string]string // forwarded as CORRAL_FWD_<K> over SSH SendEnv
-	GitEnv  map[string]string // CORRAL_GIT_TOKEN_<HOST> / CORRAL_GIT_USER_<HOST>, sent as-is
+	Env     map[string]string // forwarded as LOOSEBOX_FWD_<K> over SSH SendEnv
+	GitEnv  map[string]string // LOOSEBOX_GIT_TOKEN_<HOST> / LOOSEBOX_GIT_USER_<HOST>, sent as-is
 	Workdir string
 	// Forwarded lists the names (never values) of host variables that were
 	// forwarded, for the audit log and `--dry-run`.
@@ -857,11 +857,11 @@ func otherAgentsCredentials(ag agent.Agent) map[string]bool {
 // with, naming the config change and the rebuild it takes.
 func (b *Box) checkAgentInstalled(ag agent.Agent) error {
 	if !slices.Contains(b.Cfg.Agents, ag.Name()) {
-		return fmt.Errorf("%s is not installed in box %s (agents = %s) — add %q to agents in ~/.corral/config.toml (every box) or ~/.corral/projects/%s.toml, then `corral rebuild`",
+		return fmt.Errorf("%s is not installed in box %s (agents = %s) — add %q to agents in ~/.loosebox/config.toml (every box) or ~/.loosebox/projects/%s.toml, then `loosebox rebuild`",
 			ag.Name(), b.Name, strings.Join(b.Cfg.Agents, ", "), ag.Name(), b.Name)
 	}
 	if b.Meta != nil && len(b.Meta.Agents) > 0 && !slices.Contains(b.Meta.Agents, ag.Name()) {
-		return fmt.Errorf("%s is enabled but box %s was built without it — run `corral rebuild` to install it", ag.Name(), b.Name)
+		return fmt.Errorf("%s is enabled but box %s was built without it — run `loosebox rebuild` to install it", ag.Name(), b.Name)
 	}
 	return nil
 }
@@ -880,7 +880,7 @@ func (b *Box) BuildLaunch(ag agent.Agent, argv []string, yolo bool, hostEnv map[
 			if cfg.Network == config.NetworkBroker {
 				broker = fmt.Sprintf(", and in broker mode its API hosts (%s) are not allowed", strings.Join(ag.EgressHosts(), ", "))
 			}
-			spec.Warnings = append(spec.Warnings, fmt.Sprintf("%s was enabled by the project's %s, so it has its own empty login in this box (not ~/.corral/agents/%s)%s — add agents = [%q] to ~/.corral/projects/%s.toml if you agree, then `corral rebuild`",
+			spec.Warnings = append(spec.Warnings, fmt.Sprintf("%s was enabled by the project's %s, so it has its own empty login in this box (not ~/.loosebox/agents/%s)%s — add agents = [%q] to ~/.loosebox/projects/%s.toml if you agree, then `loosebox rebuild`",
 				ag.Name(), config.ProjectFileName, ag.Name(), broker, ag.Name(), b.Name))
 		}
 	}
@@ -1010,9 +1010,9 @@ func (b *Box) BuildLaunch(ag agent.Agent, argv []string, yolo bool, hostEnv map[
 			spec.Warnings = append(spec.Warnings, fmt.Sprintf("git_tokens[%s]: variable %s is not set on the host (export it, put it in env_file, or list it in keychain_env); HTTPS pushes to %s will prompt", host, gt.Token, host))
 			continue
 		}
-		spec.GitEnv["CORRAL_GIT_TOKEN_"+gitHostKey(host)] = v
+		spec.GitEnv["LOOSEBOX_GIT_TOKEN_"+gitHostKey(host)] = v
 		if gt.User != "" {
-			spec.GitEnv["CORRAL_GIT_USER_"+gitHostKey(host)] = gt.User
+			spec.GitEnv["LOOSEBOX_GIT_USER_"+gitHostKey(host)] = gt.User
 		}
 		spec.Forwarded = append(spec.Forwarded, "git:"+host+"<-"+src(gt.Token))
 	}
@@ -1024,35 +1024,35 @@ func (b *Box) BuildLaunch(ag agent.Agent, argv []string, yolo bool, hostEnv map[
 			return nil, err
 		}
 		if _, ok := cfg.GitTokens[cs.Host]; !ok && !cfg.SSHAgent {
-			return nil, fmt.Errorf("source = \"clone\" from %s needs a credential for that host: add git_tokens = { %q = \"<HOST_VAR>\" } to ~/.corral/config.toml (or ~/.corral/projects/%s.toml)", cs.Host, cs.Host, b.Name)
+			return nil, fmt.Errorf("source = \"clone\" from %s needs a credential for that host: add git_tokens = { %q = \"<HOST_VAR>\" } to ~/.loosebox/config.toml (or ~/.loosebox/projects/%s.toml)", cs.Host, cs.Host, b.Name)
 		}
-		spec.Env["CORRAL_CLONE_URL"] = cs.URL
-		spec.Env["CORRAL_CLONE_REF"] = cs.Ref
+		spec.Env["LOOSEBOX_CLONE_URL"] = cs.URL
+		spec.Env["LOOSEBOX_CLONE_REF"] = cs.Ref
 		spec.Forwarded = append(spec.Forwarded, "clone:"+cs.Host)
 	}
-	spec.Env["CORRAL_SOURCE"] = cfg.Source
+	spec.Env["LOOSEBOX_SOURCE"] = cfg.Source
 	// Box identity for tools inside.
-	spec.Env["CORRAL_NAME"] = b.Name
+	spec.Env["LOOSEBOX_NAME"] = b.Name
 	// api_brokers: the base URL of each credential-holding route on the
-	// host, e.g. CORRAL_API_REVIEW=http://192.168.5.2:42xxx/review — the
+	// host, e.g. LOOSEBOX_API_REVIEW=http://192.168.5.2:42xxx/review — the
 	// token itself never travels.
 	for _, ab := range cfg.APIBrokers {
-		spec.Env["CORRAL_API_"+gitHostKey(ab.Name)] = APIBaseURL(b.Name, ab.Name)
+		spec.Env["LOOSEBOX_API_"+gitHostKey(ab.Name)] = APIBaseURL(b.Name, ab.Name)
 		spec.Forwarded = append(spec.Forwarded, "api:"+ab.Name+"<-"+ab.Token)
 	}
 	// Every process of this session inherits the id; `run --timeout` uses it
 	// to end the session inside the box when killing ssh alone would not
 	// (no pty without a local TTY — the unattended case).
-	spec.Env["CORRAL_SESSION"] = newSessionID()
-	spec.Env["CORRAL_PROJECT"] = b.GuestPath()
-	spec.Env["CORRAL_VERSION"] = b.Version
+	spec.Env["LOOSEBOX_SESSION"] = newSessionID()
+	spec.Env["LOOSEBOX_PROJECT"] = b.GuestPath()
+	spec.Env["LOOSEBOX_VERSION"] = b.Version
 	if yolo {
-		spec.Env["CORRAL_YOLO"] = "1"
+		spec.Env["LOOSEBOX_YOLO"] = "1"
 	} else {
-		spec.Env["CORRAL_YOLO"] = "0"
+		spec.Env["LOOSEBOX_YOLO"] = "0"
 	}
 	if ag != nil {
-		spec.Env["CORRAL_AGENT"] = ag.Name()
+		spec.Env["LOOSEBOX_AGENT"] = ag.Name()
 		spec.Argv = ag.Argv(agent.LaunchOptions{Yolo: yolo, Args: argv, Interactive: true})
 	} else {
 		spec.Argv = argv
@@ -1072,13 +1072,13 @@ func (s *LaunchSpec) ProcessEnv(base []string) []string {
 	out := make([]string, 0, len(base)+len(s.Env)+len(s.GitEnv))
 	for _, kv := range base {
 		k, _, _ := strings.Cut(kv, "=")
-		if strings.HasPrefix(k, "CORRAL_FWD_") || strings.HasPrefix(k, "CORRAL_GIT_") {
+		if strings.HasPrefix(k, "LOOSEBOX_FWD_") || strings.HasPrefix(k, "LOOSEBOX_GIT_") {
 			continue
 		}
 		out = append(out, kv)
 	}
 	for k, v := range s.Env {
-		out = append(out, "CORRAL_FWD_"+k+"="+v)
+		out = append(out, "LOOSEBOX_FWD_"+k+"="+v)
 	}
 	for k, v := range s.GitEnv {
 		out = append(out, k+"="+v)
@@ -1087,7 +1087,7 @@ func (s *LaunchSpec) ProcessEnv(base []string) []string {
 }
 
 // SendEnvPatterns are the SSH SendEnv globs matching ProcessEnv output.
-func SendEnvPatterns() []string { return []string{"CORRAL_FWD_*", "CORRAL_GIT_*"} }
+func SendEnvPatterns() []string { return []string{"LOOSEBOX_FWD_*", "LOOSEBOX_GIT_*"} }
 
 // HostEnvMap converts os.Environ() into a map.
 func HostEnvMap(environ []string) map[string]string {
@@ -1099,7 +1099,7 @@ func HostEnvMap(environ []string) map[string]string {
 	return m
 }
 
-// newSessionID is a random, URL-safe id for CORRAL_SESSION.
+// newSessionID is a random, URL-safe id for LOOSEBOX_SESSION.
 func newSessionID() string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {

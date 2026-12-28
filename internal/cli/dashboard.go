@@ -7,18 +7,18 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // runDashboard shows the TUI and executes the action the user picked.
 func runDashboard(ctx context.Context) error {
 	if !ui.IsTTY() {
-		return fmt.Errorf("the dashboard needs an interactive terminal; try `corral list`")
+		return fmt.Errorf("the dashboard needs an interactive terminal; try `loosebox list`")
 	}
 	gp, _ := paths.GlobalConfigFile()
 	cfg, err := policy.Load(gp, "", "")
@@ -32,9 +32,9 @@ func runDashboard(ctx context.Context) error {
 			ui.Banner(os.Stdout, Version)
 			fmt.Println()
 			fmt.Println(ui.Subtle.Render("  Welcome! Nothing is set up yet."))
-			fmt.Printf("  %s %s   configure defaults and check prerequisites\n", ui.Info.Render("→"), ui.Code.Render("corral setup"))
-			fmt.Printf("  %s %s   from inside a project — builds the box and starts Claude\n", ui.Info.Render("→"), ui.Code.Render("corral claude"))
-			fmt.Printf("  %s %s   check the host\n", ui.Info.Render("→"), ui.Code.Render("corral doctor"))
+			fmt.Printf("  %s %s   configure defaults and check prerequisites\n", ui.Info.Render("→"), ui.Code.Render("loosebox setup"))
+			fmt.Printf("  %s %s   from inside a project — builds the box and starts Claude\n", ui.Info.Render("→"), ui.Code.Render("loosebox claude"))
+			fmt.Printf("  %s %s   check the host\n", ui.Info.Render("→"), ui.Code.Render("loosebox doctor"))
 			return nil //nolint:nilerr // no config yet is the welcome case, not an error
 		}
 	}

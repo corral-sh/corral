@@ -110,7 +110,7 @@ func (a AllowList) Allows(host string, port int) bool {
 	return false
 }
 
-// Stats counts what the broker did; read by `corral egress`.
+// Stats counts what the broker did; read by `loosebox egress`.
 type Stats struct {
 	mu      sync.Mutex
 	Allowed int
@@ -203,7 +203,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !r.URL.IsAbs() {
-		http.Error(w, "corral broker: proxy requests only (api_brokers routes are /<name>/…)", http.StatusBadRequest)
+		http.Error(w, "loosebox broker: proxy requests only (api_brokers routes are /<name>/…)", http.StatusBadRequest)
 		return
 	}
 	host, port := hostPort(r.URL.Host, 80)
@@ -227,8 +227,8 @@ func (s *Server) decide(host string, port int) bool {
 }
 
 func (s *Server) deny(w http.ResponseWriter, host string, port int) {
-	w.Header().Set("X-Corral", "egress-denied")
-	http.Error(w, fmt.Sprintf("corral: egress to %s:%d is not in this box's allow-list (see `corral egress`)", host, port), http.StatusForbidden)
+	w.Header().Set("X-Loosebox", "egress-denied")
+	http.Error(w, fmt.Sprintf("loosebox: egress to %s:%d is not in this box's allow-list (see `loosebox egress`)", host, port), http.StatusForbidden)
 }
 
 func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
@@ -239,7 +239,7 @@ func (s *Server) connect(w http.ResponseWriter, r *http.Request) {
 	}
 	upstream, err := s.Dial(r.Context(), "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
-		http.Error(w, "corral broker: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, "loosebox broker: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	hj, ok := w.(http.Hijacker)
@@ -267,7 +267,7 @@ func (s *Server) forward(w http.ResponseWriter, r *http.Request) {
 	}
 	resp, err := tr.RoundTrip(out)
 	if err != nil {
-		http.Error(w, "corral broker: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, "loosebox broker: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	defer resp.Body.Close()

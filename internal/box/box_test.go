@@ -10,15 +10,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/corral-sh/corral/internal/agent"
-	_ "github.com/corral-sh/corral/internal/agent/antigravity"
-	_ "github.com/corral-sh/corral/internal/agent/claude"
-	_ "github.com/corral-sh/corral/internal/agent/codex"
-	"github.com/corral-sh/corral/internal/broker"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/guest"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
+	"github.com/loosebox/loosebox/internal/agent"
+	_ "github.com/loosebox/loosebox/internal/agent/antigravity"
+	_ "github.com/loosebox/loosebox/internal/agent/claude"
+	_ "github.com/loosebox/loosebox/internal/agent/codex"
+	"github.com/loosebox/loosebox/internal/broker"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/guest"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
 )
 
 func TestNameFor(t *testing.T) {
@@ -47,7 +47,7 @@ func TestNameFor(t *testing.T) {
 
 func testBox(t *testing.T, f config.File) *Box {
 	t.Helper()
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
+	t.Setenv("LOOSEBOX_HOME", filepath.Join(t.TempDir(), "loosebox"))
 	cfg, err := config.Resolve(config.Merge(config.Defaults(), f))
 	if err != nil {
 		t.Fatal(err)
@@ -142,7 +142,7 @@ func TestRenderReadonlyAndPrivateState(t *testing.T) {
 func TestRenderGitMetadataShadow(t *testing.T) {
 	hasShadow := func(tpl *Template) bool {
 		for _, p := range tpl.Provision {
-			if strings.Contains(p.Script, "corral-git-shadow") {
+			if strings.Contains(p.Script, "loosebox-git-shadow") {
 				return p.Mode == "system" && strings.Contains(p.Script, "PROJECT=")
 			}
 		}
@@ -157,7 +157,7 @@ func TestRenderGitMetadataShadow(t *testing.T) {
 		t.Error("default render must shadow .git/config and .git/hooks")
 	}
 	for _, p := range tpl.Provision {
-		if strings.Contains(p.Script, "corral-git-shadow") && !strings.Contains(p.Script, b.Project) {
+		if strings.Contains(p.Script, "loosebox-git-shadow") && !strings.Contains(p.Script, b.Project) {
 			t.Errorf("shadow script must carry the project path %s", b.Project)
 		}
 	}
@@ -180,7 +180,7 @@ func TestRenderHide(t *testing.T) {
 	}
 	found := false
 	for _, p := range tpl.Provision {
-		if strings.Contains(p.Script, "corral-hide") {
+		if strings.Contains(p.Script, "loosebox-hide") {
 			found = true
 			if p.Mode != "system" || !strings.Contains(p.Script, "HIDE=") || !strings.Contains(p.Script, "secrets/") {
 				t.Errorf("hide provision malformed: %.200s", p.Script)
@@ -195,7 +195,7 @@ func TestRenderHide(t *testing.T) {
 	}
 	tpl, _ = testBox(t, config.File{}).Render()
 	for _, p := range tpl.Provision {
-		if strings.Contains(p.Script, "corral-hide") {
+		if strings.Contains(p.Script, "loosebox-hide") {
 			t.Error("no hide entries must render no hide unit")
 		}
 	}
@@ -204,7 +204,7 @@ func TestRenderHide(t *testing.T) {
 func TestRenderOffline(t *testing.T) {
 	project := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(project, "scripts"), 0o755)
-	_ = os.WriteFile(filepath.Join(project, "scripts", "root.sh"), []byte("#!/bin/bash\n# corral: system\necho hi\n"), 0o755)
+	_ = os.WriteFile(filepath.Join(project, "scripts", "root.sh"), []byte("#!/bin/bash\n# loosebox: system\necho hi\n"), 0o755)
 	mk := func(net string) *Template {
 		b := testBox(t, config.File{Network: &net, Provision: []string{"scripts/root.sh"}})
 		b.Project = project
@@ -223,17 +223,17 @@ func TestRenderOffline(t *testing.T) {
 		return nil
 	}
 	full := mk(config.NetworkFull)
-	if find(full, "corral-offline") != nil {
+	if find(full, "loosebox-offline") != nil {
 		t.Error("full network must not install the offline unit")
 	}
 	if p := find(full, "echo hi"); p == nil || p.Mode != "system" {
-		t.Error("a '# corral: system' project script runs as root in full mode")
+		t.Error("a '# loosebox: system' project script runs as root in full mode")
 	}
-	if find(full, ".corral/provisioned") == nil {
+	if find(full, ".loosebox/provisioned") == nil {
 		t.Error("end-of-provisioning marker missing")
 	}
 	off := mk(config.NetworkOffline)
-	o := find(off, "corral-offline")
+	o := find(off, "loosebox-offline")
 	if o == nil || o.Mode != "system" {
 		t.Fatal("offline must install the offline unit as system")
 	}
@@ -243,10 +243,10 @@ func TestRenderOffline(t *testing.T) {
 	// The marker must be provisioned before the lockdown is installed.
 	var mi, oi int
 	for i, p := range off.Provision {
-		if strings.Contains(p.Script, ".corral/provisioned") && !strings.Contains(p.Script, "corral-offline") {
+		if strings.Contains(p.Script, ".loosebox/provisioned") && !strings.Contains(p.Script, "loosebox-offline") {
 			mi = i
 		}
-		if strings.Contains(p.Script, "corral-offline") {
+		if strings.Contains(p.Script, "loosebox-offline") {
 			oi = i
 		}
 	}
@@ -317,17 +317,17 @@ func TestBuildLaunch(t *testing.T) {
 	if spec.Env["ANTHROPIC_API_KEY"] != "sk" || spec.Env["DEBUG"] != "1" || spec.Env["TERM"] != "xterm" {
 		t.Errorf("env: %+v", spec.Env)
 	}
-	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "git-secret" {
+	if spec.GitEnv["LOOSEBOX_GIT_TOKEN_GIT_EXAMPLE_COM"] != "git-secret" {
 		t.Errorf("git token env: %+v", spec.GitEnv)
 	}
 	// The token variable is read from the session env the aliases built,
 	// not the raw host env — GH_TOKEN is the narrowed "ro", never the host's.
 	// The per-host user travels next to it.
-	if spec.GitEnv["CORRAL_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["CORRAL_GIT_USER_DEPLOY_EXAMPLE_COM"] != "deploy-bot" {
+	if spec.GitEnv["LOOSEBOX_GIT_TOKEN_DEPLOY_EXAMPLE_COM"] != "ro" || spec.GitEnv["LOOSEBOX_GIT_USER_DEPLOY_EXAMPLE_COM"] != "deploy-bot" {
 		t.Errorf("git token must resolve from the session env with its user: %+v", spec.GitEnv)
 	}
-	if _, set := spec.GitEnv["CORRAL_GIT_USER_GIT_EXAMPLE_COM"]; set {
-		t.Errorf("no user configured → no CORRAL_GIT_USER_ variable (helper defaults to oauth2)")
+	if _, set := spec.GitEnv["LOOSEBOX_GIT_USER_GIT_EXAMPLE_COM"]; set {
+		t.Errorf("no user configured → no LOOSEBOX_GIT_USER_ variable (helper defaults to oauth2)")
 	}
 	if strings.Join(spec.Argv, " ") != "claude --dangerously-skip-permissions -p hi" {
 		t.Errorf("argv: %v", spec.Argv)
@@ -340,15 +340,15 @@ func TestBuildLaunch(t *testing.T) {
 			t.Errorf("forwarded list must not contain values: %v", spec.Forwarded)
 		}
 	}
-	env := spec.ProcessEnv([]string{"PATH=/bin", "CORRAL_FWD_STALE=x"})
+	env := spec.ProcessEnv([]string{"PATH=/bin", "LOOSEBOX_FWD_STALE=x"})
 	joined := strings.Join(env, "\n")
-	if !strings.Contains(joined, "CORRAL_FWD_ANTHROPIC_API_KEY=sk") || strings.Contains(joined, "CORRAL_FWD_STALE") {
+	if !strings.Contains(joined, "LOOSEBOX_FWD_ANTHROPIC_API_KEY=sk") || strings.Contains(joined, "LOOSEBOX_FWD_STALE") {
 		t.Errorf("process env: %v", env)
 	}
 
 	// Ask mode: no yolo flag.
 	spec, _ = b.BuildLaunch(ag, nil, false, host)
-	if strings.Contains(strings.Join(spec.Argv, " "), "dangerously") || spec.Env["CORRAL_YOLO"] != "0" {
+	if strings.Contains(strings.Join(spec.Argv, " "), "dangerously") || spec.Env["LOOSEBOX_YOLO"] != "0" {
 		t.Errorf("ask mode argv: %v", spec.Argv)
 	}
 }
@@ -471,7 +471,7 @@ func TestGoldenTemplate(t *testing.T) {
 		t.Error("golden must not carry rosetta")
 	}
 	for _, p := range g.Provision {
-		for _, banned := range []string{"installing project packages", "corral-hide", "corral-git-shadow", "corral-offline", "provisioned", "CORRAL_PROFILE_EOF"} {
+		for _, banned := range []string{"installing project packages", "loosebox-hide", "loosebox-git-shadow", "loosebox-offline", "provisioned", "LOOSEBOX_PROFILE_EOF"} {
 			if strings.Contains(p.Script, banned) {
 				t.Errorf("golden must not contain project-specific provisioning (%s)", banned)
 			}
@@ -542,7 +542,7 @@ func TestRenderBroker(t *testing.T) {
 	}
 	var bp *Provision
 	for i := range tpl.Provision {
-		if strings.Contains(tpl.Provision[i].Script, "corral_broker") {
+		if strings.Contains(tpl.Provision[i].Script, "loosebox_broker") {
 			bp = &tpl.Provision[i]
 		}
 	}
@@ -560,7 +560,7 @@ func TestRenderBroker(t *testing.T) {
 		t.Error("broker template hash is not stable")
 	}
 	for _, p := range tpl.Provision {
-		if strings.Contains(p.Script, "corral-offline") {
+		if strings.Contains(p.Script, "loosebox-offline") {
 			t.Error("broker mode must not also install offline")
 		}
 	}
@@ -604,13 +604,13 @@ func TestRenderSeededAgentState(t *testing.T) {
 }
 
 // Every provision script — built-in, lockdown unit, repository script — gets
-// the generated environment header so CORRAL_USER is always defined (regression test:
+// the generated environment header so LOOSEBOX_USER is always defined (regression test:
 // the docker toolchain targeted uid 1000 / "ubuntu", neither of which is the
 // box user, and silently left them out of the docker group).
 func TestEveryProvisionScriptHasEnvHeader(t *testing.T) {
 	project := t.TempDir()
 	_ = os.MkdirAll(filepath.Join(project, "scripts"), 0o755)
-	_ = os.WriteFile(filepath.Join(project, "scripts", "root.sh"), []byte("#!/bin/bash\n# corral: system\necho hi\n"), 0o755)
+	_ = os.WriteFile(filepath.Join(project, "scripts", "root.sh"), []byte("#!/bin/bash\n# loosebox: system\necho hi\n"), 0o755)
 	net := config.NetworkBroker
 	iso := config.AgentStateIsolated
 	b := testBox(t, config.File{Network: &net, Toolchains: []string{"docker"}, Provision: []string{"scripts/root.sh"}, AgentState: &iso})
@@ -621,10 +621,10 @@ func TestEveryProvisionScriptHasEnvHeader(t *testing.T) {
 	}
 	for i, p := range tpl.Provision {
 		lines := strings.SplitN(p.Script, "\n", 3)
-		if !strings.HasPrefix(lines[0], "#!") || !strings.Contains(lines[1], "Corral provision environment") {
+		if !strings.HasPrefix(lines[0], "#!") || !strings.Contains(lines[1], "Loosebox provision environment") {
 			t.Errorf("provision[%d] (%s) lacks the env header:\n%.200s", i, p.Mode, p.Script)
 		}
-		if !strings.Contains(p.Script, "export CORRAL_NETWORK=broker\n") || !strings.Contains(p.Script, "export CORRAL_USER CORRAL_HOME\n") {
+		if !strings.Contains(p.Script, "export LOOSEBOX_NETWORK=broker\n") || !strings.Contains(p.Script, "export LOOSEBOX_USER LOOSEBOX_HOME\n") {
 			t.Errorf("provision[%d] header incomplete", i)
 		}
 		if strings.Contains(p.Script, "id -un 1000") || strings.Contains(p.Script, "echo ubuntu") || strings.Contains(p.Script, "$SUDO_USER") {
@@ -641,7 +641,7 @@ func TestEveryProvisionScriptHasEnvHeader(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range g.Provision {
-		if strings.Contains(p.Script, "CORRAL_NETWORK=") || !strings.Contains(p.Script, "export CORRAL_USER CORRAL_HOME\n") {
+		if strings.Contains(p.Script, "LOOSEBOX_NETWORK=") || !strings.Contains(p.Script, "export LOOSEBOX_USER LOOSEBOX_HOME\n") {
 			t.Errorf("golden provision header wrong:\n%.300s", p.Script)
 		}
 	}
@@ -649,7 +649,7 @@ func TestEveryProvisionScriptHasEnvHeader(t *testing.T) {
 
 // Agent state seeding (onboarding flag, seeded login copy) runs after the
 // system step that creates the per-box state directory; before that step a
-// user-mode script cannot create anything under the root-owned /corral/agents.
+// user-mode script cannot create anything under the root-owned /loosebox/agents.
 func TestStateSeedingRunsAfterStateDirExists(t *testing.T) {
 	seeded := config.AgentStateSeeded
 	tpl, err := testBox(t, config.File{AgentState: &seeded}).Render()
@@ -659,7 +659,7 @@ func TestStateSeedingRunsAfterStateDirExists(t *testing.T) {
 	dir, onboarding, seedCopy := -1, -1, -1
 	for i, p := range tpl.Provision {
 		switch {
-		case strings.Contains(p.Script, "install -d -m 0700 -o \"$CORRAL_USER\""):
+		case strings.Contains(p.Script, "install -d -m 0700 -o \"$LOOSEBOX_USER\""):
 			dir = i
 		case strings.Contains(p.Script, "hasCompletedOnboarding"):
 			onboarding = i
@@ -705,7 +705,7 @@ func TestBoxDirsTemplate(t *testing.T) {
 		t.Errorf("boxdirs.conf content:\n%.400s", found.Script)
 	}
 	if !strings.Contains(tpl.Provision[0].Script, "for unit in git-shadow boxdirs hide offline broker") {
-		t.Error("corral-launch must re-apply the boxdirs unit before every session")
+		t.Error("loosebox-launch must re-apply the boxdirs unit before every session")
 	}
 	// Clone mode: nothing is mounted, everything is on the box disk already.
 	src := config.SourceClone
@@ -785,7 +785,7 @@ func TestProjectProvisionScriptsAreRecorded(t *testing.T) {
 	if wrapped == "" || !strings.Contains(wrapped, "exit 3") || !strings.Contains(wrapped, guest.ProvisionFailureDir) {
 		t.Fatalf("project script must be wrapped:\n%s", wrapped)
 	}
-	if !strings.HasPrefix(wrapped, "#!/bin/bash\n# --- Corral provision environment") {
+	if !strings.HasPrefix(wrapped, "#!/bin/bash\n# --- Loosebox provision environment") {
 		t.Error("wrapper keeps the env header first")
 	}
 }
@@ -821,7 +821,7 @@ func TestBuildLaunchEnvFile(t *testing.T) {
 	if spec.Env["NPM_TOKEN"] != "from-file" || spec.Env["ANTHROPIC_API_KEY"] != "exported-wins" || spec.Env["GH_TOKEN"] != "file-ro" {
 		t.Errorf("env: %+v", spec.Env)
 	}
-	if spec.GitEnv["CORRAL_GIT_TOKEN_GIT_EXAMPLE_COM"] != "from-file" {
+	if spec.GitEnv["LOOSEBOX_GIT_TOKEN_GIT_EXAMPLE_COM"] != "from-file" {
 		t.Errorf("git token must come through the env_file too: %+v", spec.GitEnv)
 	}
 	joined := strings.Join(spec.Forwarded, " ")
@@ -870,7 +870,7 @@ func TestToolchainVersionsShapeGolden(t *testing.T) {
 	}
 	var found bool
 	for _, p := range tpl.Provision {
-		if strings.Contains(p.Script, "export CORRAL_FLUTTER_VERSION=3.44.2\n") && strings.Contains(p.Script, "export CORRAL_FLUTTER_COMMIT=0123456789abcdef0123456789abcdef01234567\n") {
+		if strings.Contains(p.Script, "export LOOSEBOX_FLUTTER_VERSION=3.44.2\n") && strings.Contains(p.Script, "export LOOSEBOX_FLUTTER_COMMIT=0123456789abcdef0123456789abcdef01234567\n") {
 			found = true
 		}
 	}
@@ -890,8 +890,8 @@ func TestToolchainVersionsShapeGolden(t *testing.T) {
 	}
 	var node, goPin bool
 	for _, p := range tpl.Provision {
-		node = node || strings.Contains(p.Script, "export CORRAL_NODE_VERSION=22.23.2\n")
-		goPin = goPin || strings.Contains(p.Script, "export CORRAL_GO_VERSION=1.25.14\n")
+		node = node || strings.Contains(p.Script, "export LOOSEBOX_NODE_VERSION=22.23.2\n")
+		goPin = goPin || strings.Contains(p.Script, "export LOOSEBOX_GO_VERSION=1.25.14\n")
 	}
 	if !node || !goPin {
 		t.Errorf("node/go scripts must receive the pin (node %v, go %v)", node, goPin)
@@ -909,8 +909,8 @@ func TestBuildLaunchAPIBrokers(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := APIBaseURL(b.Name, "review")
-	if spec.Env["CORRAL_API_REVIEW"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/review") {
-		t.Errorf("api env: %q", spec.Env["CORRAL_API_REVIEW"])
+	if spec.Env["LOOSEBOX_API_REVIEW"] != want || !strings.HasPrefix(want, "http://192.168.5.2:") || !strings.HasSuffix(want, "/review") {
+		t.Errorf("api env: %q", spec.Env["LOOSEBOX_API_REVIEW"])
 	}
 	for k, v := range spec.Env {
 		if v == "secret-token" {
@@ -984,7 +984,7 @@ func TestSuppressedForwardEnvIsReported(t *testing.T) {
 // A session registered before the box exists is adopted by Create's
 // metadata, so a booting box is never idle to a concurrent sweep.
 func TestSessionBeforeMetadataIsAdopted(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral")) // SessionStart persists metadata — keep it out of the real home
+	t.Setenv("LOOSEBOX_HOME", filepath.Join(t.TempDir(), "loosebox")) // SessionStart persists metadata — keep it out of the real home
 	old := pidAlive
 	t.Cleanup(func() { pidAlive = old })
 	pidAlive = func(int) bool { return true }
@@ -1027,7 +1027,7 @@ func TestRenderDropsPrivilegesBeforeProjectScripts(t *testing.T) {
 		drop, proj, docker := -1, -1, -1
 		for i, p := range tpl.Provision {
 			switch {
-			case strings.Contains(p.Script, "cat >/opt/corral/bin/corral-drop-privileges"):
+			case strings.Contains(p.Script, "cat >/opt/loosebox/bin/loosebox-drop-privileges"):
 				if p.Mode != "system" {
 					t.Errorf("%s: drop-privileges must run as root", net)
 				}
@@ -1052,8 +1052,8 @@ func TestRenderDropsPrivilegesBeforeProjectScripts(t *testing.T) {
 		}
 	}
 	for _, name := range []string{"broker", "offline"} {
-		if !strings.Contains(guest.Script(name), "\n/opt/corral/bin/corral-drop-privileges\n") {
-			t.Errorf("%s lockdown must call corral-drop-privileges before every session", name)
+		if !strings.Contains(guest.Script(name), "\n/opt/loosebox/bin/loosebox-drop-privileges\n") {
+			t.Errorf("%s lockdown must call loosebox-drop-privileges before every session", name)
 		}
 	}
 	// Broker mode closes DNS, which makes systemd-resolved spin; the lockdown
@@ -1073,12 +1073,12 @@ func TestRenderDropsPrivilegesBeforeProjectScripts(t *testing.T) {
 // or the new metadata, never an empty or half-written file, and no temp file
 // is left behind.
 func TestSaveMetaIsAtomic(t *testing.T) {
-	t.Setenv("CORRAL_HOME", filepath.Join(t.TempDir(), "corral"))
+	t.Setenv("LOOSEBOX_HOME", filepath.Join(t.TempDir(), "loosebox"))
 	if err := SaveMeta(&Meta{Name: "atom", Project: "/p"}); err != nil {
 		t.Fatal(err)
 	}
 	// The writer must never outlive the test: once t.Setenv restores
-	// CORRAL_HOME, a late SaveMeta would land in the developer's real home.
+	// LOOSEBOX_HOME, a late SaveMeta would land in the developer's real home.
 	// So a failed read stops the writer and waits for it instead of t.Fatal.
 	done, stop := make(chan struct{}), make(chan struct{})
 	go func() {
@@ -1134,7 +1134,7 @@ func TestRenderInstallsOnlyEnabledAgents(t *testing.T) {
 		t.Fatalf("default box must be claude-only")
 	}
 	both := yamlOf(config.File{Agents: []string{"codex"}})
-	for _, want := range []string{"claude.ready", "codex.ready", "CODEX_HOME", "/opt/corral/bin/codex", agent.StateDir("codex")} {
+	for _, want := range []string{"claude.ready", "codex.ready", "CODEX_HOME", "/opt/loosebox/bin/codex", agent.StateDir("codex")} {
 		if !strings.Contains(both, want) {
 			t.Errorf("agents = [codex] render lacks %q", want)
 		}
@@ -1203,7 +1203,7 @@ func TestRepoEnabledAgentGetsNoSharedLogin(t *testing.T) {
 	if !strings.Contains(string(out), claudeHost) {
 		t.Errorf("the trusted claude login must still be shared")
 	}
-	if !strings.Contains(string(out), "install -d -m 0700 -o \"$CORRAL_USER\" "+guest.ShellQuote(agent.StateDir("codex"))) {
+	if !strings.Contains(string(out), "install -d -m 0700 -o \"$LOOSEBOX_USER\" "+guest.ShellQuote(agent.StateDir("codex"))) {
 		t.Errorf("codex needs its own per-box state dir")
 	}
 	for _, mode := range []string{config.AgentStateSeeded, config.AgentStateShared} {

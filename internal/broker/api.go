@@ -119,8 +119,8 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, route *APIRoute, re
 		if s.OnAPI != nil {
 			s.OnAPI(route.Name, r.Method, rest, http.StatusForbidden, false)
 		}
-		w.Header().Set("X-Corral", "api-denied")
-		http.Error(w, fmt.Sprintf("corral: %s %s is not in the %s api_broker allow-list (see `corral egress`)", r.Method, rest, route.Name), http.StatusForbidden)
+		w.Header().Set("X-Loosebox", "api-denied")
+		http.Error(w, fmt.Sprintf("loosebox: %s %s is not in the %s api_broker allow-list (see `loosebox egress`)", r.Method, rest, route.Name), http.StatusForbidden)
 		return
 	}
 	out := r.Clone(r.Context())
@@ -134,7 +134,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, route *APIRoute, re
 	out.Header.Del("Authorization")
 	out.Header.Del(route.Header)
 	out.Header.Set(route.Header, route.Value)
-	out.Header.Set("X-Forwarded-By", "corral")
+	out.Header.Set("X-Forwarded-By", "loosebox")
 	var tr http.RoundTripper = &http.Transport{DialContext: s.Dial, Proxy: nil, DisableCompression: true}
 	if apiTransport != nil {
 		tr = apiTransport
@@ -145,7 +145,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request, route *APIRoute, re
 		if s.OnAPI != nil {
 			s.OnAPI(route.Name, r.Method, rest, http.StatusBadGateway, true)
 		}
-		http.Error(w, "corral api broker: "+err.Error(), http.StatusBadGateway)
+		http.Error(w, "loosebox api broker: "+err.Error(), http.StatusBadGateway)
 		return
 	}
 	defer resp.Body.Close()

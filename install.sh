@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Corral installer — builds from THIS checkout (no remote download, no
+# Loosebox installer — builds from THIS checkout (no remote download, no
 # opaque binary): you can read every line that ends up on your machine.
 #
-#   git clone https://github.com/corral-sh/corral.git
-#   cd corral && ./install.sh
+#   git clone https://github.com/loosebox/loosebox.git
+#   cd loosebox && ./install.sh
 #
 # What it does:
 #   1. checks the host: macOS ≥ 13.5 (Apple Silicon or Intel), or Linux
 #      (experimental: KVM usable by you, QEMU installed)
 #   2. installs Lima and Go with Homebrew if they are missing; without
 #      Homebrew (macOS or Linux), Lima comes from its GitHub release
-#      (checksum-verified) into ~/.corral/tools/lima, where corral finds it and
+#      (checksum-verified) into ~/.loosebox/tools/lima, where loosebox finds it and
 #      keeps it at the tested version, and Go must already be installed
-#   3. builds corral and installs it into Homebrew's bin (or /usr/local/bin,
+#   3. builds loosebox and installs it into Homebrew's bin (or /usr/local/bin,
 #      or ~/.local/bin)
-#   4. records where the source lives so `corral upgrade` can pull + rebuild
+#   4. records where the source lives so `loosebox upgrade` can pull + rebuild
 set -euo pipefail
 
 BOLD=$'\033[1m'; DIM=$'\033[2m'; AMBER=$'\033[33m'; GREEN=$'\033[32m'; RED=$'\033[31m'; NC=$'\033[0m'
@@ -27,9 +27,9 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ORIG_PATH=$PATH
 ME="${USER:-$(id -un)}"
 cd "$SRC_DIR"
-[ -f go.mod ] && grep -q 'corral' go.mod || die "run this from the corral checkout"
+[ -f go.mod ] && grep -q 'loosebox' go.mod || die "run this from the loosebox checkout"
 
-say "✦ ${BOLD}Corral installer${NC} ${DIM}($SRC_DIR)${NC}"
+say "✦ ${BOLD}Loosebox installer${NC} ${DIM}($SRC_DIR)${NC}"
 
 # 1. Platform ---------------------------------------------------------------
 OS="$(uname -s)"
@@ -47,7 +47,7 @@ Linux)
   case "$(uname -m)" in
   x86_64)  QEMU=qemu-system-x86_64;  APT="qemu-system-x86 qemu-utils ovmf";             DNF="qemu-kvm qemu-img edk2-ovmf" ;;
   aarch64) QEMU=qemu-system-aarch64; APT="qemu-system-arm qemu-utils qemu-efi-aarch64"; DNF="qemu-kvm qemu-img edk2-aarch64" ;;
-  *) die "unsupported CPU $(uname -m): Corral runs on x86_64 and aarch64" ;;
+  *) die "unsupported CPU $(uname -m): Loosebox runs on x86_64 and aarch64" ;;
   esac
   [ -e /dev/kvm ] || die "/dev/kvm is missing: enable virtualization (VT-x/AMD-V) in the firmware and load the kvm module (in a cloud VM: an instance type with nested virtualization)"
   [ -r /dev/kvm ] && [ -w /dev/kvm ] || die "/dev/kvm is not usable by $ME: sudo usermod -aG kvm $ME, then log out and back in"
@@ -57,16 +57,16 @@ Linux)
   fi
   ok "$("$QEMU" --version | head -1)"
   ;;
-*) die "Corral runs on macOS and Linux (this is $OS)" ;;
+*) die "Loosebox runs on macOS and Linux (this is $OS)" ;;
 esac
 
 # 2. Dependencies -----------------------------------------------------------
-# Lima from its GitHub release (no Homebrew). The version is the one Corral is
+# Lima from its GitHub release (no Homebrew). The version is the one Loosebox is
 # tested with; the tarball is checked against the release's SHA256SUMS before
-# anything is unpacked. It goes where corral itself installs Lima
-# (~/.corral/tools/lima): corral finds it there without PATH and keeps it at
+# anything is unpacked. It goes where loosebox itself installs Lima
+# (~/.loosebox/tools/lima): loosebox finds it there without PATH and keeps it at
 # the tested version.
-LIMA_DIR="${CORRAL_HOME:-$HOME/.corral}/tools/lima"
+LIMA_DIR="${LOOSEBOX_HOME:-$HOME/.loosebox}/tools/lima"
 install_lima_release() {
   local v tmp base tgz sum
   v="$(sed -n 's/^[[:space:]]*TestedVersion = "\(.*\)"/\1/p' internal/lima/lima.go)"
@@ -86,7 +86,7 @@ install_lima_release() {
 }
 
 HAVE_BREW=0; command -v brew >/dev/null 2>&1 && HAVE_BREW=1
-[ -x "$LIMA_DIR/bin/limactl" ] && export PATH="$LIMA_DIR/bin:$PATH"   # installed by corral or a previous run
+[ -x "$LIMA_DIR/bin/limactl" ] && export PATH="$LIMA_DIR/bin:$PATH"   # installed by loosebox or a previous run
 if ! command -v limactl >/dev/null 2>&1; then
   if [ "$HAVE_BREW" = 1 ]; then
     step "installing Lima with Homebrew"
@@ -102,7 +102,7 @@ if ! command -v go >/dev/null 2>&1; then
     step "installing Go (build dependency) with Homebrew"
     brew install go
   else
-    die "Go is required to build Corral: install it from https://go.dev/dl/ (or your distribution's golang package), then re-run"
+    die "Go is required to build Loosebox: install it from https://go.dev/dl/ (or your distribution's golang package), then re-run"
   fi
 fi
 ok "$(go version | cut -d' ' -f3)"
@@ -111,28 +111,28 @@ ok "$(go version | cut -d' ' -f3)"
 VERSION="$(git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo dev)"
 COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo '')"
 DATE="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-MODULE="github.com/corral-sh/corral"
+MODULE="github.com/loosebox/loosebox"
 
 BREW_PREFIX=""; [ "$HAVE_BREW" = 1 ] && BREW_PREFIX="$(brew --prefix)"
 if [ -n "$BREW_PREFIX" ] && [ -w "$BREW_PREFIX/bin" ]; then PREFIX=$BREW_PREFIX
 elif [ -w /usr/local/bin ]; then PREFIX=/usr/local
 else PREFIX="$HOME/.local"; fi
-PREFIX="${CORRAL_PREFIX:-$PREFIX}"
+PREFIX="${LOOSEBOX_PREFIX:-$PREFIX}"
 mkdir -p "$PREFIX/bin"
 
-step "building corral $VERSION"
+step "building loosebox $VERSION"
 CGO_ENABLED=0 go build -trimpath \
   -ldflags "-s -w -X $MODULE/internal/cli.Version=$VERSION -X $MODULE/internal/cli.Commit=$COMMIT -X $MODULE/internal/cli.Date=$DATE" \
-  -o "$PREFIX/bin/corral" ./cmd/corral
-ok "installed $PREFIX/bin/corral"
+  -o "$PREFIX/bin/loosebox" ./cmd/loosebox
+ok "installed $PREFIX/bin/loosebox"
 
-# 4. Remember the source for `corral upgrade` ----------------------------
-mkdir -p "${CORRAL_HOME:-$HOME/.corral}"
+# 4. Remember the source for `loosebox upgrade` ----------------------------
+mkdir -p "${LOOSEBOX_HOME:-$HOME/.loosebox}"
 printf '{"source":"%s","installed_at":"%s","version":"%s","prefix":"%s"}\n' "$SRC_DIR" "$DATE" "$VERSION" "$PREFIX" \
-  > "${CORRAL_HOME:-$HOME/.corral}/install.json"
+  > "${LOOSEBOX_HOME:-$HOME/.loosebox}/install.json"
 
 LIMA_BIN="$(dirname "$(command -v limactl)")"
-[ "$LIMA_BIN" = "$LIMA_DIR/bin" ] && LIMA_BIN=""   # corral finds its own Lima without PATH
+[ "$LIMA_BIN" = "$LIMA_DIR/bin" ] && LIMA_BIN=""   # loosebox finds its own Lima without PATH
 for dir in "$PREFIX/bin" ${LIMA_BIN:+"$LIMA_BIN"}; do
   case ":$ORIG_PATH:" in
   *":$dir:"*) ;;
@@ -143,5 +143,5 @@ done
 
 say ""
 say "Next:"
-say "  ${BOLD}corral setup${NC}     ${DIM}# defaults + prerequisites (1 minute)${NC}"
-say "  ${BOLD}cd ~/Code/<project> && corral claude${NC}"
+say "  ${BOLD}loosebox setup${NC}     ${DIM}# defaults + prerequisites (1 minute)${NC}"
+say "  ${BOLD}cd ~/Code/<project> && loosebox claude${NC}"

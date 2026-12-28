@@ -1,4 +1,4 @@
-MODULE   := github.com/corral-sh/corral
+MODULE   := github.com/loosebox/loosebox
 VERSION  ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//')
 COMMIT   ?= $(shell git rev-parse --short HEAD 2>/dev/null)
 DATE     ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
@@ -7,17 +7,17 @@ LDFLAGS  := -s -w \
   -X $(MODULE)/internal/cli.Commit=$(COMMIT) \
   -X $(MODULE)/internal/cli.Date=$(DATE)
 PREFIX   ?= $(shell if [ -w /opt/homebrew/bin ]; then echo /opt/homebrew; else echo $(HOME)/.local; fi)
-BIN      := bin/corral
+BIN      := bin/loosebox
 
 .PHONY: build install test vet lint fmt security dist clean run e2e docs
 
-build: ## Build ./bin/corral for this machine
-	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/corral
+build: ## Build ./bin/loosebox for this machine
+	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/loosebox
 
 install: build ## Install into $(PREFIX)/bin
 	install -d $(PREFIX)/bin
-	install -m 0755 $(BIN) $(PREFIX)/bin/corral
-	@echo "installed $(PREFIX)/bin/corral ($(VERSION))"
+	install -m 0755 $(BIN) $(PREFIX)/bin/loosebox
+	@echo "installed $(PREFIX)/bin/loosebox ($(VERSION))"
 
 test: ## Run unit tests
 	go test ./...
@@ -36,18 +36,18 @@ security: lint ## Everything the CI security stage runs: lint, govulncheck, shel
 	shellcheck -S warning install.sh scripts/*.sh internal/guest/scripts/*.sh
 	gitleaks git --no-banner --redact .
 
-e2e: build ## End-to-end on this host (macOS or Linux/KVM): throwaway boxes under a temp CORRAL_HOME, guest assertions, cleanup (~4 min)
+e2e: build ## End-to-end on this host (macOS or Linux/KVM): throwaway boxes under a temp LOOSEBOX_HOME, guest assertions, cleanup (~4 min)
 	scripts/e2e.sh
 
 docs: ## Regenerate docs/FEATURES.md (the feature catalog) from the code; a test fails when it is stale
-	go run ./cmd/corral docs > docs/FEATURES.md
+	go run ./cmd/loosebox docs > docs/FEATURES.md
 
 dist: ## Cross-compile release binaries (macOS + Linux, arm64 + amd64) into dist/
 	rm -rf dist && mkdir -p dist
 	for os in darwin linux; do for arch in arm64 amd64; do \
-	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o dist/corral-$$os-$$arch ./cmd/corral; \
+	  CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath -ldflags '$(LDFLAGS)' -o dist/loosebox-$$os-$$arch ./cmd/loosebox; \
 	done; done
-	cd dist && shasum -a 256 corral-* > SHA256SUMS
+	cd dist && shasum -a 256 loosebox-* > SHA256SUMS
 	@ls -la dist
 
 clean:

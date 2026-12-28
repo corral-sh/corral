@@ -1,4 +1,4 @@
-// Package codex implements the OpenAI Codex CLI agent for Corral.
+// Package codex implements the OpenAI Codex CLI agent for Loosebox.
 package codex
 
 import (
@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/agent"
+	"github.com/loosebox/loosebox/internal/agent"
 )
 
 // Codex is the OpenAI Codex CLI.
@@ -32,13 +32,13 @@ func (Codex) ProvisionScript() string {
 set -euo pipefail
 bin="$HOME/.local/bin/codex"
 if [ -x "$bin" ]; then
-  echo "[corral] codex already installed: $("$bin" --version 2>/dev/null || true)"
+  echo "[loosebox] codex already installed: $("$bin" --version 2>/dev/null || true)"
   exit 0
 fi
 case "$(uname -m)" in
   aarch64) triple=aarch64-unknown-linux-musl ;;
   x86_64) triple=x86_64-unknown-linux-musl ;;
-  *) echo "corral: codex has no release for $(uname -m)" >&2; exit 1 ;;
+  *) echo "loosebox: codex has no release for $(uname -m)" >&2; exit 1 ;;
 esac
 asset="codex-$triple.tar.gz"
 rel=$(curl -fsSL -H 'Accept: application/vnd.github+json' https://api.github.com/repos/openai/codex/releases/latest)
@@ -46,9 +46,9 @@ tag=$(jq -r '.tag_name' <<<"$rel")
 digest=$(jq -r --arg a "$asset" '.assets[] | select(.name == $a) | .digest' <<<"$rel")
 case "$digest" in
   sha256:*) ;;
-  *) echo "corral: no sha256 digest for $asset in codex release $tag — refusing to install" >&2; exit 1 ;;
+  *) echo "loosebox: no sha256 digest for $asset in codex release $tag — refusing to install" >&2; exit 1 ;;
 esac
-echo "[corral] installing Codex CLI $tag from github.com/openai/codex"
+echo "[loosebox] installing Codex CLI $tag from github.com/openai/codex"
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 curl -fsSL -o "$tmp/$asset" "https://github.com/openai/codex/releases/download/$tag/$asset"
 echo "${digest#sha256:}  $tmp/$asset" | sha256sum -c -
@@ -84,7 +84,7 @@ func (Codex) YoloArgs() []string { return []string{"--dangerously-bypass-approva
 // fail. The box is the sandbox either way.
 var askArgs = []string{"--sandbox", "danger-full-access"}
 
-// noUpdateCheck: the box's Codex is provisioned by Corral (rebuild updates
+// noUpdateCheck: the box's Codex is provisioned by Loosebox (rebuild updates
 // it), like Claude's DISABLE_AUTOUPDATER; in broker mode the check would only
 // add denied github.com lines to the egress log.
 var noUpdateCheck = []string{"-c", "check_for_update_on_startup=false"}
@@ -154,7 +154,7 @@ func (Codex) HostConfigImports() map[string]string {
 
 // LoginHint implements agent.Agent.
 func (Codex) LoginHint() string {
-	return "Run `codex login --device-auth` inside the box once (ChatGPT sign-in with a code, no browser callback); the login is stored in ~/.corral/agents/codex and reused by every box. " +
+	return "Run `codex login --device-auth` inside the box once (ChatGPT sign-in with a code, no browser callback); the login is stored in ~/.loosebox/agents/codex and reused by every box. " +
 		"With an API key instead: export OPENAI_API_KEY on the host and run `printenv OPENAI_API_KEY | codex login --with-api-key` in the box."
 }
 

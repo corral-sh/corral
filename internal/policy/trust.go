@@ -1,4 +1,4 @@
-// Package policy is the single place that decides what configuration Corral
+// Package policy is the single place that decides what configuration Loosebox
 // Box will act on. It answers one question for a reviewer: "what can a
 // repository make us do?" — by classifying config keys by trust (trust.go),
 // confining paths the repository supplies (paths.go) and refusing host
@@ -18,10 +18,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
-// Trust says what a repository's .corral.toml may do with a key.
+// Trust says what a repository's .loosebox.toml may do with a key.
 //
 // The invariant behind it: project configuration is written by whoever
 // controls the repository we are about to sandbox, so it must never be able to
@@ -135,7 +135,7 @@ func fileKeys() []string {
 	return out
 }
 
-// ProjectPolicyError is returned when a repository's .corral.toml tries to
+// ProjectPolicyError is returned when a repository's .loosebox.toml tries to
 // use a key it is not trusted with. Violations are collected so the user sees
 // all of them at once; the box does not start.
 type ProjectPolicyError struct {
@@ -149,8 +149,8 @@ func (e *ProjectPolicyError) Error() string {
 	for _, v := range e.Violations {
 		sb.WriteString("  - " + v + "\n")
 	}
-	sb.WriteString("A repository's .corral.toml can only shape the guest, never widen what the box reaches on your machine.\n")
-	sb.WriteString("Move these keys to ~/.corral/config.toml (yours), or remove them from the project file.")
+	sb.WriteString("A repository's .loosebox.toml can only shape the guest, never widen what the box reaches on your machine.\n")
+	sb.WriteString("Move these keys to ~/.loosebox/config.toml (yours), or remove them from the project file.")
 	return sb.String()
 }
 
@@ -202,7 +202,7 @@ func checkProjectFile(path string, global, p config.File) error {
 		v = append(v, fmt.Sprintf("set network = %q — a project may only tighten it beyond %q (%s)", *p.Network, *global.Network, strings.Join(config.Networks, " → ")))
 	}
 	if len(p.Egress) > 0 {
-		v = append(v, "set egress — it decides which hosts the box may reach: "+strings.Join(p.Egress, ", ")+" (copy the hosts into ~/.corral/projects/<box>.toml if you agree)")
+		v = append(v, "set egress — it decides which hosts the box may reach: "+strings.Join(p.Egress, ", ")+" (copy the hosts into ~/.loosebox/projects/<box>.toml if you agree)")
 	}
 	if p.Profile != nil && (global.Profile == nil || config.ProfileRank(*p.Profile) < config.ProfileRank(*global.Profile)) {
 		v = append(v, fmt.Sprintf("set profile = %q — a project may only choose a stricter profile than %q", *p.Profile, deref(global.Profile)))

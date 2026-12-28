@@ -4,15 +4,15 @@ import "testing"
 
 func TestMilestone(t *testing.T) {
 	cases := map[string]string{
-		`time="…" level=info msg="Attempting to download the image" arch=aarch64`:       "downloading the Ubuntu image",
-		`INFO[0002] Starting the instance "corral-ee07a8" with internal VM driver "vz"`: "booting the VM",
-		`INFO[0010] [hostagent] Waiting for the essential requirement 1 of 1: "ssh"`:    "waiting for SSH",
-		`INFO[0020] [hostagent] The essential requirement 1 of 1 is satisfied`:          "SSH is up · provisioning",
-		`[corral] installing project packages: jq`:                                      "provisioning: installing project packages: jq",
-		`  cloning golden-0289f0304c9c (copy-on-write)`:                                 "cloning the golden image",
-		`INFO[0040] READY. Run ` + "`limactl shell x`" + ` to open the shell.`:          "ready",
-		`time="…" level=fatal msg=unimplemented`:                                        "error: time=\"…\" level=fatal msg=unimplemented",
-		`Error: [hostagent] failed to start the SSH port forwarder`:                     "error: Error: [hostagent] failed to start the SSH port forwarder",
+		`time="…" level=info msg="Attempting to download the image" arch=aarch64`:         "downloading the Ubuntu image",
+		`INFO[0002] Starting the instance "loosebox-ee07a8" with internal VM driver "vz"`: "booting the VM",
+		`INFO[0010] [hostagent] Waiting for the essential requirement 1 of 1: "ssh"`:      "waiting for SSH",
+		`INFO[0020] [hostagent] The essential requirement 1 of 1 is satisfied`:            "SSH is up · provisioning",
+		`[loosebox] installing project packages: jq`:                                      "provisioning: installing project packages: jq",
+		`  cloning golden-0289f0304c9c (copy-on-write)`:                                   "cloning the golden image",
+		`INFO[0040] READY. Run ` + "`limactl shell x`" + ` to open the shell.`:            "ready",
+		`time="…" level=fatal msg=unimplemented`:                                          "error: time=\"…\" level=fatal msg=unimplemented",
+		`Error: [hostagent] failed to start the SSH port forwarder`:                       "error: Error: [hostagent] failed to start the SSH port forwarder",
 	}
 	for in, want := range cases {
 		got, ok := Milestone(in)

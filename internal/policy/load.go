@@ -3,15 +3,15 @@ package policy
 import (
 	"path/filepath"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 // Load reads the layers, enforces the trust rules on the project layer, and
 // merges over the defaults. Any path may be "" or absent.
 //
-// Precedence (highest wins): host per-project file (~/.corral/projects/
-// <box>.toml, trusted) > project .corral.toml (restricted) > global
-// ~/.corral/config.toml (trusted) > defaults. CLI flags are applied by the
+// Precedence (highest wins): host per-project file (~/.loosebox/projects/
+// <box>.toml, trusted) > project .loosebox.toml (restricted) > global
+// ~/.loosebox/config.toml (trusted) > defaults. CLI flags are applied by the
 // caller. The host file is where per-project privilege belongs: it is owned
 // by the user, not by the repository.
 func Load(globalPath, hostProjectPath, projectDir string) (*config.Config, error) {

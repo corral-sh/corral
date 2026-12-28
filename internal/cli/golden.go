@@ -8,10 +8,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // golden: list, pre-build and prune the golden images new boxes are cloned from.
@@ -26,9 +26,9 @@ first start of a project takes a normal boot plus its own packages and scripts
 instead of 2–4 minutes. Goldens are keyed by the hash of what they contain: a
 new toolchain script version means a new golden, and "prune" removes the old.
 
-  corral golden          list golden images and which boxes use them
-  corral golden build    build the golden for this project's config now
-  corral golden prune    delete goldens no existing box was cloned from`,
+  loosebox golden          list golden images and which boxes use them
+  loosebox golden build    build the golden for this project's config now
+  loosebox golden prune    delete goldens no existing box was cloned from`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			metas, err := box.AllMeta()
@@ -57,9 +57,9 @@ new toolchain script version means a new golden, and "prune" removes the old.
 				if lc != nil {
 					disk = ui.HumanBytes(box.GoldenDiskUsage(cmd.Context(), lc, g.Name))
 				}
-				table = append(table, []string{g.Name, joinNames(g.Agents), joinNames(g.Toolchains), g.Disk, disk, fmt.Sprint(used[g.Name]), ui.Ago(g.CreatedAt), g.CorralVersion})
+				table = append(table, []string{g.Name, joinNames(g.Agents), joinNames(g.Toolchains), g.Disk, disk, fmt.Sprint(used[g.Name]), ui.Ago(g.CreatedAt), g.LooseboxVersion})
 			}
-			fmt.Println(ui.Table([]string{"GOLDEN", "AGENTS", "TOOLCHAINS", "DISK", "HOST DISK", "BOXES", "BUILT", "CORRAL"}, table))
+			fmt.Println(ui.Table([]string{"GOLDEN", "AGENTS", "TOOLCHAINS", "DISK", "HOST DISK", "BOXES", "BUILT", "LOOSEBOX"}, table))
 			return nil
 		},
 	}
@@ -200,7 +200,7 @@ func newGoldenPruneCmd() *cobra.Command {
 				ui.Step(os.Stdout, "would free %s (%d golden image(s)); run without --dry-run to delete", ui.HumanBytes(total), len(victims))
 				return nil
 			}
-			rerun := "corral golden prune"
+			rerun := "loosebox golden prune"
 			if all {
 				rerun += " --all"
 			}

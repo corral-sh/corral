@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
-// AuditEvent is one line in ~/.corral/logs/sessions.jsonl. It never
+// AuditEvent is one line in ~/.loosebox/logs/sessions.jsonl. It never
 // contains secret values — only the names of forwarded variables.
 type AuditEvent struct {
 	Time      time.Time `json:"time"`
@@ -30,8 +30,8 @@ type AuditEvent struct {
 	User      string    `json:"user,omitempty"`
 	Host      string    `json:"host,omitempty"`   // egress-denied: destination name; api-call/api-denied: the api_brokers name (never a payload)
 	Status    int       `json:"status,omitempty"` // api-call: upstream HTTP status
-	// Who did it: the corral subcommand (never its arguments, which may be
-	// a user's command line) and the process that invoked corral. Added
+	// Who did it: the loosebox subcommand (never its arguments, which may be
+	// a user's command line) and the process that invoked loosebox. Added
 	// because "boxes vanished" was unattributable with only the event.
 	Cmd    string `json:"cmd,omitempty"`
 	PID    int    `json:"pid,omitempty"`
@@ -113,7 +113,7 @@ func splitLines(b []byte) [][]byte {
 	return out
 }
 
-// invokedSubcommand is the corral subcommand path of this process
+// invokedSubcommand is the loosebox subcommand path of this process
 // ("delete", "snapshot create", "claude"): the first two non-flag arguments,
 // stopping at "--". Arguments after the subcommand are a user's own command
 // line and never recorded.
@@ -141,13 +141,13 @@ func invokedSubcommand() string {
 		parts = append(parts, a)
 	}
 	if len(parts) == 0 {
-		return "dashboard" // bare corral
+		return "dashboard" // bare loosebox
 	}
 	return strings.Join(parts, " ")
 }
 
 // parentProcess returns "<ppid> <command name>" of the process that started
-// corral — a shell (a human), a script, or corral itself (a broker child).
+// loosebox — a shell (a human), a script, or loosebox itself (a broker child).
 func parentProcess() string {
 	ppid := os.Getppid()
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)

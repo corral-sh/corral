@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/config"
+	"github.com/loosebox/loosebox/internal/config"
 )
 
 // Every key a repository can write must have an explicit trust class. Adding

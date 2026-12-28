@@ -9,11 +9,11 @@ import (
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 func newSetupCmd() *cobra.Command {
@@ -159,10 +159,10 @@ func newSetupCmd() *cobra.Command {
 			// 3. Next steps
 			fmt.Println(ui.Header.Render("3. Next"))
 			if a, ok := agent.Lookup(defaultAgent); ok {
-				fmt.Printf("  %s cd into a project and run %s\n", ui.Info.Render("→"), ui.Code.Render("corral "+a.Name()))
+				fmt.Printf("  %s cd into a project and run %s\n", ui.Info.Render("→"), ui.Code.Render("loosebox "+a.Name()))
 				fmt.Printf("  %s %s\n", ui.Info.Render("→"), ui.Subtle.Render(a.LoginHint()))
 			}
-			fmt.Printf("  %s %s shows every box; %s explains the security model\n", ui.Info.Render("→"), ui.Code.Render("corral"), ui.Code.Render("corral info"))
+			fmt.Printf("  %s %s shows every box; %s explains the security model\n", ui.Info.Render("→"), ui.Code.Render("loosebox"), ui.Code.Render("loosebox info"))
 			return nil
 		},
 	}

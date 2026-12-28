@@ -27,7 +27,7 @@ func TestWriteSSHInclude(t *testing.T) {
 func TestEnsureUserSSHInclude(t *testing.T) {
 	dir := t.TempDir()
 	cfg := filepath.Join(dir, ".ssh", "config")
-	inc := filepath.Join(dir, "corral", "config")
+	inc := filepath.Join(dir, "loosebox", "config")
 
 	// Missing file: created with the include.
 	changed, err := EnsureUserSSHInclude(cfg, inc)

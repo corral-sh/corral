@@ -1,5 +1,5 @@
 #!/bin/bash
-# Corral: shadow host-executed git metadata (runs as root, once, at box
+# Loosebox: shadow host-executed git metadata (runs as root, once, at box
 # creation; the unit it installs runs at every boot and before every session).
 #
 # The project is a live mount of the host checkout. Two places in it are run by
@@ -11,23 +11,23 @@
 # every submodule under .git/modules — so in-box edits never reach the host copy.
 set -euo pipefail
 
-install -d -m 0755 /etc/corral /corral/shadow
+install -d -m 0755 /etc/loosebox /loosebox/shadow
 
-cat >/opt/corral/bin/corral-git-shadow <<'SHADOW_EOF'
+cat >/opt/loosebox/bin/loosebox-git-shadow <<'SHADOW_EOF'
 #!/bin/bash
-# usage: corral-git-shadow   (root; reads PROJECT from /etc/corral/git-shadow.conf)
+# usage: loosebox-git-shadow   (root; reads PROJECT from /etc/loosebox/git-shadow.conf)
 set -euo pipefail
 # shellcheck disable=SC1091
-. /etc/corral/git-shadow.conf
+. /etc/loosebox/git-shadow.conf
 : "${PROJECT:?PROJECT missing from git-shadow.conf}"
-SHADOW=/corral/shadow/git
+SHADOW=/loosebox/shadow/git
 
 # The mount is established by Lima's boot sequence, not by a systemd mount
 # unit, so wait for it rather than order after it.
 deadline=$((SECONDS + 180))
 until mountpoint -q "$PROJECT"; do
   if ((SECONDS >= deadline)); then
-    echo "corral-git-shadow: project mount $PROJECT not ready after 180s" >&2
+    echo "loosebox-git-shadow: project mount $PROJECT not ready after 180s" >&2
     exit 1
   fi
   sleep 1
@@ -36,7 +36,7 @@ done
 if [ ! -d "$PROJECT/.git" ]; then
   # Not a repository, or a worktree/submodule checkout whose gitdir is outside
   # the mount (then the host copy is not reachable from the box anyway).
-  echo "corral-git-shadow: $PROJECT/.git is not a directory; nothing to shadow"
+  echo "loosebox-git-shadow: $PROJECT/.git is not a directory; nothing to shadow"
   exit 0
 fi
 
@@ -73,7 +73,7 @@ shadow_gitdir() {
     chown "$owner" "$d/hooks"
     mount --bind "$d/hooks" "$g/hooks"
   fi
-  echo "corral-git-shadow: shadowed $g/{config,hooks}"
+  echo "loosebox-git-shadow: shadowed $g/{config,hooks}"
 }
 
 shadow_gitdir "$PROJECT/.git"
@@ -83,19 +83,19 @@ if [ -d "$PROJECT/.git/modules" ]; then
   done < <(find "$PROJECT/.git/modules" -type f -name config 2>/dev/null)
 fi
 SHADOW_EOF
-chmod 0755 /opt/corral/bin/corral-git-shadow
+chmod 0755 /opt/loosebox/bin/loosebox-git-shadow
 
-cat >/etc/systemd/system/corral-git-shadow.service <<'EOF2'
+cat >/etc/systemd/system/loosebox-git-shadow.service <<'EOF2'
 [Unit]
 # Restarted before every session; systemd's default 5-starts-per-10s limit would refuse the 6th.
 StartLimitIntervalSec=0
-Description=Corral: shadow host-executed git metadata in the project mount
+Description=Loosebox: shadow host-executed git metadata in the project mount
 After=network.target
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/corral/bin/corral-git-shadow
+ExecStart=/opt/loosebox/bin/loosebox-git-shadow
 
 [Install]
 WantedBy=multi-user.target
@@ -103,12 +103,12 @@ EOF2
 
 # The launcher re-applies the shadow before every session (new submodules,
 # a fresh clone at the same path) — this is the only command it needs root for.
-cat >/etc/sudoers.d/corral-git-shadow <<'EOF3'
-ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart corral-git-shadow.service
+cat >/etc/sudoers.d/loosebox-git-shadow <<'EOF3'
+ALL ALL=(root) NOPASSWD: /usr/bin/systemctl restart loosebox-git-shadow.service
 EOF3
-chmod 0440 /etc/sudoers.d/corral-git-shadow
+chmod 0440 /etc/sudoers.d/loosebox-git-shadow
 
 systemctl daemon-reload
-systemctl enable corral-git-shadow.service >/dev/null 2>&1
-systemctl restart corral-git-shadow.service || echo "[corral] git shadow deferred to next boot (mount not ready during provisioning)"
-echo "[corral] git metadata shadow installed"
+systemctl enable loosebox-git-shadow.service >/dev/null 2>&1
+systemctl restart loosebox-git-shadow.service || echo "[loosebox] git shadow deferred to next boot (mount not ready during provisioning)"
+echo "[loosebox] git metadata shadow installed"

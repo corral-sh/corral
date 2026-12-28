@@ -18,14 +18,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/agent"
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/lima"
-	"github.com/corral-sh/corral/internal/paths"
-	"github.com/corral-sh/corral/internal/policy"
-	"github.com/corral-sh/corral/internal/selfupdate"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/agent"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/lima"
+	"github.com/loosebox/loosebox/internal/paths"
+	"github.com/loosebox/loosebox/internal/policy"
+	"github.com/loosebox/loosebox/internal/selfupdate"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 func printJSON(v any) error {
@@ -59,7 +59,7 @@ func hostChecks(ctx context.Context) []check {
 	case "linux":
 		out = append(out, linuxChecks(openKVM, exec.LookPath, runtime.GOARCH)...)
 	default:
-		out = append(out, check{"Supported OS", false, runtime.GOOS, "Corral runs on macOS and Linux (experimental)"})
+		out = append(out, check{"Supported OS", false, runtime.GOOS, "Loosebox runs on macOS and Linux (experimental)"})
 	}
 	out = append(out, check{"CPU architecture", true, runtime.GOARCH, ""})
 	if runtime.GOOS == "darwin" && runtime.GOARCH == "arm64" {
@@ -86,11 +86,11 @@ func hostChecks(ctx context.Context) []check {
 			// Advisory (name must not start with "Lima": those block a launch).
 			detail := v + " (" + ui.ShortenHome(lc.Bin) + ")"
 			if !lima.Tested(v) {
-				detail = v + " — Corral is tested with " + lima.TestedVersion + "; the guest OS image is pinned per Lima release"
+				detail = v + " — Loosebox is tested with " + lima.TestedVersion + "; the guest OS image is pinned per Lima release"
 			}
 			fix := untestedLimaRemedy(v)
 			if lc.Managed() {
-				fix = "nothing to run — Corral installed this Lima and updates it to " + lima.TestedVersion + " at the next launch"
+				fix = "nothing to run — Loosebox installed this Lima and updates it to " + lima.TestedVersion + " at the next launch"
 			}
 			out = append(out, check{"Tested Lima release", lima.Tested(v), detail, fix})
 		}
@@ -106,17 +106,17 @@ func hostChecks(ctx context.Context) []check {
 	} else {
 		out = append(out, check{"ssh client", true, "found", ""})
 	}
-	// Editors (optional): only `corral code` needs them.
+	// Editors (optional): only `loosebox code` needs them.
 	if _, err := exec.LookPath("code"); err != nil {
-		out = append(out, check{"VS Code CLI (optional)", true, "not found (only needed for corral code)", ""})
+		out = append(out, check{"VS Code CLI (optional)", true, "not found (only needed for loosebox code)", ""})
 	} else {
 		out = append(out, check{"VS Code CLI (optional)", true, "found", ""})
 	}
 
-	// Corral home & socket length
+	// Loosebox home & socket length
 	h, err := paths.Home()
 	if err != nil {
-		out = append(out, check{"Corral home", false, err.Error(), ""})
+		out = append(out, check{"Loosebox home", false, err.Error(), ""})
 	} else {
 		n, err := paths.MaxBoxNameLen()
 		ok := err == nil && n >= 8
@@ -124,7 +124,7 @@ func hostChecks(ctx context.Context) []check {
 		if err != nil {
 			detail = err.Error()
 		}
-		out = append(out, check{"Corral home", ok, detail, "export CORRAL_HOME to a shorter path"})
+		out = append(out, check{"Loosebox home", ok, detail, "export LOOSEBOX_HOME to a shorter path"})
 	}
 
 	// Box budget: the box has no balloon device, so a running box grows into
@@ -157,7 +157,7 @@ func hostChecks(ctx context.Context) []check {
 
 	// Yolobox coexistence is fine; Docker not required.
 	if _, err := exec.LookPath("docker"); err == nil {
-		out = append(out, check{"Docker (not required)", true, "present — not used by Corral; the box runs its own engine if toolchains includes docker", ""})
+		out = append(out, check{"Docker (not required)", true, "present — not used by Loosebox; the box runs its own engine if toolchains includes docker", ""})
 	}
 	return out
 }
@@ -167,7 +167,7 @@ func newDoctorCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "doctor [box]",
 		Short: "Check the host; with a box name, preflight what the project declared from inside the box",
-		Long: `Without arguments: host prerequisites (macOS or Linux/KVM, Lima, Rosetta, memory budget) and Corral health.
+		Long: `Without arguments: host prerequisites (macOS or Linux/KVM, Lima, Rosetta, memory budget) and Loosebox health.
 
 With a box name (or -C <project>): boots the box if needed and checks, from inside it, what this
 project's configuration declared — agent and toolchains installed, in-guest controls active, each
@@ -192,7 +192,7 @@ set on the host, provision scripts of this boot. Exit status is non-zero when an
 				// defaults would pass for a project whose config `run` refuses.
 				if _, statErr := os.Stat(b.Project); len(args) == 1 && statErr == nil {
 					if _, err := loadConfig(b.Project, b.Name); err != nil {
-						return fmt.Errorf("%s's configuration does not load, so there is nothing to preflight: %w (see `corral -C %s config`)", b.Name, err, b.Project)
+						return fmt.Errorf("%s's configuration does not load, so there is nothing to preflight: %w (see `loosebox -C %s config`)", b.Name, err, b.Project)
 					}
 				}
 				return runBoxDoctor(cmd.Context(), b, asJSON)
@@ -252,7 +252,7 @@ func blocksLaunch(name string) bool {
 			return true
 		}
 	}
-	return name == "Corral home"
+	return name == "Loosebox home"
 }
 
 // openKVM checks that /dev/kvm can be opened for read and write, which is
@@ -326,14 +326,14 @@ func checkHost(ctx context.Context, b *box.Box) error {
 }
 
 // limaAfterUpgradeNote says what happens to Lima after a binary upgrade:
-// a Lima Corral installed follows the new tested release at the next
+// a Lima Loosebox installed follows the new tested release at the next
 // launch; any other Lima is the user's (doctor flags a mismatch).
 func limaAfterUpgradeNote() string {
 	lh, _ := paths.LimaHome()
 	if lc, err := lima.New(lh); err == nil && lc.Managed() {
-		return "The Lima Corral installed follows the release the new corral is tested with at the next launch."
+		return "The Lima Loosebox installed follows the release the new loosebox is tested with at the next launch."
 	}
-	return "Lima is yours to upgrade (Homebrew or your own install); `corral doctor` says when it differs from the release Corral is tested with."
+	return "Lima is yours to upgrade (Homebrew or your own install); `loosebox doctor` says when it differs from the release Loosebox is tested with."
 }
 
 // limaInstallHint is the fix for a missing Lima on this host.
@@ -341,11 +341,11 @@ func limaInstallHint() string {
 	if _, err := exec.LookPath("brew"); err == nil {
 		return "brew install " + lima.PinnedFormula
 	}
-	return "corral setup (downloads Lima " + lima.TestedVersion + " from its GitHub release, checksum-verified)"
+	return "loosebox setup (downloads Lima " + lima.TestedVersion + " from its GitHub release, checksum-verified)"
 }
 
 // offerLimaInstall asks to install Lima: with Homebrew when it is there,
-// otherwise from Lima's GitHub release into Corral's own directory.
+// otherwise from Lima's GitHub release into Loosebox's own directory.
 func offerLimaInstall(ctx context.Context) (bool, error) {
 	if _, err := exec.LookPath("brew"); err == nil {
 		if !ui.Confirm(os.Stderr, "Lima is not installed. Install it now with Homebrew?", true) {
@@ -363,7 +363,7 @@ func offerLimaInstall(ctx context.Context) (bool, error) {
 	return true, installLimaRelease(ctx)
 }
 
-// installLimaRelease installs the tested Lima release into Corral's own
+// installLimaRelease installs the tested Lima release into Loosebox's own
 // directory (lima.InstallRelease).
 func installLimaRelease(ctx context.Context) error {
 	dest, err := paths.LimaInstallDir()
@@ -381,8 +381,8 @@ func installLimaRelease(ctx context.Context) error {
 	return nil
 }
 
-// syncManagedLima keeps a Lima that Corral installed itself at the release
-// Corral is tested with; a Lima from Homebrew or elsewhere is never touched.
+// syncManagedLima keeps a Lima that Loosebox installed itself at the release
+// Loosebox is tested with; a Lima from Homebrew or elsewhere is never touched.
 // Best effort: on failure the installed Lima stays and doctor says so.
 func syncManagedLima(ctx context.Context) {
 	lh, err := paths.LimaHome()
@@ -397,7 +397,7 @@ func syncManagedLima(ctx context.Context) {
 		return
 	}
 	if err := installLimaRelease(ctx); err != nil {
-		ui.Warning(os.Stderr, "could not update the Lima Corral installed: %v", err)
+		ui.Warning(os.Stderr, "could not update the Lima Loosebox installed: %v", err)
 	}
 }
 
@@ -477,7 +477,7 @@ func newAgentsCmd() *cobra.Command {
 	})
 	cmd.AddCommand(&cobra.Command{
 		Use:   "logout <agent>",
-		Short: "Remove the stored login for an agent from ~/.corral/agents",
+		Short: "Remove the stored login for an agent from ~/.loosebox/agents",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			a, ok := agent.Lookup(args[0])
@@ -549,7 +549,7 @@ func copyFile(src, dst string) error {
 	if err := os.MkdirAll(filepath.Dir(dst), 0o700); err != nil {
 		return err
 	}
-	return os.WriteFile(dst, data, 0o600) //nolint:gosec // dst is under ~/.corral/agents, built from registry constants
+	return os.WriteFile(dst, data, 0o600) //nolint:gosec // dst is under ~/.loosebox/agents, built from registry constants
 }
 
 func copyDir(src, dst string) error {
@@ -612,7 +612,7 @@ func newAuditCmd() *cobra.Command {
 					}
 				case "delete", "idle-stop", "stop", "create":
 					if e.Cmd != "" {
-						detail = "by `corral " + e.Cmd + "`"
+						detail = "by `loosebox " + e.Cmd + "`"
 						if e.Parent != "" {
 							detail += ui.Subtle.Render("  from " + e.Parent)
 						}
@@ -641,17 +641,17 @@ func newConfigCmd() *cobra.Command {
 		Short:   "Show the resolved configuration for the current project",
 		GroupID: "insight",
 		Long: `Shows the effective configuration: built-in defaults, overlaid with
-~/.corral/config.toml, overlaid with .corral.toml from the project,
-overlaid with your host-side ~/.corral/projects/<box>.toml.
+~/.loosebox/config.toml, overlaid with .loosebox.toml from the project,
+overlaid with your host-side ~/.loosebox/projects/<box>.toml.
 
 The project file belongs to the repository, so it is not trusted with keys that
 widen host access — those are refused and the box does not start:
   trusted-only (global config):  ` + strings.Join(policy.TrustedOnlyKeys(), ", ") + `
   project may only tighten:      ` + strings.Join(policy.TightenOnlyKeys(), ", ") + `
 
-  corral config init        write a commented .corral.toml into the project
-  corral config init --host write ~/.corral/projects/<box>.toml (per-project privilege, yours)
-  corral setup            interactive global configuration`,
+  loosebox config init        write a commented .loosebox.toml into the project
+  loosebox config init --host write ~/.loosebox/projects/<box>.toml (per-project privilege, yours)
+  loosebox setup            interactive global configuration`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			project, err := projectDir()
@@ -680,7 +680,7 @@ widen host access — those are refused and the box does not start:
 	var host bool
 	initCmd := &cobra.Command{
 		Use:   "init",
-		Short: "Write a commented .corral.toml into the project (--host: your per-project file instead)",
+		Short: "Write a commented .loosebox.toml into the project (--host: your per-project file instead)",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			project, err := projectDir()
@@ -716,7 +716,7 @@ widen host access — those are refused and the box does not start:
 			return nil
 		},
 	}
-	initCmd.Flags().BoolVar(&host, "host", false, "write your host-side per-project file (~/.corral/projects/<box>.toml) instead of the repo file")
+	initCmd.Flags().BoolVar(&host, "host", false, "write your host-side per-project file (~/.loosebox/projects/<box>.toml) instead of the repo file")
 	cmd.AddCommand(initCmd)
 	cmd.AddCommand(&cobra.Command{
 		Use:   "path",
@@ -741,20 +741,20 @@ func existsTag(p string) string {
 	return ui.Subtle.Render("  (absent)")
 }
 
-const projectTemplate = `# Corral project configuration. Commit this file so the whole team gets
-# the same box. Every key is optional; CLI flags > this file > ~/.corral/config.toml.
+const projectTemplate = `# Loosebox project configuration. Commit this file so the whole team gets
+# the same box. Every key is optional; CLI flags > this file > ~/.loosebox/config.toml.
 #
 # This file is part of the repository, so it can only shape the guest — it can
 # never widen what the box reaches on your machine. Keys that grant host access
 # (ssh_agent, mounts, git_tokens, forward_env, env_from_host, name, and bare
-# "KEY" entries in env) are refused here; put them in ~/.corral/config.toml.
+# "KEY" entries in env) are refused here; put them in ~/.loosebox/config.toml.
 # yolo / readonly_project / agent_state / no_env_passthrough /
 # protect_git_metadata / network / source / profile may only be made stricter here.
 
 # A profile is a floor: keys may tighten beyond it, never loosen below it,
 # whichever file or flag set them. "offline" = no egress, sudo removed.
 # "strict" = offline + private agent login + no SSH agent + no ambient env +
-# .git metadata shadowed. "corral info" prints the effective profile.
+# .git metadata shadowed. "loosebox info" prints the effective profile.
 # profile = "strict"
 
 # Resources for this project's box (applied on create / rebuild).
@@ -778,7 +778,7 @@ const projectTemplate = `# Corral project configuration. Commit this file so the
 # env = ["DEBUG=1", "APP_ENV=dev"]
 
 # Project-local provisioning scripts (run as the box user once at create time;
-# add the line "# corral: system" to run as root).
+# add the line "# loosebox: system" to run as root).
 # provision = ["scripts/box-setup.sh"]
 
 # Paths the box must not see (an empty file / directory is shown instead;
@@ -802,12 +802,12 @@ const projectTemplate = `# Corral project configuration. Commit this file so the
 # stop_on_exit = false
 
 # Stop the VM after this long without a session ("off" to never). Checked
-# whenever corral runs (any command) and by corral gc.
+# whenever loosebox runs (any command) and by loosebox gc.
 # idle_stop = "30m"
 `
 
-const hostProjectTemplate = `# Corral host-side configuration for %s
-# This file is yours, not the repository's: it may grant what .corral.toml
+const hostProjectTemplate = `# Loosebox host-side configuration for %s
+# This file is yours, not the repository's: it may grant what .loosebox.toml
 # in the repo cannot. Precedence: flags > this file > repo file > global.
 
 # Forward your SSH agent into this box only.
@@ -815,7 +815,7 @@ const hostProjectTemplate = `# Corral host-side configuration for %s
 
 # Credentials for an unattended host (launchd has no login keychain): KEY=value
 # lines, chmod 0600, consulted after the exported environment.
-# env_file = "~/.corral/env"
+# env_file = "~/.loosebox/env"
 
 # Extra mounts "host:guest[:ro]". Home, ~/.ssh, ~/.aws etc. are still refused.
 # mounts = ["~/Code/utils/lib-go-common:/libs:ro"]
@@ -826,7 +826,7 @@ const hostProjectTemplate = `# Corral host-side configuration for %s
 
 # Forward host variables, by name or under a different name (fails closed if unset).
 # forward_env = ["MY_API_KEY"]
-# env_from_host = ["GH_TOKEN=CORRAL_READONLY_GH_TOKEN"]
+# env_from_host = ["GH_TOKEN=LOOSEBOX_READONLY_GH_TOKEN"]
 
 # Loosen what the repo tightened, if you decide to.
 # readonly_project = false
@@ -846,7 +846,7 @@ func newVersionCmd() *cobra.Command {
 		Short: "Print version information",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			fmt.Printf("corral %s", Version)
+			fmt.Printf("loosebox %s", Version)
 			if Commit != "" {
 				fmt.Printf(" (%s", Commit)
 				if Date != "" {
@@ -966,13 +966,13 @@ func newUpgradeCmd() *cobra.Command {
 	var check, force bool
 	cmd := &cobra.Command{
 		Use:   "upgrade",
-		Short: "Upgrade corral (Homebrew, source checkout or release binary) and Lima",
-		Long: `Upgrades corral the way it was installed:
+		Short: "Upgrade loosebox (Homebrew, source checkout or release binary) and Lima",
+		Long: `Upgrades loosebox the way it was installed:
 
-  Homebrew        brew update && brew upgrade corral-sh/tap/corral lima
-  source checkout git pull --ff-only, then install.sh (recorded in ~/.corral/install.json)
+  Homebrew        brew update && brew upgrade loosebox/tap/loosebox lima
+  source checkout git pull --ff-only, then install.sh (recorded in ~/.loosebox/install.json)
   release binary  downloads the latest release for this OS/arch, verifies SHA256SUMS
-                  against the minisign key built into corral and the binary against
+                  against the minisign key built into loosebox and the binary against
                   SHA256SUMS, checks it runs, then swaps it in place
 
 --check only reports whether a newer release exists.`,
@@ -1022,7 +1022,7 @@ const (
 	installBinary = "release binary"
 )
 
-// installKind tells how the running corral was installed: a Homebrew
+// installKind tells how the running loosebox was installed: a Homebrew
 // keg, a source checkout recorded by install.sh, or (anything else) a
 // release binary that upgrades itself.
 func installKind(self string) (kind, source string) {
@@ -1037,17 +1037,17 @@ func installKind(self string) (kind, source string) {
 
 // checkLatest reports the newest release against this build.
 func checkLatest(ctx context.Context, kind string) error {
-	r, err := selfupdate.New("corral/" + Version).Latest(ctx)
+	r, err := selfupdate.New("loosebox/" + Version).Latest(ctx)
 	if err != nil {
 		return fmt.Errorf("cannot reach the GitHub releases: %w", err)
 	}
 	switch c := selfupdate.Compare(Version, r.Version()); {
 	case c < 0:
-		ui.Step(os.Stdout, "corral %s is available (this is %s, installed as a %s): run corral upgrade", r.Version(), Version, kind)
+		ui.Step(os.Stdout, "loosebox %s is available (this is %s, installed as a %s): run loosebox upgrade", r.Version(), Version, kind)
 	case c == 0:
-		ui.Success(os.Stdout, "corral %s is the latest release", Version)
+		ui.Success(os.Stdout, "loosebox %s is the latest release", Version)
 	default:
-		ui.Success(os.Stdout, "corral %s is newer than the latest release (%s)", Version, r.Version())
+		ui.Success(os.Stdout, "loosebox %s is newer than the latest release (%s)", Version, r.Version())
 	}
 	return nil
 }
@@ -1055,23 +1055,23 @@ func checkLatest(ctx context.Context, kind string) error {
 // upgradeBinary replaces a release-binary install with the latest
 // release, verified against the release key built into this binary.
 func upgradeBinary(ctx context.Context, self string, force bool) error {
-	c := selfupdate.New("corral/" + Version)
+	c := selfupdate.New("loosebox/" + Version)
 	r, err := c.Latest(ctx)
 	if err != nil {
 		return fmt.Errorf("cannot reach the GitHub releases: %w", err)
 	}
 	if cmp := selfupdate.Compare(Version, r.Version()); cmp >= 0 && !force {
 		if cmp == 0 {
-			ui.Success(os.Stdout, "corral %s is the latest release", Version)
+			ui.Success(os.Stdout, "loosebox %s is the latest release", Version)
 		} else {
-			ui.Success(os.Stdout, "corral %s is newer than the latest release (%s); --force installs %s anyway", Version, r.Version(), r.Version())
+			ui.Success(os.Stdout, "loosebox %s is newer than the latest release (%s); --force installs %s anyway", Version, r.Version(), r.Version())
 		}
 		return nil
 	}
 	if err := selfupdate.CheckWritable(self); err != nil {
 		return err
 	}
-	ui.Step(os.Stdout, "downloading corral %s (%s/%s)", r.Version(), runtime.GOOS, runtime.GOARCH)
+	ui.Step(os.Stdout, "downloading loosebox %s (%s/%s)", r.Version(), runtime.GOOS, runtime.GOARCH)
 	bin, err := c.Download(ctx, r, runtime.GOOS, runtime.GOARCH)
 	if err != nil {
 		return err
@@ -1081,7 +1081,7 @@ func upgradeBinary(ctx context.Context, self string, force bool) error {
 		return err
 	}
 	box.Audit(box.AuditEvent{Event: "upgrade", Argv: []string{Version, r.Version(), ui.ShortenHome(self)}})
-	ui.Success(os.Stdout, "corral %s → %s (%s)", Version, r.Version(), ui.ShortenHome(self))
+	ui.Success(os.Stdout, "loosebox %s → %s (%s)", Version, r.Version(), ui.ShortenHome(self))
 	fmt.Println(ui.Subtle.Render("  " + limaAfterUpgradeNote()))
 	return nil
 }
@@ -1090,7 +1090,7 @@ func newUninstallCmd() *cobra.Command {
 	var yes bool
 	cmd := &cobra.Command{
 		Use:     "uninstall",
-		Short:   "Delete every box and Corral state (agent logins included)",
+		Short:   "Delete every box and Loosebox state (agent logins included)",
 		GroupID: "insight",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
@@ -1099,7 +1099,7 @@ func newUninstallCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if ok, err := confirmDestructive(yes, fmt.Sprintf("Delete all boxes and %s (including stored agent logins)?", ui.ShortenHome(h)), "corral uninstall"); !ok {
+			if ok, err := confirmDestructive(yes, fmt.Sprintf("Delete all boxes and %s (including stored agent logins)?", ui.ShortenHome(h)), "loosebox uninstall"); !ok {
 				return err
 			}
 			metas, _ := box.AllMeta()
@@ -1111,7 +1111,7 @@ func newUninstallCmd() *cobra.Command {
 			if err := os.RemoveAll(h); err != nil {
 				return err
 			}
-			ui.Success(os.Stdout, "removed %s. Remove the binary with `brew uninstall corral-sh/tap/corral` or `rm $(which corral)`.", ui.ShortenHome(h))
+			ui.Success(os.Stdout, "removed %s. Remove the binary with `brew uninstall loosebox/tap/loosebox` or `rm $(which loosebox)`.", ui.ShortenHome(h))
 			return nil
 		},
 	}
@@ -1119,7 +1119,7 @@ func newUninstallCmd() *cobra.Command {
 	return cmd
 }
 
-// installSourceDir reads ~/.corral/install.json written by install.sh.
+// installSourceDir reads ~/.loosebox/install.json written by install.sh.
 func installSourceDir() string {
 	h, err := paths.Home()
 	if err != nil {
@@ -1148,7 +1148,7 @@ func installSourceDir() string {
 // "already installed".
 var brewUpgradeSteps = [][]string{
 	{"brew", "update"},
-	{"brew", "upgrade", "corral-sh/tap/corral", "lima"},
+	{"brew", "upgrade", "loosebox/tap/loosebox", "lima"},
 }
 
 func runVisible(ctx context.Context, name string, args ...string) error {
@@ -1192,7 +1192,7 @@ func diskReclaimHint() string {
 	var items []item
 	if names, bytes, err := orphanGoldens(false); err == nil {
 		for _, n := range names {
-			items = append(items, item{n, bytes[n], "corral golden prune"})
+			items = append(items, item{n, bytes[n], "loosebox golden prune"})
 		}
 	}
 	if metas, err := box.AllMeta(); err == nil {
@@ -1200,7 +1200,7 @@ func diskReclaimHint() string {
 		if lc, err := lima.New(lh); err == nil {
 			for _, m := range metas {
 				if !m.IsGolden() {
-					items = append(items, item{m.Name, lima.DiskUsage(lc.InstanceDir(m.Name)), "corral delete " + m.Name})
+					items = append(items, item{m.Name, lima.DiskUsage(lc.InstanceDir(m.Name)), "loosebox delete " + m.Name})
 				}
 			}
 		}
@@ -1214,7 +1214,7 @@ func diskReclaimHint() string {
 		parts = append(parts, fmt.Sprintf("%s %s (%s)", it.name, ui.HumanBytes(it.size), it.cmd))
 	}
 	if len(parts) == 0 {
-		return "free disk space; `corral golden prune --dry-run` and `corral list` show what Corral holds"
+		return "free disk space; `loosebox golden prune --dry-run` and `loosebox list` show what Loosebox holds"
 	}
 	return "largest: " + strings.Join(parts, " · ")
 }
@@ -1240,5 +1240,5 @@ func untestedLimaRemedy(have string) string {
 	if !lima.VersionAtLeast(have, lima.TestedVersion) {
 		return "brew upgrade " + lima.PinnedFormula
 	}
-	return "nothing to run — a newer Lima usually works; if a box misbehaves, open an issue at https://github.com/corral-sh/corral/issues with `limactl --version` and `corral doctor <box>`"
+	return "nothing to run — a newer Lima usually works; if a box misbehaves, open an issue at https://github.com/loosebox/loosebox/issues with `limactl --version` and `loosebox doctor <box>`"
 }

@@ -6,7 +6,7 @@
 // (`brew install minisign`) or with `go run ./tools/sign -verify`.
 //
 //	go run ./tools/sign -gen -pub release/minisign.pub -secret <file>
-//	CORRAL_MINISIGN_KEY=… go run ./tools/sign -sign -pub release/minisign.pub -comment "corral 0.6.0" dist/SHA256SUMS
+//	LOOSEBOX_MINISIGN_KEY=… go run ./tools/sign -sign -pub release/minisign.pub -comment "loosebox 0.6.0" dist/SHA256SUMS
 //	go run ./tools/sign -verify -pub release/minisign.pub dist/SHA256SUMS
 package main
 
@@ -31,11 +31,11 @@ func main() {
 func run(args []string) error {
 	fs := flag.NewFlagSet("sign", flag.ContinueOnError)
 	gen := fs.Bool("gen", false, "generate a key pair: write -pub and -secret")
-	sign := fs.Bool("sign", false, "sign <file> with the key in $CORRAL_MINISIGN_KEY (or -key-env), write <file>.minisig")
+	sign := fs.Bool("sign", false, "sign <file> with the key in $LOOSEBOX_MINISIGN_KEY (or -key-env), write <file>.minisig")
 	verify := fs.Bool("verify", false, "verify <file> against <file>.minisig with -pub")
 	pub := fs.String("pub", "release/minisign.pub", "public key file")
 	secret := fs.String("secret", "", "-gen: where to write the secret key (one line, 0600) — never inside the repository")
-	keyEnv := fs.String("key-env", "CORRAL_MINISIGN_KEY", "-sign: environment variable holding the secret key line")
+	keyEnv := fs.String("key-env", "LOOSEBOX_MINISIGN_KEY", "-sign: environment variable holding the secret key line")
 	comment := fs.String("comment", "", "-sign: trusted comment (e.g. the version)")
 	if err := fs.Parse(args); err != nil {
 		return err
@@ -85,7 +85,7 @@ func generate(pubPath, secretPath string) error {
 	if err := os.WriteFile(pubPath, append(pubText, '\n'), 0o644); err != nil { //nolint:gosec // a public key
 		return err
 	}
-	fmt.Printf("public key %s written (key id %X); secret key in %s — put its single line in the protected+masked CI variable CORRAL_MINISIGN_KEY and keep a copy outside the repository\n", pubPath, pk.ID(), secretPath)
+	fmt.Printf("public key %s written (key id %X); secret key in %s — put its single line in the protected+masked CI variable LOOSEBOX_MINISIGN_KEY and keep a copy outside the repository\n", pubPath, pk.ID(), secretPath)
 	return nil
 }
 
@@ -98,7 +98,7 @@ func keyFromEnv(v string) (minisign.PrivateKey, error) {
 		return sk, errors.New("secret key variable is empty (protected variables are only available on protected refs — tags vX.Y.Z)")
 	}
 	if !strings.Contains(v, "\n") {
-		v = "untrusted comment: corral release key\n" + v
+		v = "untrusted comment: loosebox release key\n" + v
 	}
 	if minisign.IsEncrypted([]byte(v)) {
 		return minisign.DecryptKey("", []byte(v))
@@ -128,7 +128,7 @@ func signFile(path, pubPath, key, comment string) error {
 	if comment == "" {
 		comment = path
 	}
-	sig := minisign.SignWithComments(sk, msg, "corral "+comment, "signature from corral release key "+fmt.Sprintf("%X", pk.ID()))
+	sig := minisign.SignWithComments(sk, msg, "loosebox "+comment, "signature from loosebox release key "+fmt.Sprintf("%X", pk.ID()))
 	if !minisign.Verify(pk, msg, sig) {
 		return errors.New("self-check failed: signature does not verify")
 	}

@@ -12,16 +12,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/corral-sh/corral/internal/box"
-	"github.com/corral-sh/corral/internal/broker"
-	"github.com/corral-sh/corral/internal/config"
-	"github.com/corral-sh/corral/internal/ui"
+	"github.com/loosebox/loosebox/internal/box"
+	"github.com/loosebox/loosebox/internal/broker"
+	"github.com/loosebox/loosebox/internal/config"
+	"github.com/loosebox/loosebox/internal/ui"
 )
 
 // newBrokerCmd is the hidden child process: one allow-list proxy per box on
 // the host's loopback. Started by StartBroker, stopped with SIGTERM. It reads
 // the box's *current* configuration, so editing egress and running
-// `corral restart` is how the list changes — the template does not.
+// `loosebox restart` is how the list changes — the template does not.
 func newBrokerCmd() *cobra.Command {
 	var name string
 	cmd := &cobra.Command{
@@ -89,7 +89,7 @@ func newBrokerCmd() *cobra.Command {
 			for _, ab := range b.Cfg.APIBrokers {
 				apis = append(apis, ab.Name+"→"+ab.Upstream)
 			}
-			fmt.Fprintf(os.Stdout, "corral broker for %s on %s; network %s; allow: %s; api: %s\n", b.Name, box.BrokerAddr(b.Name), b.Cfg.Network, strings.Join(box.EgressHosts(b.Cfg), " "), strings.Join(apis, " "))
+			fmt.Fprintf(os.Stdout, "loosebox broker for %s on %s; network %s; allow: %s; api: %s\n", b.Name, box.BrokerAddr(b.Name), b.Cfg.Network, strings.Join(box.EgressHosts(b.Cfg), " "), strings.Join(apis, " "))
 			return srv.ListenAndServe(ctx, box.BrokerAddr(b.Name))
 		},
 	}
@@ -111,15 +111,15 @@ box, whether the broker is running, every destination the box attempted through
 it — allowed or denied, deduplicated with counts — and the api_brokers calls it
 made (names, methods, paths and statuses only; never payloads).
 
-The record behind it is ~/.corral/logs/egress-<box>.jsonl: one line per
+The record behind it is ~/.loosebox/logs/egress-<box>.jsonl: one line per
 attempted connection, per API call, and a marker at each session start and end
 so a run can be sliced out. --log prints it in order; --since 24h limits both
 views; --json is for scripts. The file is kept when the box is deleted
-(corral gc removes it after 14 days) and rotated at 16 MiB.
+(loosebox gc removes it after 14 days) and rotated at 16 MiB.
 
 A blocked install shows up as a denied destination; add the host to egress in
-~/.corral/config.toml or ~/.corral/projects/<box>.toml and run
-corral restart <box>.`,
+~/.loosebox/config.toml or ~/.loosebox/projects/<box>.toml and run
+loosebox restart <box>.`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			b, err := resolveBoxArg(args)
@@ -150,7 +150,7 @@ corral restart <box>.`,
 	return cmd
 }
 
-// egressReport is `corral egress --json`: the box's mode and allow-list
+// egressReport is `loosebox egress --json`: the box's mode and allow-list
 // plus every destination it attempted, deduplicated.
 type egressReport struct {
 	Box          string                  `json:"box"`
@@ -246,7 +246,7 @@ func printEgress(_ context.Context, b *box.Box, n int, from time.Time) error {
 		}
 		return nil
 	}
-	state := ui.Bad.Render("not running") + ui.Subtle.Render("  — starts with the box: corral start "+b.Name)
+	state := ui.Bad.Render("not running") + ui.Subtle.Render("  — starts with the box: loosebox start "+b.Name)
 	if box.BrokerReady(b.Name) {
 		state = ui.Ok.Render("running")
 		if b.Meta != nil && b.Meta.BrokerPID > 0 {
@@ -324,7 +324,7 @@ func printEgress(_ context.Context, b *box.Box, n int, from time.Time) error {
 	for _, d := range denials {
 		fmt.Printf("  %s  %s\n", ui.Subtle.Render(d.Time.Format("2006-01-02 15:04:05")), d.Host)
 	}
-	fmt.Println(ui.Subtle.Render("  To allow one: add it to egress in ~/.corral/projects/" + b.Name + ".toml, then corral restart " + b.Name))
+	fmt.Println(ui.Subtle.Render("  To allow one: add it to egress in ~/.loosebox/projects/" + b.Name + ".toml, then loosebox restart " + b.Name))
 	return nil
 }
 
@@ -358,6 +358,6 @@ func printEgressDestinations(b *box.Box, from time.Time) error {
 		}
 		fmt.Printf("  %s %-44s %s  %s\n", mark, host, ui.Subtle.Render(fmt.Sprintf("%-7s ×%-5d", word, d.Count)), ui.Subtle.Render("last "+d.Last.Format("2006-01-02 15:04:05")))
 	}
-	fmt.Println(ui.Subtle.Render("  corral egress " + b.Name + " --log prints every attempt in order; --since 24h narrows; --json for scripts"))
+	fmt.Println(ui.Subtle.Render("  loosebox egress " + b.Name + " --log prints every attempt in order; --since 24h narrows; --json for scripts"))
 	return nil
 }

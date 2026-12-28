@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/corral-sh/corral/internal/paths"
+	"github.com/loosebox/loosebox/internal/paths"
 )
 
 // Without a terminal, a destructive command must fail and name --yes instead
@@ -16,15 +16,15 @@ func TestConfirmDestructiveWithoutTerminal(t *testing.T) {
 	t.Cleanup(func() { canPrompt = old })
 	canPrompt = func() bool { return false }
 
-	ok, err := confirmDestructive(false, "Delete box x?", "corral delete x")
+	ok, err := confirmDestructive(false, "Delete box x?", "loosebox delete x")
 	if ok || err == nil {
 		t.Fatalf("no terminal: want refusal with an error, got ok=%v err=%v", ok, err)
 	}
-	if !strings.Contains(err.Error(), "`corral delete x --yes`") {
+	if !strings.Contains(err.Error(), "`loosebox delete x --yes`") {
 		t.Errorf("error must name the command to re-run: %v", err)
 	}
 
-	ok, err = confirmDestructive(true, "Delete box x?", "corral delete x")
+	ok, err = confirmDestructive(true, "Delete box x?", "loosebox delete x")
 	if !ok || err != nil {
 		t.Errorf("--yes must proceed without asking: ok=%v err=%v", ok, err)
 	}
@@ -38,7 +38,7 @@ func TestDeleteQuestionNamesKeptSettings(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.RemoveAll(home) })
-	t.Setenv("CORRAL_HOME", home)
+	t.Setenv("LOOSEBOX_HOME", home)
 
 	if q := deleteQuestion("demo-abc123", "/src/demo"); strings.Contains(q, "settings") {
 		t.Errorf("no settings file, none named: %q", q)

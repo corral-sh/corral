@@ -17,3 +17,6 @@
   the project and the agent login (#111).
 
 ### Security
+
+- Built with Go 1.26.12, which fixes three `net/http` advisories in code Corral uses, mainly the egress
+  broker: GO-2026-7049, GO-2026-7051 and GO-2026-7052 (#118).

@@ -7,6 +7,7 @@
 ### Changed
 
 - **New logo** (#131): an L that closes into a box around the spark. The round fence was drawn for Corral.
+- **The website moved** (#137) to https://loosebox.kasunpiyumal.com/. The old address redirects.
 
 ### Fixed
 
